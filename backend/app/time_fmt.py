@@ -5,7 +5,8 @@ def clock(t: int) -> str:
     h24 = (t // 60) % 24
     m = t % 60
     h12 = 12 if h24 % 12 == 0 else h24 % 12
-    return f"{h12}:{m:02d} {'AM' if h24 < 12 else 'PM'}"
+    text = f"{h12}:{m:02d} {'AM' if h24 < 12 else 'PM'}"
+    return f"tomorrow {text}" if t >= 1440 else text
 
 
 def duration(minutes: int) -> str:

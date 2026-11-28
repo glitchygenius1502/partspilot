@@ -18,6 +18,7 @@ import type { Persona, SessionOut } from "@/lib/api/types"
 import { disconnectLive } from "@/lib/live"
 import { usePersonas } from "@/lib/queries"
 import { useSession } from "@/lib/session"
+import { useUi } from "@/lib/ui"
 import { initials } from "@/lib/utils"
 
 export function PersonaAvatar({ persona, size = "md" }: { persona: Pick<Persona, "name">; size?: "sm" | "md" }) {
@@ -48,6 +49,7 @@ export function PersonaMenu() {
     try {
       const out = await api.post<SessionOut>("/api/sessions/persona", { persona_id: p.id })
       setSession(out)
+      useUi.setState({ viewStoreId: null })
       qc.invalidateQueries()
       navigate(homeFor(out.persona.role))
       toast.success(`You're now ${out.persona.name}`, { description: `${out.persona.title} · same simulated day` })

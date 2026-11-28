@@ -23,11 +23,21 @@ from app.domain.models import (
     ROLine,
     ROStatus,
 )
+from app.domain.sourcing import SourceOption
 from app.domain.ws import WsDelta
 from app.engine.detector import OPEN_STATUSES, evaluate_store
 from app.engine.eligibility import duration_minutes
 from app.engine.fitment import bom_for
+from app.engine.negotiation import (
+    NegotiationError,
+    approve_transfer,
+    decline_transfer,
+    progress_transfers,
+    request_transfer,
+)
+from app.engine.ordering import OrderError, place_order, use_superseded
 from app.engine.reservations import issue_line_parts, release_ro, reserve_ro, reserved_for_line
+from app.engine.sourcing import find_sources, in_flight
 from app.sim.world import World
 from app.time_fmt import clock
 
@@ -37,6 +47,7 @@ class Effects:
     stores: set[str] = field(default_factory=set)
     ros: set[str] = field(default_factory=set)
     checkpoints: dict[str, Checkpoint] = field(default_factory=dict)
+    transfers: set[str] = field(default_factory=set)
 
     def touch(self, ro: RepairOrder, checkpoint: Checkpoint | None = None) -> None:
         self.stores.add(ro.store_id)
@@ -103,6 +114,7 @@ def advance_to(world: World, t: Minute, emit: bool = True, fx: Effects | None = 
     fx = fx or Effects()
     if t <= world.clock.t and world.events:
         return fx
+    fx.stores |= _progress_transfers(world, t, fx)
     for inbound in sorted(world.inbound.values(), key=lambda i: i.eta_p50):
         if inbound.status in (InboundStatus.ORDERED, InboundStatus.IN_TRANSIT) and inbound.eta_p50 <= t:
             _receive(world, inbound.id, inbound.eta_p50, fx)
@@ -118,8 +130,16 @@ def advance_to(world: World, t: Minute, emit: bool = True, fx: Effects | None = 
             _start_job(world, ro, ro.start, fx)
         if ro.end is not None and ro.end <= t and ro.status == ROStatus.IN_PROGRESS:
             _complete_job(world, ro, ro.end, fx)
+    fx.stores |= _progress_transfers(world, t, fx)
     world.clock.t = max(world.clock.t, t)
     return fx
+
+
+def _progress_transfers(world: World, t: Minute, fx: Effects) -> set[str]:
+    before = {x.id: x.status for x in world.transfers.values()}
+    touched = progress_transfers(world, t)
+    fx.transfers |= {x.id for x in world.transfers.values() if before.get(x.id) != x.status}
+    return touched
 
 
 def _receive(world: World, inbound_id: str, t: Minute, fx: Effects) -> None:
@@ -152,7 +172,15 @@ def _receive(world: World, inbound_id: str, t: Minute, fx: Effects) -> None:
                         created_at=t,
                     )
                     lp.reserved_qty = lp.qty
-        world.note(ro.id, t, "parts", f"Special-order part received ({inbound.part_no}).")
+        source = world.stores[inbound.source_id].short_name if inbound.source_id in world.stores else None
+        what = (
+            f"Transfer from {source} received"
+            if source
+            else f"Special-order part received ({inbound.part_no})"
+        )
+        world.note(ro.id, t, "parts", f"{what}.")
+        if ro.status == ROStatus.WAITING_ON_PARTS and _parts_ready(world, ro):
+            world.note(ro.id, t, "parts", "Parts arrived. Ready to resume.")
         fx.touch(ro)
     # Fresh stock goes to whoever is waiting, earliest need first.
     waiting = [ro for ro in world.ros_for(inbound.store_id) if ro.status in OPEN_STATUSES]
@@ -226,6 +254,67 @@ def _add_line(world: World, event: Event, fx: Effects) -> None:
     fx.touch(ro, Checkpoint.MONITOR)
 
 
+def _option(world: World, event: Event) -> tuple[RepairOrder, str, SourceOption]:
+    """Re-derive the option server-side: never trust prices or ETAs sent by a client."""
+    ro = _ro(world, event.payload)
+    line_id, part_no, option_id = (str(event.payload.get(k, "")) for k in ("line_id", "part_no", "option_id"))
+    if not any(ln.id == line_id and any(lp.part_no == part_no for lp in ln.parts) for ln in ro.lines):
+        raise EventError("unknown line or part on this repair order")
+    result = find_sources(world, ro, line_id, part_no, event.t)
+    option = next((o for o in result.options if o.id == option_id), None)
+    if option is None:
+        raise EventError("that source is no longer available; refresh the options")
+    if not option.allowed:
+        raise EventError(option.blocked_reason or "that source isn't allowed for this repair")
+    return ro, line_id, option
+
+
+def _source(world: World, event: Event, fx: Effects) -> None:
+    by = str(event.payload.get("by", "PartsPilot"))
+    ro, line_id, option = _option(world, event)
+    busy = in_flight(world, ro.id, line_id)
+    if busy is not None:
+        raise EventError(f"already being sourced. {busy}")
+    try:
+        if option.method == "superseded":
+            use_superseded(world, ro, event.t, by)
+        elif option.method in ("shuttle", "hot_shot", "courier"):
+            xfer = request_transfer(world, ro, line_id, option, event.t, by)
+            fx.transfers.add(xfer.id)
+            fx.stores.add(xfer.from_store)
+            world.note(
+                ro.id,
+                event.t,
+                "transfer",
+                f"{by} requested {xfer.qty_requested} × {xfer.part_no} from "
+                f"{world.stores[xfer.from_store].short_name}: {xfer.status.value}.",
+            )
+        else:
+            place_order(world, ro, line_id, option, event.t, by)
+    except (NegotiationError, OrderError) as exc:
+        raise EventError(str(exc)) from exc
+    fx.touch(ro, Checkpoint.MONITOR)
+
+
+def _decide(world: World, event: Event, fx: Effects) -> None:
+    xfer = world.transfers.get(str(event.payload.get("transfer_id", "")))
+    if xfer is None:
+        raise EventError("unknown transfer")
+    by = str(event.payload.get("by", "Parts manager"))
+    try:
+        if event.payload.get("decision") == "approve":
+            approve_transfer(world, xfer, event.t, by)
+        elif event.payload.get("decision") == "decline":
+            decline_transfer(world, xfer, event.t, by, str(event.payload.get("note", "")))
+        else:
+            raise EventError("decision must be approve or decline")
+    except NegotiationError as exc:
+        raise EventError(str(exc)) from exc
+    fx.transfers.add(xfer.id)
+    fx.stores |= {xfer.from_store, xfer.to_store}
+    fx.touch(world.repair_orders[xfer.ro_id])
+
+
 def _apply(world: World, event: Event, fx: Effects) -> None:
     p = event.payload
     match event.type:
@@ -291,6 +380,10 @@ def _apply(world: World, event: Event, fx: Effects) -> None:
                 raise EventError("unknown technician")
             tech.available = False
             fx.stores.add(tech.store_id)
+        case EventType.TRANSFER_REQUESTED | EventType.PURCHASE_ORDER_PLACED | EventType.SUPERSEDED_RESERVED:
+            _source(world, event, fx)
+        case EventType.TRANSFER_DECIDED:
+            _decide(world, event, fx)
         case _:
             fx.stores.add(event.store_id)
 
@@ -312,13 +405,17 @@ def ingest(world: World, event: Event) -> Event:
         changed.update(evaluate_store(world, store_id, world.clock.t, fx.checkpoints))
     ros = [world.repair_orders[i] for i in sorted(changed) if i in world.repair_orders]
     risks = [world.risks[i] for i in sorted(changed) if i in world.risks]
+    transfers = [world.transfers[i] for i in sorted(fx.transfers) if i in world.transfers]
+    stores = sorted(fx.stores or {event.store_id})
     world.publish(
         WsDelta(
             clock=world.clock.t,
-            store_ids=sorted(fx.stores or {event.store_id}),
+            store_ids=stores,
             repair_orders=ros,
             risks=risks,
             removed_risks=[i for i in sorted(changed) if i not in world.risks],
+            transfers=transfers,
+            inbound=[i for i in world.inbound.values() if i.store_id in stores],
         )
     )
     return event

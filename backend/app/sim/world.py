@@ -27,6 +27,7 @@ from app.domain.models import (
     Vehicle,
     Vendor,
 )
+from app.domain.sourcing import PurchaseOrder, SharePolicy, TransferRequest
 from app.domain.ws import WsClock, WsDelta, WsEvent, WsHello, WsPong, WsResync
 
 WsOutbound = WsHello | WsEvent | WsDelta | WsClock | WsPong | WsResync
@@ -70,6 +71,9 @@ class World:
     # (part_class, platform_id) -> current part number; old numbers map to their successor.
     part_index: dict[tuple[str, str], str] = field(default_factory=dict)
     script: list[ScriptStep] = field(default_factory=list)
+    transfers: dict[str, TransferRequest] = field(default_factory=dict)
+    purchase_orders: dict[str, PurchaseOrder] = field(default_factory=dict)
+    share_policies: dict[str, SharePolicy] = field(default_factory=dict)
     script_payloads: dict[str, dict[str, Any]] = field(default_factory=dict)
     _seq: int = 0
     _subscribers: set[asyncio.Queue[WsOutbound]] = field(default_factory=set, repr=False)
@@ -123,6 +127,9 @@ class World:
 
     def note(self, ro_id: str, t: int, kind: str, text: str, actor: str = "system") -> None:
         self.timelines.setdefault(ro_id, []).append(TimelineEntry(t=t, kind=kind, text=text, actor=actor))
+
+    def group_stores(self, group_id: str = "summit") -> list[Store]:
+        return [s for s in self.stores.values() if s.group_id == group_id]
 
     def ros_for(self, store_id: str) -> list[RepairOrder]:
         return [ro for ro in self.repair_orders.values() if ro.store_id == store_id]

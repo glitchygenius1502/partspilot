@@ -231,8 +231,8 @@ def test_superseded_stock_is_used_before_declaring_a_shortage(world: World) -> N
             payload={
                 "ro": "W9001",
                 "cust": "Test Driver",
-                "veh": ["camry25", 2021, "LE", 40000],
-                "ops": ["BRK-F-PADS"],
+                "veh": ["rav4_25", 2021, "LE", 40000],
+                "ops": ["CAB-FLT"],
                 "arrive": "12:00",
                 "promise": "15:00",
             },
@@ -240,7 +240,7 @@ def test_superseded_stock_is_used_before_declaring_a_shortage(world: World) -> N
     )
     ro = world.ro_by_number("W9001")
     assert ro is not None
-    old = _lookup(world, "front_pads", "camry25", old=True)
+    old = _lookup(world, "cabin_filter", "rav4_25", old=True)
     held = [r for r in world.reservations.values() if r.ro_id == ro.id]
     assert [r.part_no for r in held] == [old]
     assert world.risks[ro.id].level == RiskLevel.GREEN

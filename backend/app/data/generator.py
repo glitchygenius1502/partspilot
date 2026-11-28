@@ -95,7 +95,13 @@ def available_scenarios() -> list[str]:
 
 # --- Building blocks -------------------------------------------------------------------------------
 
-STORE_STOCK_FACTOR = {"downtown": 1.0, "northgate": 0.7, "westside": 0.5}
+STORE_STOCK_FACTOR = {
+    "downtown": 1.0,
+    "northgate": 0.7,
+    "westside": 0.5,
+    "roundrock": 0.8,
+    "hillcountry": 0.6,
+}
 VELOCITY_BASE = {"fast": 16.0, "medium": 4.5, "slow": 0.9, "bulk": 0.0}
 BULK_ON_HAND = 400
 EV_STORES = {"downtown", "northgate"}
@@ -370,6 +376,7 @@ def build_world(scenario: str = "demo_day", seed: int = 42) -> World:
     world.stores = {s.id: s.model_copy(deep=True) for s in seed_static.STORES}
     world.bays = {b.id: b.model_copy(deep=True) for b in seed_static.BAYS}
     world.technicians = {t.id: t.model_copy(deep=True) for t in seed_static.TECHNICIANS}
+    world.share_policies = {p.store_id: p.model_copy(deep=True) for p in seed_static.SHARE_POLICIES}
     world.op_codes = {k: v.model_copy(deep=True) for k, v in OP_CODES.items()}
     world.vendors = {k: v.model_copy(deep=True) for k, v in VENDORS.items()}
     world.parts = build_parts()

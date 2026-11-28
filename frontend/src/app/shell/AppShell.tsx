@@ -8,6 +8,7 @@ import { TopBar } from "@/app/shell/TopBar"
 import { connectLive, disconnectLive, onDelta, onResync } from "@/lib/live"
 import { isSessionLive, useSession } from "@/lib/session"
 import { applyDelta } from "@/lib/shop"
+import { applyTransferDelta } from "@/lib/sourcing"
 
 /** Gate for every in-app route: no sandbox session, back to the persona picker. */
 export function RequireSession({ children }: { children: React.ReactNode }) {
@@ -27,7 +28,15 @@ function useLiveConnection() {
     else disconnectLive()
   }, [token])
   useEffect(() => onResync(() => qc.invalidateQueries()), [qc])
-  useEffect(() => onDelta((delta) => applyDelta(qc, useSession.getState().sessionId, delta)), [qc])
+  useEffect(
+    () =>
+      onDelta((delta) => {
+        const sid = useSession.getState().sessionId
+        applyDelta(qc, sid, delta)
+        applyTransferDelta(qc, sid, delta)
+      }),
+    [qc]
+  )
 }
 
 export function AppShell() {

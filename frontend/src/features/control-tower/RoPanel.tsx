@@ -1,5 +1,7 @@
 import {
   ClockCounterClockwiseIcon,
+  HandshakeIcon,
+  TruckIcon,
   ClockIcon,
   LockSimpleIcon,
   PackageIcon,
@@ -17,7 +19,11 @@ import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { PartCheck, RODetail, Technician } from "@/lib/api/types"
+import { useStores } from "@/lib/queries"
+import { useSession } from "@/lib/session"
 import { useRoDetail } from "@/lib/shop"
+import { AgentConversation } from "@/features/sourcing/AgentConversation"
+import { SourcingPanel } from "@/features/sourcing/SourcingPanel"
 import { fmtClock, fmtDuration, fmtRange, usd, usd2 } from "@/lib/time"
 import { cn } from "@/lib/utils"
 
@@ -156,6 +162,9 @@ export function RoPanel({
   onClose: () => void
 }) {
   const { data: d, isLoading, isError } = useRoDetail(roId)
+  const persona = useSession((s) => s.persona)
+  const { data: stores } = useStores()
+  const storeNames = Object.fromEntries((stores ?? []).map((s) => [s.id, s.short_name]))
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose()
@@ -182,6 +191,9 @@ export function RoPanel({
 
   const risk = d.risk
   const red = risk?.level === "red"
+  const hasShort = d.parts.some((p) => p.coverage === "short")
+  const canAct =
+    !!persona && persona.store_id === d.ro.store_id && ["service_manager", "advisor", "parts_manager"].includes(persona.role)
   return (
     <div className="flex min-h-0 flex-1 flex-col" aria-label={`Repair order ${d.ro.number}`}>
       <Header d={d} tech={d.ro.tech_id ? techs.get(d.ro.tech_id) : undefined} onClose={onClose} />
@@ -225,6 +237,37 @@ export function RoPanel({
               </div>
             </div>
           </section>
+        )}
+
+        {hasShort && (
+          <Section
+            title="Sourcing"
+            icon={<TruckIcon />}
+            aside={!canAct ? <span className="text-fg-4">view only</span> : <span className="text-fg-4">ranked by net value</span>}
+          >
+            <SourcingPanel roId={d.ro.id} canAct={canAct} />
+          </Section>
+        )}
+
+        {(d.transfers.length > 0 || d.orders.length > 0) && (
+          <Section title="Transfers and orders" icon={<HandshakeIcon />}>
+            <div className="space-y-3">
+              {d.transfers.map((x) => (
+                <AgentConversation key={x.id} xfer={x} storeNames={storeNames} viewerStore={d.ro.store_id} />
+              ))}
+              {d.orders.map((po) => (
+                <div key={po.id} className="flex items-center gap-2 rounded-md border border-border px-3 py-2 text-xs">
+                  <TruckIcon className="size-4 text-fg-3" />
+                  <span className="text-foreground">{po.vendor_name}</span>
+                  <span className="font-mono text-fg-3">
+                    {po.qty} × {po.part_no}
+                  </span>
+                  {po.substituted_for && <Badge variant="warn">replaces {po.substituted_for}</Badge>}
+                  <span className="ml-auto font-mono text-fg-3 tabular">{fmtClock(po.created_at)}</span>
+                </div>
+              ))}
+            </div>
+          </Section>
         )}
 
         <Section title="Work and parts" icon={<PackageIcon />}>

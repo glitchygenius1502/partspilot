@@ -43,7 +43,7 @@ function StoreSwitcher() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-64">
         <DropdownMenuLabel className="text-2xs font-medium tracking-wide text-fg-3 uppercase">Stores</DropdownMenuLabel>
-        {stores?.map((s) => (
+        {stores?.filter((s) => s.group_id === "summit").map((s) => (
           <DropdownMenuItem key={s.id} onSelect={() => setViewStore(s.id)}>
             <StorefrontIcon />
             <span className="flex-1">

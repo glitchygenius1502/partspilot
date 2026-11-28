@@ -58,6 +58,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/network/parts/{part_no}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Network Parts */
+        get: operations["network_parts_api_network_parts__part_no__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/personas": {
         parameters: {
             query?: never;
@@ -86,6 +103,40 @@ export interface paths {
         get: operations["ro_detail_api_ros__ro_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ros/{ro_id}/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ro Sources */
+        get: operations["ro_sources_api_ros__ro_id__sources_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ros/{ro_id}/sources/execute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Execute Source */
+        post: operations["execute_source_api_ros__ro_id__sources_execute_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -248,6 +299,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stores/{store_id}/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Store Orders */
+        get: operations["store_orders_api_stores__store_id__orders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stores/{store_id}/risks": {
         parameters: {
             query?: never;
@@ -276,6 +344,40 @@ export interface paths {
         get: operations["list_technicians_api_stores__store_id__technicians_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stores/{store_id}/transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Store Transfers */
+        get: operations["store_transfers_api_stores__store_id__transfers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transfers/{transfer_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide Transfer */
+        post: operations["decide_transfer_api_transfers__transfer_id__decision_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -354,6 +456,27 @@ export interface components {
             part_no: string | null;
             /** Probability */
             probability: number;
+        };
+        /** AgentMessage */
+        AgentMessage: {
+            /**
+             * Actor
+             * @enum {string}
+             */
+            actor: "agent" | "human" | "system";
+            /** Author */
+            author: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "request" | "counter" | "accept" | "decline" | "policy" | "approve" | "dispatch" | "arrive" | "note";
+            /** Store Id */
+            store_id: string;
+            /** T */
+            t: number;
+            /** Text */
+            text: string;
         };
         /** Assignment */
         Assignment: {
@@ -475,6 +598,19 @@ export interface components {
              */
             loaner_eligible: boolean;
         };
+        /** DecisionIn */
+        DecisionIn: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approve" | "decline";
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
         /** Event */
         Event: {
             /** Id */
@@ -520,7 +656,28 @@ export interface components {
          * EventType
          * @enum {string}
          */
-        EventType: "APPOINTMENT_BOOKED" | "VEHICLE_ARRIVED" | "RO_OPENED" | "RO_LINE_ADDED" | "PART_PICKED" | "PICK_SHORT" | "PART_RECEIVED" | "VENDOR_ETA_CHANGED" | "TECH_UNAVAILABLE" | "WALK_IN" | "NO_SHOW" | "JOB_STARTED" | "JOB_COMPLETED" | "CUSTOMER_REPLIED" | "TRANSFER_DISPATCHED" | "TRANSFER_ARRIVED" | "BACKORDER_NOTICE";
+        EventType: "APPOINTMENT_BOOKED" | "VEHICLE_ARRIVED" | "RO_OPENED" | "RO_LINE_ADDED" | "PART_PICKED" | "PICK_SHORT" | "PART_RECEIVED" | "VENDOR_ETA_CHANGED" | "TECH_UNAVAILABLE" | "WALK_IN" | "NO_SHOW" | "JOB_STARTED" | "JOB_COMPLETED" | "CUSTOMER_REPLIED" | "TRANSFER_DISPATCHED" | "TRANSFER_ARRIVED" | "BACKORDER_NOTICE" | "TRANSFER_REQUESTED" | "TRANSFER_DECIDED" | "PURCHASE_ORDER_PLACED" | "SUPERSEDED_RESERVED";
+        /** ExecuteIn */
+        ExecuteIn: {
+            /** Line Id */
+            line_id: string;
+            /** Option Id */
+            option_id: string;
+            /** Part No */
+            part_no: string;
+        };
+        /** ExecuteOut */
+        ExecuteOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "transfer" | "order" | "reserved";
+            /** Message */
+            message: string;
+            purchase_order: components["schemas"]["PurchaseOrder"] | null;
+            transfer: components["schemas"]["TransferRequest"] | null;
+        };
         /** FitmentKey */
         FitmentKey: {
             /** Engine */
@@ -635,12 +792,33 @@ export interface components {
              * @default 0
              */
             reserved_qty: number;
+            /** Substituted For */
+            substituted_for: string | null;
         };
         /**
          * LineStatus
          * @enum {string}
          */
         LineStatus: "pending" | "in_progress" | "waiting_on_parts" | "done";
+        /** NetworkAvailability */
+        NetworkAvailability: {
+            /** Distance Mi */
+            distance_mi: number;
+            /** Group Id */
+            group_id: string;
+            /** On Hand */
+            on_hand: number;
+            /** Part No */
+            part_no: string;
+            /** Shareable */
+            shareable: number;
+            /** Store Id */
+            store_id: string;
+            /** Store Name */
+            store_name: string;
+            /** Visible */
+            visible: boolean;
+        };
         /**
          * NetworkVisibility
          * @enum {string}
@@ -899,17 +1077,57 @@ export interface components {
          * @enum {string}
          */
         PolicyMode: "auto" | "approve" | "block";
+        /** PurchaseOrder */
+        PurchaseOrder: {
+            /** Created At */
+            created_at: number;
+            /** Description */
+            description: string;
+            /** Freight */
+            freight: number;
+            /** Id */
+            id: string;
+            /** Inbound Id */
+            inbound_id: string;
+            /** Line Id */
+            line_id: string | null;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "delivery_run" | "emergency" | "stock_order";
+            /** Part No */
+            part_no: string;
+            /** Qty */
+            qty: number;
+            /** Ro Id */
+            ro_id: string | null;
+            /** Store Id */
+            store_id: string;
+            /** Substituted For */
+            substituted_for: string | null;
+            /** Unit Cost */
+            unit_cost: number;
+            /** Vendor Id */
+            vendor_id: string;
+            /** Vendor Name */
+            vendor_name: string;
+        };
         /** RODetail */
         RODetail: {
             /** Addons */
             addons: components["schemas"]["AddonGuess"][];
             customer: components["schemas"]["Customer"];
+            /** Orders */
+            orders: components["schemas"]["PurchaseOrder"][];
             /** Parts */
             parts: components["schemas"]["PartCheck"][];
             risk: components["schemas"]["RiskItem"] | null;
             ro: components["schemas"]["RepairOrder"];
             /** Timeline */
             timeline: components["schemas"]["TimelineEntry"][];
+            /** Transfers */
+            transfers: components["schemas"]["TransferRequest"][];
             vehicle: components["schemas"]["Vehicle"];
         };
         /** ROLine */
@@ -1120,6 +1338,7 @@ export interface components {
             repair_order: components["schemas"]["RepairOrder"];
             reservation: components["schemas"]["Reservation"];
             risk_level: components["schemas"]["RiskLevel"];
+            share_policy: components["schemas"]["SharePolicy"];
             store: components["schemas"]["Store"];
             technician: components["schemas"]["Technician"];
             vehicle: components["schemas"]["Vehicle"];
@@ -1197,6 +1416,34 @@ export interface components {
             /** Token */
             token: string;
         };
+        /**
+         * SharePolicy
+         * @description How a store shares stock with others (part of each store's PartsPilot policy).
+         */
+        SharePolicy: {
+            /**
+             * Approver Name
+             * @default Parts manager
+             */
+            approver_name: string;
+            /** Auto Approve Limit */
+            auto_approve_limit: number;
+            /**
+             * Hot Shot Fee
+             * @default 25
+             */
+            hot_shot_fee: number;
+            /**
+             * Keep Safety Stock
+             * @default true
+             */
+            keep_safety_stock: boolean;
+            share_with: components["schemas"]["NetworkVisibility"];
+            /** Shuttle Times */
+            shuttle_times: number[];
+            /** Store Id */
+            store_id: string;
+        };
         /** Shift */
         Shift: {
             /** Breaks */
@@ -1211,6 +1458,109 @@ export interface components {
          * @enum {string}
          */
         SourceKind: "own_shelf" | "own_inbound" | "sister_store" | "network_store" | "vendor" | "oem";
+        /** SourceOption */
+        SourceOption: {
+            /**
+             * Allowed
+             * @default true
+             */
+            allowed: boolean;
+            /** Available Qty */
+            available_qty: number;
+            /** Billable */
+            billable: number;
+            /** Blocked Reason */
+            blocked_reason: string | null;
+            /** Brand */
+            brand: string;
+            /** Confidence */
+            confidence: number;
+            /** Delay Cost */
+            delay_cost: number;
+            /** Delay Minutes */
+            delay_minutes: number;
+            /** Distance Mi */
+            distance_mi: number | null;
+            /** Freight */
+            freight: number;
+            /** Friction */
+            friction: number;
+            /** Id */
+            id: string;
+            kind: components["schemas"]["SourceKind"];
+            /** Landed Cost */
+            landed_cost: number;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "superseded" | "shuttle" | "hot_shot" | "courier" | "delivery_run" | "emergency" | "stock_order";
+            /**
+             * Needs Consent
+             * @default false
+             */
+            needs_consent: boolean;
+            /**
+             * Needs Supplier Approval
+             * @default false
+             */
+            needs_supplier_approval: boolean;
+            /** Net Value */
+            net_value: number;
+            /** Notes */
+            notes: string[];
+            /** Part No */
+            part_no: string;
+            part_type: components["schemas"]["PartType"];
+            /** Parts Gp */
+            parts_gp: number;
+            /** Qty */
+            qty: number;
+            /**
+             * Rank
+             * @default 0
+             */
+            rank: number;
+            /** Ready P50 */
+            ready_p50: number;
+            /** Ready P80 */
+            ready_p80: number;
+            /** Source Id */
+            source_id: string;
+            /** Source Name */
+            source_name: string;
+            /** Unit Cost */
+            unit_cost: number;
+        };
+        /** SourcingResult */
+        SourcingResult: {
+            /** Description */
+            description: string;
+            /** Generated At */
+            generated_at: number;
+            /** In Flight */
+            in_flight: string | null;
+            /** Line Id */
+            line_id: string;
+            /** Need By */
+            need_by: number;
+            /** Options */
+            options: components["schemas"]["SourceOption"][];
+            /** Part Class */
+            part_class: string;
+            /** Part No */
+            part_no: string;
+            /** Qty */
+            qty: number;
+            /** Recommended Id */
+            recommended_id: string | null;
+            /** Ro Id */
+            ro_id: string;
+            /** Ro Number */
+            ro_number: string;
+            /** Summary */
+            summary: string;
+        };
         /** Store */
         Store: {
             /** City */
@@ -1220,6 +1570,11 @@ export interface components {
              * @default 1080
              */
             close_time: number;
+            /**
+             * Group Id
+             * @default summit
+             */
+            group_id: string;
             /** Id */
             id: string;
             /**
@@ -1248,6 +1603,11 @@ export interface components {
              * @default 450
              */
             open_time: number;
+            /**
+             * Phone
+             * @default
+             */
+            phone: string;
             /** Short Name */
             short_name: string;
             /** @default group */
@@ -1299,6 +1659,74 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** TransferBook */
+        TransferBook: {
+            /** Receiving */
+            receiving: components["schemas"]["TransferRequest"][];
+            /** Supplying */
+            supplying: components["schemas"]["TransferRequest"][];
+        };
+        /** TransferRequest */
+        TransferRequest: {
+            /** Created At */
+            created_at: number;
+            /** Decided At */
+            decided_at: number | null;
+            /** Decided By */
+            decided_by: string | null;
+            /** Description */
+            description: string;
+            /** Dispatch At */
+            dispatch_at: number;
+            /** Freight */
+            freight: number;
+            /** From Store */
+            from_store: string;
+            /** Id */
+            id: string;
+            /** Inbound Id */
+            inbound_id: string | null;
+            /** Line Id */
+            line_id: string;
+            /** Messages */
+            messages: components["schemas"]["AgentMessage"][];
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "shuttle" | "hot_shot" | "courier";
+            /** Part No */
+            part_no: string;
+            /** Qty */
+            qty: number;
+            /** Qty Requested */
+            qty_requested: number;
+            /** Ready P50 */
+            ready_p50: number;
+            /** Ready P80 */
+            ready_p80: number;
+            /**
+             * Requires Approval
+             * @default false
+             */
+            requires_approval: boolean;
+            /** Ro Id */
+            ro_id: string;
+            /** Ro Number */
+            ro_number: string;
+            status: components["schemas"]["TransferStatus"];
+            /** Supplier Reservation Id */
+            supplier_reservation_id: string | null;
+            /** To Store */
+            to_store: string;
+            /** Unit Cost */
+            unit_cost: number;
+        };
+        /**
+         * TransferStatus
+         * @enum {string}
+         */
+        TransferStatus: "requested" | "pending_approval" | "approved" | "dispatched" | "arrived" | "declined" | "cancelled";
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -1407,6 +1835,8 @@ export interface components {
         WsDelta: {
             /** Clock */
             clock: number;
+            /** Inbound */
+            inbound: components["schemas"]["Inbound"][];
             /**
              * Kind
              * @default delta
@@ -1421,6 +1851,8 @@ export interface components {
             risks: components["schemas"]["RiskItem"][];
             /** Store Ids */
             store_ids: string[];
+            /** Transfers */
+            transfers: components["schemas"]["TransferRequest"][];
         };
         /** WsEvent */
         WsEvent: {
@@ -1553,6 +1985,39 @@ export interface operations {
             };
         };
     };
+    network_parts_api_network_parts__part_no__get: {
+        parameters: {
+            query?: {
+                for_store?: string | null;
+            };
+            header?: never;
+            path: {
+                part_no: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkAvailability"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     personas_api_personas_get: {
         parameters: {
             query?: never;
@@ -1591,6 +2056,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RODetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ro_sources_api_ros__ro_id__sources_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ro_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourcingResult"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    execute_source_api_ros__ro_id__sources_execute_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ro_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExecuteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecuteOut"];
                 };
             };
             /** @description Validation Error */
@@ -1843,6 +2374,37 @@ export interface operations {
             };
         };
     };
+    store_orders_api_stores__store_id__orders_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                store_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrder"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     risks_api_stores__store_id__risks_get: {
         parameters: {
             query?: never;
@@ -1892,6 +2454,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Technician"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    store_transfers_api_stores__store_id__transfers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                store_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransferBook"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_transfer_api_transfers__transfer_id__decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transfer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransferRequest"];
                 };
             };
             /** @description Validation Error */

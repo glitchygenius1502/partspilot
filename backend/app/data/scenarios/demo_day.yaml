@@ -104,8 +104,14 @@ inventory:
     - {cls: water_pump, plat: rav4_25, on_hand: 0, bin: D01-03}
   westside:
     - {cls: front_pads, plat: camry25, on_hand: 0, bin: B01-02}
-    - {cls: front_pads, plat: camry25, old: true, on_hand: 1, bin: B01-03, counted_days: 21}
+    - {cls: cabin_filter, plat: rav4_25, on_hand: 0, bin: A02-01}
+    - {cls: cabin_filter, plat: rav4_25, old: true, on_hand: 2, bin: A02-02, counted_days: 21}
     - {cls: water_pump, plat: rav4_25, on_hand: 1, bin: D03-01, counted_days: 12}
+  roundrock:
+    - {cls: water_pump, plat: rav4_25, on_hand: 2, bin: D11-02, counted_days: 9}
+    - {cls: front_pads, plat: camry25, on_hand: 3, bin: B05-01, counted_days: 15}
+  hillcountry:
+    - {cls: front_pads, plat: camry25, on_hand: 1, bin: B02-02, counted_days: 40}
 
 inbound:
   - {id: in-ls-1400-pads, store: downtown, cls: front_pads, plat: camry25, qty: 4, vendor: v-lonestar, p50: "14:00", p80: "14:20"}

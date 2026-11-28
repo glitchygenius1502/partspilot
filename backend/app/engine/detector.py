@@ -57,9 +57,7 @@ def _check_part(
             p_not_ready=p,
             earliest_ready=inbound.eta_p80,
             inbound_id=inbound.id,
-            inbound_source=VENDORS[inbound.source_id].name
-            if inbound.source_id in VENDORS
-            else inbound.source_id,
+            inbound_source=source_name(world, inbound.source_id),
             eta_p50=inbound.eta_p50,
             eta_p80=inbound.eta_p80,
         )
@@ -107,6 +105,13 @@ def _check_part(
         eta_p50=inbound.eta_p50 if inbound else None,
         eta_p80=inbound.eta_p80 if inbound else None,
     )
+
+
+def source_name(world: World, source_id: str) -> str:
+    if source_id in VENDORS:
+        return VENDORS[source_id].name
+    store = world.stores.get(source_id)
+    return f"Transfer from {store.short_name}" if store else source_id
 
 
 def _who_took_it(world: World, ro: RepairOrder, part_no: str) -> tuple[RepairOrder, int] | None:
@@ -177,6 +182,25 @@ def _reasons(world: World, ro: RepairOrder, pc: PartCheck, now: Minute) -> list[
                     severity=RiskLevel.RED,
                     part_no=pc.part_no,
                     text="Nothing is on order that would cover it.",
+                )
+            )
+        pending = next(
+            (
+                x
+                for x in world.transfers.values()
+                if x.ro_id == ro.id and x.line_id == pc.line_id and x.status == "pending_approval"
+            ),
+            None,
+        )
+        if pending is not None:
+            approver = world.share_policies[pending.from_store].approver_name
+            out.append(
+                RiskReason(
+                    code="TRANSFER_PENDING",
+                    severity=RiskLevel.AMBER,
+                    part_no=pc.part_no,
+                    text=f"Transfer from {world.stores[pending.from_store].short_name} requested at "
+                    f"{clock(pending.created_at)}, waiting on {approver}'s approval.",
                 )
             )
         if pc.superseded_on_hand:

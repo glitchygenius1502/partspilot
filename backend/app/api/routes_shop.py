@@ -69,6 +69,10 @@ async def ro_detail(ro_id: str, ctx: Ctx) -> RODetail:
         parts=fresh.parts,
         addons=likely_addons(w, ro, vehicle),
         timeline=w.timelines.get(ro.id, []),
+        transfers=sorted((x for x in w.transfers.values() if x.ro_id == ro.id), key=lambda x: x.created_at),
+        orders=sorted(
+            (p for p in w.purchase_orders.values() if p.ro_id == ro.id), key=lambda p: p.created_at
+        ),
     )
 
 

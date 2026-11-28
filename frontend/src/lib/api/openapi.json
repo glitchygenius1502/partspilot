@@ -170,6 +170,61 @@
         "title": "AddonGuess",
         "type": "object"
       },
+      "AgentMessage": {
+        "additionalProperties": false,
+        "properties": {
+          "actor": {
+            "enum": [
+              "agent",
+              "human",
+              "system"
+            ],
+            "title": "Actor",
+            "type": "string"
+          },
+          "author": {
+            "title": "Author",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "request",
+              "counter",
+              "accept",
+              "decline",
+              "policy",
+              "approve",
+              "dispatch",
+              "arrive",
+              "note"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "store_id": {
+            "title": "Store Id",
+            "type": "string"
+          },
+          "t": {
+            "title": "T",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "t",
+          "store_id",
+          "actor",
+          "author",
+          "kind",
+          "text"
+        ],
+        "title": "AgentMessage",
+        "type": "object"
+      },
       "Assignment": {
         "additionalProperties": false,
         "properties": {
@@ -449,6 +504,28 @@
         "title": "Customer",
         "type": "object"
       },
+      "DecisionIn": {
+        "properties": {
+          "decision": {
+            "enum": [
+              "approve",
+              "decline"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "title": "DecisionIn",
+        "type": "object"
+      },
       "Event": {
         "additionalProperties": false,
         "properties": {
@@ -559,10 +636,82 @@
           "CUSTOMER_REPLIED",
           "TRANSFER_DISPATCHED",
           "TRANSFER_ARRIVED",
-          "BACKORDER_NOTICE"
+          "BACKORDER_NOTICE",
+          "TRANSFER_REQUESTED",
+          "TRANSFER_DECIDED",
+          "PURCHASE_ORDER_PLACED",
+          "SUPERSEDED_RESERVED"
         ],
         "title": "EventType",
         "type": "string"
+      },
+      "ExecuteIn": {
+        "properties": {
+          "line_id": {
+            "title": "Line Id",
+            "type": "string"
+          },
+          "option_id": {
+            "title": "Option Id",
+            "type": "string"
+          },
+          "part_no": {
+            "title": "Part No",
+            "type": "string"
+          }
+        },
+        "required": [
+          "line_id",
+          "part_no",
+          "option_id"
+        ],
+        "title": "ExecuteIn",
+        "type": "object"
+      },
+      "ExecuteOut": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "transfer",
+              "order",
+              "reserved"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "purchase_order": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PurchaseOrder"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "transfer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TransferRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "transfer",
+          "purchase_order",
+          "message"
+        ],
+        "title": "ExecuteOut",
+        "type": "object"
       },
       "FitmentKey": {
         "additionalProperties": false,
@@ -831,11 +980,23 @@
             "default": 0,
             "title": "Reserved Qty",
             "type": "integer"
+          },
+          "substituted_for": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Substituted For"
           }
         },
         "required": [
           "part_no",
           "part_class",
+          "substituted_for",
           "qty",
           "reserved_qty",
           "inbound_id",
@@ -853,6 +1014,55 @@
         ],
         "title": "LineStatus",
         "type": "string"
+      },
+      "NetworkAvailability": {
+        "additionalProperties": false,
+        "properties": {
+          "distance_mi": {
+            "title": "Distance Mi",
+            "type": "number"
+          },
+          "group_id": {
+            "title": "Group Id",
+            "type": "string"
+          },
+          "on_hand": {
+            "title": "On Hand",
+            "type": "integer"
+          },
+          "part_no": {
+            "title": "Part No",
+            "type": "string"
+          },
+          "shareable": {
+            "title": "Shareable",
+            "type": "integer"
+          },
+          "store_id": {
+            "title": "Store Id",
+            "type": "string"
+          },
+          "store_name": {
+            "title": "Store Name",
+            "type": "string"
+          },
+          "visible": {
+            "title": "Visible",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "store_id",
+          "store_name",
+          "group_id",
+          "distance_mi",
+          "part_no",
+          "on_hand",
+          "shareable",
+          "visible"
+        ],
+        "title": "NetworkAvailability",
+        "type": "object"
       },
       "NetworkVisibility": {
         "enum": [
@@ -1474,6 +1684,116 @@
         "title": "PolicyMode",
         "type": "string"
       },
+      "PurchaseOrder": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "integer"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "freight": {
+            "title": "Freight",
+            "type": "number"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "inbound_id": {
+            "title": "Inbound Id",
+            "type": "string"
+          },
+          "line_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line Id"
+          },
+          "method": {
+            "enum": [
+              "delivery_run",
+              "emergency",
+              "stock_order"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "part_no": {
+            "title": "Part No",
+            "type": "string"
+          },
+          "qty": {
+            "title": "Qty",
+            "type": "integer"
+          },
+          "ro_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ro Id"
+          },
+          "store_id": {
+            "title": "Store Id",
+            "type": "string"
+          },
+          "substituted_for": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Substituted For"
+          },
+          "unit_cost": {
+            "title": "Unit Cost",
+            "type": "number"
+          },
+          "vendor_id": {
+            "title": "Vendor Id",
+            "type": "string"
+          },
+          "vendor_name": {
+            "title": "Vendor Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "vendor_id",
+          "vendor_name",
+          "store_id",
+          "part_no",
+          "description",
+          "qty",
+          "method",
+          "unit_cost",
+          "freight",
+          "ro_id",
+          "line_id",
+          "inbound_id",
+          "created_at",
+          "substituted_for"
+        ],
+        "title": "PurchaseOrder",
+        "type": "object"
+      },
       "RODetail": {
         "additionalProperties": false,
         "properties": {
@@ -1486,6 +1806,13 @@
           },
           "customer": {
             "$ref": "#/components/schemas/Customer"
+          },
+          "orders": {
+            "items": {
+              "$ref": "#/components/schemas/PurchaseOrder"
+            },
+            "title": "Orders",
+            "type": "array"
           },
           "parts": {
             "items": {
@@ -1514,6 +1841,13 @@
             "title": "Timeline",
             "type": "array"
           },
+          "transfers": {
+            "items": {
+              "$ref": "#/components/schemas/TransferRequest"
+            },
+            "title": "Transfers",
+            "type": "array"
+          },
           "vehicle": {
             "$ref": "#/components/schemas/Vehicle"
           }
@@ -1525,7 +1859,9 @@
           "risk",
           "parts",
           "addons",
-          "timeline"
+          "timeline",
+          "transfers",
+          "orders"
         ],
         "title": "RODetail",
         "type": "object"
@@ -2060,6 +2396,9 @@
           "risk_level": {
             "$ref": "#/components/schemas/RiskLevel"
           },
+          "share_policy": {
+            "$ref": "#/components/schemas/SharePolicy"
+          },
           "store": {
             "$ref": "#/components/schemas/Store"
           },
@@ -2116,7 +2455,8 @@
           "ws_clock",
           "ws_pong",
           "ws_resync",
-          "ws_delta"
+          "ws_delta",
+          "share_policy"
         ],
         "title": "SchemaBundle",
         "type": "object"
@@ -2272,6 +2612,56 @@
         "title": "SessionOut",
         "type": "object"
       },
+      "SharePolicy": {
+        "additionalProperties": false,
+        "description": "How a store shares stock with others (part of each store's PartsPilot policy).",
+        "properties": {
+          "approver_name": {
+            "default": "Parts manager",
+            "title": "Approver Name",
+            "type": "string"
+          },
+          "auto_approve_limit": {
+            "title": "Auto Approve Limit",
+            "type": "number"
+          },
+          "hot_shot_fee": {
+            "default": 25.0,
+            "title": "Hot Shot Fee",
+            "type": "number"
+          },
+          "keep_safety_stock": {
+            "default": true,
+            "title": "Keep Safety Stock",
+            "type": "boolean"
+          },
+          "share_with": {
+            "$ref": "#/components/schemas/NetworkVisibility"
+          },
+          "shuttle_times": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Shuttle Times",
+            "type": "array"
+          },
+          "store_id": {
+            "title": "Store Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "store_id",
+          "share_with",
+          "auto_approve_limit",
+          "keep_safety_stock",
+          "shuttle_times",
+          "hot_shot_fee",
+          "approver_name"
+        ],
+        "title": "SharePolicy",
+        "type": "object"
+      },
       "Shift": {
         "additionalProperties": false,
         "properties": {
@@ -2311,6 +2701,279 @@
         "title": "SourceKind",
         "type": "string"
       },
+      "SourceOption": {
+        "additionalProperties": false,
+        "properties": {
+          "allowed": {
+            "default": true,
+            "title": "Allowed",
+            "type": "boolean"
+          },
+          "available_qty": {
+            "title": "Available Qty",
+            "type": "integer"
+          },
+          "billable": {
+            "title": "Billable",
+            "type": "number"
+          },
+          "blocked_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blocked Reason"
+          },
+          "brand": {
+            "title": "Brand",
+            "type": "string"
+          },
+          "confidence": {
+            "title": "Confidence",
+            "type": "number"
+          },
+          "delay_cost": {
+            "title": "Delay Cost",
+            "type": "number"
+          },
+          "delay_minutes": {
+            "title": "Delay Minutes",
+            "type": "integer"
+          },
+          "distance_mi": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance Mi"
+          },
+          "freight": {
+            "title": "Freight",
+            "type": "number"
+          },
+          "friction": {
+            "title": "Friction",
+            "type": "number"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SourceKind"
+          },
+          "landed_cost": {
+            "title": "Landed Cost",
+            "type": "number"
+          },
+          "method": {
+            "enum": [
+              "superseded",
+              "shuttle",
+              "hot_shot",
+              "courier",
+              "delivery_run",
+              "emergency",
+              "stock_order"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "needs_consent": {
+            "default": false,
+            "title": "Needs Consent",
+            "type": "boolean"
+          },
+          "needs_supplier_approval": {
+            "default": false,
+            "title": "Needs Supplier Approval",
+            "type": "boolean"
+          },
+          "net_value": {
+            "title": "Net Value",
+            "type": "number"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "part_no": {
+            "title": "Part No",
+            "type": "string"
+          },
+          "part_type": {
+            "$ref": "#/components/schemas/PartType"
+          },
+          "parts_gp": {
+            "title": "Parts Gp",
+            "type": "number"
+          },
+          "qty": {
+            "title": "Qty",
+            "type": "integer"
+          },
+          "rank": {
+            "default": 0,
+            "title": "Rank",
+            "type": "integer"
+          },
+          "ready_p50": {
+            "title": "Ready P50",
+            "type": "integer"
+          },
+          "ready_p80": {
+            "title": "Ready P80",
+            "type": "integer"
+          },
+          "source_id": {
+            "title": "Source Id",
+            "type": "string"
+          },
+          "source_name": {
+            "title": "Source Name",
+            "type": "string"
+          },
+          "unit_cost": {
+            "title": "Unit Cost",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "method",
+          "source_id",
+          "source_name",
+          "part_no",
+          "part_type",
+          "brand",
+          "qty",
+          "available_qty",
+          "ready_p50",
+          "ready_p80",
+          "unit_cost",
+          "freight",
+          "landed_cost",
+          "billable",
+          "parts_gp",
+          "delay_minutes",
+          "delay_cost",
+          "friction",
+          "net_value",
+          "confidence",
+          "distance_mi",
+          "allowed",
+          "blocked_reason",
+          "needs_consent",
+          "needs_supplier_approval",
+          "notes",
+          "rank"
+        ],
+        "title": "SourceOption",
+        "type": "object"
+      },
+      "SourcingResult": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "generated_at": {
+            "title": "Generated At",
+            "type": "integer"
+          },
+          "in_flight": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Flight"
+          },
+          "line_id": {
+            "title": "Line Id",
+            "type": "string"
+          },
+          "need_by": {
+            "title": "Need By",
+            "type": "integer"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/SourceOption"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "part_class": {
+            "title": "Part Class",
+            "type": "string"
+          },
+          "part_no": {
+            "title": "Part No",
+            "type": "string"
+          },
+          "qty": {
+            "title": "Qty",
+            "type": "integer"
+          },
+          "recommended_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended Id"
+          },
+          "ro_id": {
+            "title": "Ro Id",
+            "type": "string"
+          },
+          "ro_number": {
+            "title": "Ro Number",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ro_id",
+          "ro_number",
+          "line_id",
+          "part_no",
+          "part_class",
+          "description",
+          "qty",
+          "need_by",
+          "options",
+          "recommended_id",
+          "summary",
+          "generated_at",
+          "in_flight"
+        ],
+        "title": "SourcingResult",
+        "type": "object"
+      },
       "Store": {
         "additionalProperties": false,
         "properties": {
@@ -2322,6 +2985,11 @@
             "default": 1080,
             "title": "Close Time",
             "type": "integer"
+          },
+          "group_id": {
+            "default": "summit",
+            "title": "Group Id",
+            "type": "string"
           },
           "id": {
             "title": "Id",
@@ -2359,6 +3027,11 @@
             "title": "Open Time",
             "type": "integer"
           },
+          "phone": {
+            "default": "",
+            "title": "Phone",
+            "type": "string"
+          },
           "short_name": {
             "title": "Short Name",
             "type": "string"
@@ -2380,7 +3053,9 @@
           "open_time",
           "close_time",
           "labor_rate",
-          "labor_gp_pct"
+          "labor_gp_pct",
+          "group_id",
+          "phone"
         ],
         "title": "Store",
         "type": "object"
@@ -2495,6 +3170,208 @@
         ],
         "title": "TimelineEntry",
         "type": "object"
+      },
+      "TransferBook": {
+        "properties": {
+          "receiving": {
+            "items": {
+              "$ref": "#/components/schemas/TransferRequest"
+            },
+            "title": "Receiving",
+            "type": "array"
+          },
+          "supplying": {
+            "items": {
+              "$ref": "#/components/schemas/TransferRequest"
+            },
+            "title": "Supplying",
+            "type": "array"
+          }
+        },
+        "required": [
+          "supplying",
+          "receiving"
+        ],
+        "title": "TransferBook",
+        "type": "object"
+      },
+      "TransferRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "integer"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "decided_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "dispatch_at": {
+            "title": "Dispatch At",
+            "type": "integer"
+          },
+          "freight": {
+            "title": "Freight",
+            "type": "number"
+          },
+          "from_store": {
+            "title": "From Store",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "inbound_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inbound Id"
+          },
+          "line_id": {
+            "title": "Line Id",
+            "type": "string"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/AgentMessage"
+            },
+            "title": "Messages",
+            "type": "array"
+          },
+          "method": {
+            "enum": [
+              "shuttle",
+              "hot_shot",
+              "courier"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "part_no": {
+            "title": "Part No",
+            "type": "string"
+          },
+          "qty": {
+            "title": "Qty",
+            "type": "integer"
+          },
+          "qty_requested": {
+            "title": "Qty Requested",
+            "type": "integer"
+          },
+          "ready_p50": {
+            "title": "Ready P50",
+            "type": "integer"
+          },
+          "ready_p80": {
+            "title": "Ready P80",
+            "type": "integer"
+          },
+          "requires_approval": {
+            "default": false,
+            "title": "Requires Approval",
+            "type": "boolean"
+          },
+          "ro_id": {
+            "title": "Ro Id",
+            "type": "string"
+          },
+          "ro_number": {
+            "title": "Ro Number",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TransferStatus"
+          },
+          "supplier_reservation_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Reservation Id"
+          },
+          "to_store": {
+            "title": "To Store",
+            "type": "string"
+          },
+          "unit_cost": {
+            "title": "Unit Cost",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "from_store",
+          "to_store",
+          "part_no",
+          "description",
+          "qty_requested",
+          "qty",
+          "ro_id",
+          "ro_number",
+          "line_id",
+          "method",
+          "status",
+          "unit_cost",
+          "freight",
+          "dispatch_at",
+          "ready_p50",
+          "ready_p80",
+          "created_at",
+          "requires_approval",
+          "decided_by",
+          "decided_at",
+          "inbound_id",
+          "supplier_reservation_id",
+          "messages"
+        ],
+        "title": "TransferRequest",
+        "type": "object"
+      },
+      "TransferStatus": {
+        "enum": [
+          "requested",
+          "pending_approval",
+          "approved",
+          "dispatched",
+          "arrived",
+          "declined",
+          "cancelled"
+        ],
+        "title": "TransferStatus",
+        "type": "string"
       },
       "ValidationError": {
         "properties": {
@@ -2737,6 +3614,13 @@
             "title": "Clock",
             "type": "integer"
           },
+          "inbound": {
+            "items": {
+              "$ref": "#/components/schemas/Inbound"
+            },
+            "title": "Inbound",
+            "type": "array"
+          },
           "kind": {
             "const": "delta",
             "default": "delta",
@@ -2770,6 +3654,13 @@
             },
             "title": "Store Ids",
             "type": "array"
+          },
+          "transfers": {
+            "items": {
+              "$ref": "#/components/schemas/TransferRequest"
+            },
+            "title": "Transfers",
+            "type": "array"
           }
         },
         "required": [
@@ -2778,7 +3669,9 @@
           "store_ids",
           "repair_orders",
           "risks",
-          "removed_risks"
+          "removed_risks",
+          "transfers",
+          "inbound"
         ],
         "title": "WsDelta",
         "type": "object"
@@ -2985,6 +3878,73 @@
         ]
       }
     },
+    "/api/network/parts/{part_no}": {
+      "get": {
+        "operationId": "network_parts_api_network_parts__part_no__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "part_no",
+            "required": true,
+            "schema": {
+              "title": "Part No",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "for_store",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "For Store"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NetworkAvailability"
+                  },
+                  "title": "Response Network Parts Api Network Parts  Part No  Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Network Parts",
+        "tags": [
+          "sourcing"
+        ]
+      }
+    },
     "/api/personas": {
       "get": {
         "operationId": "personas_api_personas_get",
@@ -3054,6 +4014,114 @@
         "summary": "Ro Detail",
         "tags": [
           "shop"
+        ]
+      }
+    },
+    "/api/ros/{ro_id}/sources": {
+      "get": {
+        "operationId": "ro_sources_api_ros__ro_id__sources_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ro_id",
+            "required": true,
+            "schema": {
+              "title": "Ro Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SourcingResult"
+                  },
+                  "title": "Response Ro Sources Api Ros  Ro Id  Sources Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Ro Sources",
+        "tags": [
+          "sourcing"
+        ]
+      }
+    },
+    "/api/ros/{ro_id}/sources/execute": {
+      "post": {
+        "operationId": "execute_source_api_ros__ro_id__sources_execute_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ro_id",
+            "required": true,
+            "schema": {
+              "title": "Ro Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExecuteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExecuteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Execute Source",
+        "tags": [
+          "sourcing"
         ]
       }
     },
@@ -3397,6 +4465,57 @@
         ]
       }
     },
+    "/api/stores/{store_id}/orders": {
+      "get": {
+        "operationId": "store_orders_api_stores__store_id__orders_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "store_id",
+            "required": true,
+            "schema": {
+              "title": "Store Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PurchaseOrder"
+                  },
+                  "title": "Response Store Orders Api Stores  Store Id  Orders Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Store Orders",
+        "tags": [
+          "sourcing"
+        ]
+      }
+    },
     "/api/stores/{store_id}/risks": {
       "get": {
         "operationId": "risks_api_stores__store_id__risks_get",
@@ -3496,6 +4615,110 @@
         "summary": "List Technicians",
         "tags": [
           "world"
+        ]
+      }
+    },
+    "/api/stores/{store_id}/transfers": {
+      "get": {
+        "operationId": "store_transfers_api_stores__store_id__transfers_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "store_id",
+            "required": true,
+            "schema": {
+              "title": "Store Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferBook"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Store Transfers",
+        "tags": [
+          "sourcing"
+        ]
+      }
+    },
+    "/api/transfers/{transfer_id}/decision": {
+      "post": {
+        "operationId": "decide_transfer_api_transfers__transfer_id__decision_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "transfer_id",
+            "required": true,
+            "schema": {
+              "title": "Transfer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferRequest"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Decide Transfer",
+        "tags": [
+          "sourcing"
         ]
       }
     }

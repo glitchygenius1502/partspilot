@@ -5,10 +5,12 @@ import { NAV } from "@/app/nav"
 import { PersonaMenu } from "@/app/shell/PersonaMenu"
 import { LogoMark } from "@/components/brand/Logo"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { useSession } from "@/lib/session"
+import { useTransfers } from "@/lib/sourcing"
 import { useTheme } from "@/lib/theme"
 import { cn } from "@/lib/utils"
 
-function RailLink({ to, label, hint, icon: Icon }: { to: string; label: string; hint?: string; icon: typeof FlaskIcon }) {
+function RailLink({ to, label, hint, icon: Icon, badge }: { to: string; label: string; hint?: string; icon: typeof FlaskIcon; badge?: number }) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -31,6 +33,11 @@ function RailLink({ to, label, hint, icon: Icon }: { to: string; label: string; 
                 )}
               />
               <Icon className="size-5" weight={isActive ? "fill" : "regular"} />
+              {badge ? (
+                <span className="absolute top-1 right-1 grid min-w-4 place-items-center rounded-full bg-warn px-1 font-mono text-[0.625rem] leading-4 font-semibold text-background">
+                  {badge}
+                </span>
+              ) : null}
             </>
           )}
         </NavLink>
@@ -45,6 +52,9 @@ function RailLink({ to, label, hint, icon: Icon }: { to: string; label: string; 
 
 export function NavRail() {
   const resolved = useTheme((s) => s.resolved)
+  const myStore = useSession((s) => s.persona?.store_id ?? "downtown")
+  const { data: book } = useTransfers(myStore)
+  const waiting = book?.supplying.filter((x) => x.status === "pending_approval").length ?? 0
   const toggle = useTheme((s) => s.toggle)
 
   return (
@@ -57,7 +67,14 @@ export function NavRail() {
       </NavLink>
       <div className="flex flex-col items-center gap-1">
         {NAV.map((item) => (
-          <RailLink key={item.to} to={item.to} label={item.label} hint={item.hint} icon={item.icon} />
+          <RailLink
+            key={item.to}
+            to={item.to}
+            label={item.label}
+            hint={item.to.endsWith("parts-desk") && waiting ? `${waiting} transfer request(s) waiting on you` : item.hint}
+            icon={item.icon}
+            badge={item.to.endsWith("parts-desk") ? waiting : undefined}
+          />
         ))}
       </div>
       <div className="mt-auto flex flex-col items-center gap-1">

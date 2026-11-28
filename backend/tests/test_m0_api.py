@@ -20,7 +20,8 @@ def test_personas_cover_every_role(client: TestClient) -> None:
 def test_session_world_has_group_shape(client: TestClient, session: dict[str, object]) -> None:
     h = auth(session["token"])
     stores = client.get("/api/stores", headers=h).json()
-    assert {s["id"] for s in stores} == {"downtown", "northgate", "westside"}
+    assert {s["id"] for s in stores if s["group_id"] == "summit"} == {"downtown", "northgate", "westside"}
+    assert {s["id"] for s in stores if s["group_id"] == "network"} == {"roundrock", "hillcountry"}
     bays = client.get("/api/stores/downtown/bays", headers=h).json()
     assert len(bays) == 12
     assert {b["type"] for b in bays} == {"general", "express", "alignment", "ev_hv"}

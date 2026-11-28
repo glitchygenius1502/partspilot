@@ -90,7 +90,7 @@ export function CommandMenu() {
         )}
         <CommandSeparator />
         <CommandGroup heading="View store">
-          {stores?.map((s) => (
+          {stores?.filter((s) => s.group_id === "summit").map((s) => (
             <CommandItem key={s.id} value={`store ${s.short_name}`} onSelect={run(() => setViewStore(s.id))}>
               <StorefrontIcon />
               {s.name}

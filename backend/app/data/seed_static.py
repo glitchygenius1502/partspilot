@@ -16,6 +16,7 @@ from app.domain.models import (
     TechLevel,
     Technician,
 )
+from app.domain.sourcing import SharePolicy
 
 STORES: list[Store] = [
     Store(
@@ -45,6 +46,62 @@ STORES: list[Store] = [
         lat=30.2960,
         lng=-97.9620,
         visibility=NetworkVisibility.GROUP,
+    ),
+    # Opt-in Tekion parts network partners: other dealers, outside the group, sharing surplus stock.
+    Store(
+        id="roundrock",
+        name="Round Rock Toyota",
+        short_name="Round Rock",
+        city="Round Rock, TX",
+        lat=30.5083,
+        lng=-97.6789,
+        visibility=NetworkVisibility.NETWORK,
+        group_id="network",
+    ),
+    Store(
+        id="hillcountry",
+        name="Hill Country Toyota",
+        short_name="Hill Country",
+        city="Dripping Springs, TX",
+        lat=30.1902,
+        lng=-98.0867,
+        visibility=NetworkVisibility.NETWORK,
+        group_id="network",
+    ),
+]
+
+SHARE_POLICIES: list[SharePolicy] = [
+    SharePolicy(
+        store_id="downtown",
+        share_with=NetworkVisibility.NETWORK,
+        auto_approve_limit=150.0,
+        approver_name="Downtown parts desk",
+    ),
+    SharePolicy(
+        store_id="northgate",
+        share_with=NetworkVisibility.NETWORK,
+        auto_approve_limit=40.0,
+        approver_name="Nora Chen",
+    ),
+    SharePolicy(
+        store_id="westside",
+        share_with=NetworkVisibility.GROUP,
+        auto_approve_limit=250.0,
+        approver_name="Westside parts desk",
+    ),
+    SharePolicy(
+        store_id="roundrock",
+        share_with=NetworkVisibility.NETWORK,
+        auto_approve_limit=600.0,
+        approver_name="Round Rock parts desk",
+        shuttle_times=[],
+    ),
+    SharePolicy(
+        store_id="hillcountry",
+        share_with=NetworkVisibility.NETWORK,
+        auto_approve_limit=600.0,
+        approver_name="Hill Country parts desk",
+        shuttle_times=[],
     ),
 ]
 

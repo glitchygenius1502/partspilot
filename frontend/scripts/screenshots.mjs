@@ -45,6 +45,34 @@ const SCREENS = [
       await page.mouse.move(0, 0)
       await page.waitForTimeout(600)
     } },
+  { name: "ct-sourcing", run: async (page) => {
+      await page.goto(`${BASE}/start`)
+      await page.getByRole("list", { name: "Personas" }).getByRole("button").first().click()
+      await page.waitForURL("**/app/control-tower")
+      await page.getByRole("button", { name: "Demo moments" }).click()
+      await page.getByRole("menuitem", { name: /Online booking/ }).click()
+      await page.getByText("Front brake pad set short").first().click()
+      await page.getByRole("button", { name: /Request from Northgate/ }).first().click()
+      await page.getByText("Awaiting approval").first().waitFor()
+      await page.mouse.move(0, 0)
+      await page.waitForTimeout(800)
+    } },
+  { name: "parts-desk", run: async (page) => {
+      await page.goto(`${BASE}/start`)
+      await page.getByRole("list", { name: "Personas" }).getByRole("button").first().click()
+      await page.waitForURL("**/app/control-tower")
+      await page.getByRole("button", { name: "Demo moments" }).click()
+      await page.getByRole("menuitem", { name: /Online booking/ }).click()
+      await page.getByText("Front brake pad set short").first().click()
+      await page.getByRole("button", { name: /Request from Northgate/ }).first().click()
+      await page.getByText("Awaiting approval").first().waitFor()
+      await page.getByRole("button", { name: /Signed in as/ }).click()
+      await page.getByRole("menuitem", { name: /Nora Chen/ }).click()
+      await page.waitForURL("**/app/parts-desk")
+      await page.getByRole("button", { name: /Approve and send/ }).waitFor()
+      await page.mouse.move(0, 0)
+      await page.waitForTimeout(800)
+    } },
   { name: "lab", full: true, widths: [1440], run: async (page) => { await page.goto(`${BASE}/lab`); await page.waitForTimeout(400) } },
 ]
 

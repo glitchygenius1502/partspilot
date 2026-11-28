@@ -9,7 +9,8 @@ from pydantic import Field
 from app.domain.base import ApiModel
 from app.domain.events import Event
 from app.domain.insight import RiskItem
-from app.domain.models import Minute, RepairOrder, Role
+from app.domain.models import Inbound, Minute, RepairOrder, Role
+from app.domain.sourcing import TransferRequest
 
 
 class WsHello(ApiModel):
@@ -46,6 +47,8 @@ class WsDelta(ApiModel):
     repair_orders: list[RepairOrder]
     risks: list[RiskItem]
     removed_risks: list[str]
+    transfers: list[TransferRequest]
+    inbound: list[Inbound]
 
 
 class WsResync(ApiModel):

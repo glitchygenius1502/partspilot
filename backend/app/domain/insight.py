@@ -21,6 +21,7 @@ from app.domain.models import (
     Technician,
     Vehicle,
 )
+from app.domain.sourcing import PurchaseOrder, TransferRequest
 
 
 class Checkpoint(StrEnum):
@@ -129,6 +130,8 @@ class RODetail(Model):
     parts: list[PartCheck]
     addons: list[AddonGuess]
     timeline: list[TimelineEntry] = Field(default_factory=list)
+    transfers: list[TransferRequest] = Field(default_factory=list)
+    orders: list[PurchaseOrder] = Field(default_factory=list)
 
 
 class TimelineEntry(Model):

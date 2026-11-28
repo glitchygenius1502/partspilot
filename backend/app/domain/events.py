@@ -30,6 +30,11 @@ class EventType(StrEnum):
     TRANSFER_DISPATCHED = "TRANSFER_DISPATCHED"
     TRANSFER_ARRIVED = "TRANSFER_ARRIVED"
     BACKORDER_NOTICE = "BACKORDER_NOTICE"
+    # PartsPilot actions written back to ARC (same pipeline, so they're logged and broadcast).
+    TRANSFER_REQUESTED = "TRANSFER_REQUESTED"
+    TRANSFER_DECIDED = "TRANSFER_DECIDED"
+    PURCHASE_ORDER_PLACED = "PURCHASE_ORDER_PLACED"
+    SUPERSEDED_RESERVED = "SUPERSEDED_RESERVED"
 
 
 EventSource = Literal["arc", "sim", "user", "agent"]

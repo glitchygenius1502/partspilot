@@ -3,7 +3,6 @@ import {
   DeviceMobileIcon,
   FingerprintIcon,
   MapTrifoldIcon,
-  PackageIcon,
   ShieldCheckIcon,
   WrenchIcon,
 } from "@phosphor-icons/react"
@@ -32,13 +31,7 @@ export const router = createBrowserRouter([
       },
       {
         path: "parts-desk",
-        element: (
-          <PlannedView
-            title="Parts Desk"
-            icon={PackageIcon}
-            summary="Transfer requests from sister stores, verify-picks, tomorrow's pre-pull list and stocking suggestions."
-          />
-        ),
+        lazy: () => import("@/features/parts-desk/PartsDeskPage").then((m) => ({ Component: m.PartsDeskPage })),
       },
       {
         path: "network",

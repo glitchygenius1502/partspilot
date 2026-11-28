@@ -164,6 +164,8 @@ class Store(Model):
     close_time: Minute = 1080
     labor_rate: float = 182.0
     labor_gp_pct: float = 0.70
+    group_id: str = "summit"  # stores outside the group are opt-in Tekion network partners
+    phone: str = ""
 
 
 class Bay(Model):
@@ -318,6 +320,7 @@ class Vendor(Model):
 class LinePart(Model):
     part_no: str
     part_class: str
+    substituted_for: str | None = None  # original OEM number when an equivalent is installed
     qty: int = 1
     reserved_qty: int = 0  # units set aside from shelf stock
     inbound_id: str | None = None  # covered by an order placed for this RO

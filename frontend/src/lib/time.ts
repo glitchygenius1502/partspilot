@@ -3,6 +3,7 @@
 export type Minute = number
 
 export function fmtClock(t: Minute, opts: { seconds?: boolean; suffix?: boolean } = {}): string {
+  if (t >= 1440) return `Tomorrow ${fmtClock(t - 1440, opts)}`
   const suffix = opts.suffix ?? true
   const total = Math.max(0, Math.floor(t))
   const h24 = Math.floor(total / 60) % 24
