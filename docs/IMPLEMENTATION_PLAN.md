@@ -562,7 +562,7 @@ World generator → ATP/detector → sourcing → CP-SAT → policy/executor →
 |---|---|
 | LLM latency, outage, or quota exhausted | Fast agent model; streaming; rate limits; billing enabled on the Gemini key before submission; deterministic fallback mode |
 | Voice path fails (Live API, mic permissions, browser) | Fallback chain: Gemini Live → Web Speech → typed chat; whisper fallback (P2); demo in Chrome/Edge |
-| Solver timeout | 2 s limit + best-so-far + greedy fallback; problem size kept bounded |
+| Solver timeout or weak host | 3 s limit + best-so-far + greedy fallback; problem size kept bounded. Plan quality scales with cores: deploy the backend on ≥ 4 vCPU (2-core CI runners make slightly busier plans) |
 | Free-tier cold starts / sleeping backend | One always-on instance (paid tier or keep-alive) during judging |
 | Judges collide on the shared link | Per-session worlds (F05) |
 | Synthetic-data skepticism | Documented generator rules, seeds, sensitivity table (impact at $120 / $182 / $220 rates) |
