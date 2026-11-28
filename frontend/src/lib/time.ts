@@ -12,6 +12,12 @@ export function fmtClock(t: Minute, opts: { seconds?: boolean; suffix?: boolean 
   return suffix ? `${h12}:${mm} ${h24 < 12 ? "AM" : "PM"}` : `${h12}:${mm}`
 }
 
+/** "11:00–11:55 AM" within a half-day, "11:00 AM–12:55 PM" across noon. */
+export function fmtRange(start: Minute, end: Minute): string {
+  const sameHalf = start < 720 === end < 720
+  return sameHalf ? `${fmtClock(start, { suffix: false })}–${fmtClock(end)}` : `${fmtClock(start)}–${fmtClock(end)}`
+}
+
 export function fmtHourTick(t: Minute): string {
   const h24 = Math.floor(t / 60) % 24
   const h12 = h24 % 12 === 0 ? 12 : h24 % 12

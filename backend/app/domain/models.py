@@ -279,7 +279,9 @@ class Reservation(Model):
     part_no: str
     qty: int
     ro_id: str
+    line_id: str
     need_by: Minute
+    created_at: Minute = 0
 
 
 class Inbound(Model):
@@ -315,8 +317,11 @@ class Vendor(Model):
 
 class LinePart(Model):
     part_no: str
+    part_class: str
     qty: int = 1
-    reserved: bool = False
+    reserved_qty: int = 0  # units set aside from shelf stock
+    inbound_id: str | None = None  # covered by an order placed for this RO
+    issued: bool = False  # picked and handed to the technician
 
 
 class ROLine(Model):
@@ -326,6 +331,7 @@ class ROLine(Model):
     status: LineStatus = LineStatus.PENDING
     parts: list[LinePart] = Field(default_factory=list)
     added_mid_repair: bool = False
+    added_at: Minute | None = None
     flat_rate_hours: float
 
 
@@ -335,6 +341,8 @@ class RepairOrder(Model):
     store_id: str
     customer_id: str
     vehicle_vin: str
+    vehicle_label: str = ""
+    customer_label: str = ""
     lines: list[ROLine]
     pay_type: PayType = PayType.CUSTOMER
     waiter: bool = False
@@ -348,6 +356,11 @@ class RepairOrder(Model):
     start: Minute | None = None
     end: Minute | None = None
     pinned: bool = False
+    opened_at: Minute | None = None
+    booked_at: Minute | None = None
+    channel: str = "phone"
+    note: str = ""
+    stalled_at: Minute | None = None
 
 
 # --- Decisions ----------------------------------------------------------------------------------

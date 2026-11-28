@@ -1,0 +1,143 @@
+# PartsPilot demo day: Summit Auto Downtown, a Tuesday.
+# Hand-authored so the story is exact; sister stores are generated around it (see generator.py).
+# Times are shop-local "HH:MM". Vehicles: [platform, year, trim, mileage]. Durations come from
+# op-code flat-rate hours divided by the technician's efficiency.
+
+start_clock: "07:45"
+main_store: downtown
+
+ros:
+  # --- Luis Ortega · Express 1 ----------------------------------------------------------------
+  - {ro: "4441", cust: "James Carter", veh: [corolla20, 2021, LE, 38420], ops: [OIL-SYN], waiter: true, arrive: "07:25", promise: "08:30", tech: t-luis, bay: x1, start: "07:30"}
+  - {ro: "4444", cust: "Priyanka Rao", lang: hi, veh: [camry25, 2022, SE, 27110], ops: [OIL-SYN, TIRE-ROT], waiter: true, arrive: "07:55", promise: "09:15", tech: t-luis, bay: x1, start: "08:05"}
+  - {ro: "4447", cust: "Daniel Okoro", veh: [rav4_25, 2020, XLE, 51230], ops: [OIL-SYN], waiter: true, arrive: "09:05", promise: "10:00", tech: t-luis, bay: x1, start: "09:15"}
+  - {ro: "4455", cust: "Grace Liu", veh: [highlander35, 2021, Limited, 44890], ops: [OIL-SYN, CAB-FLT], arrive: "08:20", promise: "12:00", tech: t-luis, bay: x1, start: "10:00"}
+  - {ro: "4463", cust: "Hector Alvarez", lang: es, veh: [tacoma35, 2019, TRD Off-Road, 68100], ops: [OIL-SYN], waiter: true, arrive: "11:50", promise: "12:45", tech: t-luis, bay: x1, start: "12:00"}
+  - {ro: "4468", cust: "Naomi Fischer", veh: [prius18, 2018, Three, 92040], ops: [OIL-SYN, WIPER], arrive: "13:15", promise: "14:45", tech: t-luis, bay: x1, start: "13:30"}
+  - {ro: "4473", cust: "Chris Morgan", veh: [corolla20, 2020, SE, 46300], ops: [BATT-12V], waiter: true, arrive: "14:50", promise: "15:45", tech: t-luis, bay: x1, start: "15:00"}
+  - {ro: "4476", cust: "Fatima Noor", veh: [camry25, 2023, LE, 15800], ops: [OIL-SYN], waiter: true, arrive: "15:20", promise: "16:15", tech: t-luis, bay: x1, start: "15:30"}
+  - {ro: "4477", cust: "Owen Brennan", veh: [rav4_25, 2021, LE, 33750], ops: [OIL-SYN], arrive: "16:00", promise: "17:00", tech: t-luis, bay: x1, start: "16:15"}
+
+  # --- Priya Nair · Express 2 -----------------------------------------------------------------
+  - {ro: "4442", cust: "Linda Park", veh: [camry25, 2019, XSE, 61200], ops: [OIL-SYN, AIR-FLT], arrive: "07:20", promise: "10:00", tech: t-priya, bay: x2, start: "07:30"}
+  - {ro: "4446", cust: "Samuel Reyes", lang: es, veh: [corolla20, 2022, LE, 21980], ops: [OIL-SYN], waiter: true, arrive: "08:20", promise: "09:20", tech: t-priya, bay: x2, start: "08:30"}
+  - {ro: "4449", cust: "Megan Hughes", veh: [rav4_25, 2022, Adventure, 30440], ops: [TIRE-ROT, MPI], arrive: "08:40", promise: "11:00", tech: t-priya, bay: x2, start: "09:15"}
+  - {ro: "4458", cust: "Arjun Mehta", lang: hi, veh: [sienna25h, 2022, XLE, 40110], ops: [OIL-SYN], waiter: true, arrive: "10:20", promise: "11:20", tech: t-priya, bay: x2, start: "10:30"}
+  - {ro: "4465", cust: "Rachel Stein", veh: [rav4_25, 2019, XLE, 74280], ops: [BRK-FLUID], arrive: "12:40", promise: "14:30", tech: t-priya, bay: x2, start: "13:00"}
+  - {ro: "4470", cust: "Kevin Tran", veh: [camry25, 2020, SE, 55020], ops: [OIL-SYN], waiter: true, arrive: "14:20", promise: "15:20", tech: t-priya, bay: x2, start: "14:30"}
+  - {ro: "4478", cust: "Isabel Moreno", lang: es, veh: [corolla20, 2023, LE, 12040], ops: [OIL-SYN], waiter: true, arrive: "15:05", promise: "16:00", tech: t-priya, bay: x2, start: "15:15"}
+  - {ro: "4479", cust: "Tyler Brooks", veh: [tacoma35, 2021, SR5, 39880], ops: [TIRE-ROT, MPI], arrive: "15:40", promise: "17:00", tech: t-priya, bay: x2, start: "16:00"}
+
+  # --- Maria Gonzalez · Bay 1 -----------------------------------------------------------------
+  - {ro: "4460", cust: "Elena Brooks", veh: [rav4_25, 2019, XLE, 60240], ops: [MAINT-60K, COOL-FLUSH], arrive: "08:00", promise: "16:00", tech: t-maria, bay: b1, start: "08:15", note: "60K service. Customer mentioned a faint sweet smell after long drives."}
+  - {ro: "4466", cust: "Victor Hale", veh: [highlander35, 2020, XLE, 88310], ops: [ALTERNATOR], arrive: "08:10", promise: "15:00", tech: t-maria, bay: b1, start: "12:00"}
+  - {ro: "4472", cust: "Sofia Castillo", lang: es, veh: [camry35, 2019, XSE, 79400], ops: [DIAG, O2-SENSOR], arrive: "13:30", promise: "16:30", tech: t-maria, bay: b1, start: "14:00"}
+  - {ro: "4480", cust: "Marcus Webb", veh: [tacoma35, 2018, TRD Sport, 112300], ops: [VALVE-COVER], arrive: "08:30", promise: "17:30", tech: t-maria, bay: b1, start: "15:45"}
+
+  # --- Aisha Khan · Bay 2 ---------------------------------------------------------------------
+  - {ro: "4452", cust: "Oliver Grant", veh: [camry25, 2021, SE, 48770], ops: [BRK-F-PR], arrive: "07:35", opened: "07:40", promise: "11:00", tech: t-aisha, bay: b2, start: "08:00"}
+  - {ro: "4457", cust: "Hannah Wolfe", veh: [corolla20, 2019, SE, 70310], ops: [TIE-ROD], arrive: "09:40", promise: "12:30", tech: t-aisha, bay: b2, start: "10:00"}
+  - {ro: "4464", cust: "Ken Watanabe", veh: [prius18, 2017, Two, 128900], ops: [HYB-FAN], arrive: "11:30", promise: "14:00", tech: t-aisha, bay: b2, start: "12:00"}
+  - {ro: "4469", cust: "Laura Chen", veh: [rav4_25, 2020, XLE, 58220], ops: [BRK-R-PR], arrive: "12:45", promise: "16:00", tech: t-aisha, bay: b2, start: "13:30"}
+  - {ro: "4481", cust: "Ben Ortiz", lang: es, veh: [corolla20, 2020, LE, 49900], ops: [BRK-F-PADS], arrive: "15:10", promise: "17:30", tech: t-aisha, bay: b2, start: "15:30"}
+
+  # --- Daniel Kim · Bay 3 (9:30-11:00 is open: the slot PartsPilot can fill) -----------------------------
+  - {ro: "4448", cust: "Patrick Doyle", veh: [tacoma35, 2017, SR5, 101400], ops: [WHL-BRG], arrive: "07:20", promise: "11:00", tech: t-daniel, bay: b3, start: "07:45"}
+  - {ro: "4467", cust: "Ava Thompson", veh: [camry25, 2018, LE, 97500], ops: [STARTER], arrive: "08:45", promise: "16:30", tech: t-daniel, bay: b3, start: "13:30"}
+  - {ro: "4482", cust: "Diego Ramos", lang: es, veh: [camry25, 2019, SE, 83650], ops: [THERMOSTAT], arrive: "09:10", promise: "17:30", tech: t-daniel, bay: b3, start: "15:30"}
+
+  # --- Tom Becker · Bay 4 ---------------------------------------------------------------------
+  - {ro: "4443", cust: "Emily Sanders", veh: [corolla20, 2021, LE, 29880], ops: [MAINT-30K], arrive: "07:15", promise: "10:30", tech: t-tom, bay: b4, start: "07:30"}
+  - {ro: "4451", cust: "Noah Bennett", veh: [rav4_25, 2019, LE, 63010], ops: [BATT-12V, WIPER], waiter: true, arrive: "09:00", promise: "10:15", tech: t-tom, bay: b4, start: "09:15"}
+  - {ro: "4456", cust: "Zoe Mitchell", veh: [camry25, 2022, LE, 24400], ops: [TPMS], waiter: true, arrive: "10:05", promise: "11:15", tech: t-tom, bay: b4, start: "10:15"}
+  - {ro: "4462", cust: "Ryan Cooper", veh: [corolla20, 2019, L, 81250], ops: [IGN-COIL], arrive: "11:40", promise: "13:30", tech: t-tom, bay: b4, start: "12:00"}
+  - {ro: "4471", cust: "Mia Rossi", veh: [corolla20, 2022, SE, 18750], ops: [OIL-SYN], arrive: "08:05", promise: "17:00", tech: t-tom, bay: b4, start: "15:30", note: "Dropped off early. Flexible on timing."}
+
+  # --- Jake Thompson · Alignment --------------------------------------------------------------
+  - {ro: "4445", cust: "William Foster", veh: [camry25, 2020, XSE, 42200], ops: [ALIGN-4W], arrive: "07:50", promise: "10:00", tech: t-jake, bay: al1, start: "08:00"}
+  - {ro: "4450", cust: "Chloe Martin", veh: [rav4_25, 2022, XLE, 26900], ops: [ALIGN-4W], arrive: "09:00", promise: "11:30", tech: t-jake, bay: al1, start: "09:30"}
+  - {ro: "4454", cust: "Ethan Ward", veh: [highlander35, 2022, XLE, 35600], ops: [ALIGN-4W], arrive: "10:30", promise: "13:00", tech: t-jake, bay: al1, start: "11:00"}
+  - {ro: "4461", cust: "Lucas Silva", lang: es, veh: [tacoma35, 2020, TRD Off-Road, 57300], ops: [ALIGN-4W], arrive: "12:30", promise: "15:00", tech: t-jake, bay: al1, start: "13:00"}
+  - {ro: "4474", cust: "Harper Lee", veh: [corolla20, 2023, XSE, 9800], ops: [ALIGN-4W], arrive: "14:10", promise: "16:30", tech: t-jake, bay: al1, start: "14:30"}
+  - {ro: "4484", cust: "Jack Turner", veh: [camry25, 2021, TRD, 36200], ops: [ALIGN-4W], arrive: "15:20", promise: "17:30", tech: t-jake, bay: al1, start: "15:45"}
+
+  # --- Ravi Menon · EV bay ----------------------------------------------------------------------
+  - {ro: "4453", cust: "Sarah Kim", veh: [bz4x, 2023, XLE, 21400], ops: [EV-COOL], arrive: "07:45", promise: "11:00", tech: t-ravi, bay: ev1, start: "08:00"}
+  - {ro: "4459", cust: "Anil Kapoor", lang: hi, veh: [bz4x, 2024, Limited, 9100], ops: [EV-INV-PUMP], pay: warranty, arrive: "08:15", promise: "15:00", tech: t-ravi, bay: ev1, start: "10:00"}
+  - {ro: "4475", cust: "Julia Novak", veh: [bz4x, 2023, XLE, 30200], ops: [EV-12V], waiter: true, arrive: "12:50", promise: "14:00", tech: t-ravi, bay: ev1, start: "13:00"}
+  - {ro: "4483", cust: "Thomas Reed", veh: [highlander35, 2021, Platinum, 61800], ops: [AC-COMP], arrive: "08:35", promise: "17:30", tech: t-ravi, bay: b6, start: "14:00"}
+
+  # --- Flex backlog: internal work that can fill any idle gap -------------------------------------
+  - {ro: "I-1021", cust: "Used inventory", veh: [camry25, 2019, SE, 54800], ops: [RECON], pay: internal, flex: true, arrive: "07:00", promise: "18:00", note: "Trade-in, stock U1021"}
+  - {ro: "I-1022", cust: "Used inventory", veh: [corolla20, 2020, LE, 61200], ops: [RECON], pay: internal, flex: true, arrive: "07:00", promise: "18:00", note: "Trade-in, stock U1022"}
+  - {ro: "I-1023", cust: "Used inventory", veh: [rav4_25, 2020, XLE, 47900], ops: [RECON], pay: internal, flex: true, arrive: "07:00", promise: "18:00", note: "Trade-in, stock U1023"}
+  - {ro: "I-3301", cust: "New inventory", veh: [rav4_25, 2024, XLE, 12], ops: [PDI], pay: internal, flex: true, arrive: "07:00", promise: "18:00", note: "Sold unit, delivery tomorrow 10 AM"}
+  - {ro: "I-3302", cust: "New inventory", veh: [camry25, 2024, SE, 9], ops: [PDI], pay: internal, flex: true, arrive: "07:00", promise: "18:00", note: "Sold unit, delivery tomorrow 2 PM"}
+  - {ro: "I-3303", cust: "New inventory", veh: [bz4x, 2025, XLE, 6], ops: [PDI], pay: internal, flex: true, arrive: "07:00", promise: "18:00", note: "Dealer demo unit"}
+
+# Sister-store work that matters to the story (the rest of their day is generated).
+sister_ros:
+  - {store: northgate, ro: "N2210", cust: "Grant Fuller", veh: [camry25, 2020, LE, 52100], ops: [BRK-F-PR], arrive: "08:40", opened: "07:30", promise: "12:00", tech: t-ng-lena, bay: northgate-b2, start: "09:00"}
+
+# Stock overrides on top of generated inventory. Parts are addressed by class + platform;
+# `old: true` targets the superseded number.
+inventory:
+  downtown:
+    - {cls: front_pads, plat: camry25, on_hand: 1, bin: B04-02, safety: 1, counted_days: 6}
+    - {cls: front_rotor, plat: camry25, on_hand: 6, bin: B07-01}
+    - {cls: water_pump, plat: rav4_25, on_hand: 0, bin: D02-04}
+    - {cls: inverter_pump, plat: bz4x, on_hand: 0, bin: F01-02}
+    - {cls: cabin_filter, plat: highlander35, on_hand: 1, bin: A06-03, counted_days: 142, adjust: 0.12}
+    - {cls: alternator, plat: highlander35, on_hand: 1, bin: C03-01}
+    - {cls: starter, plat: camry25, on_hand: 1, bin: C04-02}
+    - {cls: thermostat, plat: camry25, on_hand: 1, bin: D04-01}
+    - {cls: tie_rod_end, plat: corolla20, on_hand: 1, bin: E03-02}
+    - {cls: hv_battery_fan, plat: prius18, on_hand: 1, bin: F02-01}
+    - {cls: hub_bearing, plat: tacoma35, on_hand: 1, bin: E05-01}
+    - {cls: valve_cover_gasket, plat: tacoma35, on_hand: 1, bin: D06-02}
+    - {cls: ac_compressor, plat: highlander35, on_hand: 1, bin: D08-01}
+    - {cls: o2_sensor, plat: camry35, on_hand: 2, bin: C06-01}
+    - {cls: aux_battery_ev, plat: bz4x, on_hand: 2, bin: F03-01}
+    - {cls: ev_coolant, plat: bz4x, on_hand: 6, bin: G03-02}
+  northgate:
+    - {cls: front_pads, plat: camry25, on_hand: 2, bin: B02-05, safety: 0, counted_days: 3}
+    - {cls: water_pump, plat: rav4_25, on_hand: 0, bin: D01-03}
+  westside:
+    - {cls: front_pads, plat: camry25, on_hand: 0, bin: B01-02}
+    - {cls: front_pads, plat: camry25, old: true, on_hand: 1, bin: B01-03, counted_days: 21}
+    - {cls: water_pump, plat: rav4_25, on_hand: 1, bin: D03-01, counted_days: 12}
+
+inbound:
+  - {id: in-ls-1400-pads, store: downtown, cls: front_pads, plat: camry25, qty: 4, vendor: v-lonestar, p50: "14:00", p80: "14:20"}
+  - {id: in-pdc-inv-pump, store: downtown, cls: inverter_pump, plat: bz4x, qty: 1, vendor: v-toyota-pdc, p50: "09:45", p80: "10:25", ro: "4459"}
+  - {id: in-metro-1000-wipers, store: downtown, cls: wiper_blade, plat: prius18, qty: 6, vendor: v-metro, p50: "10:00", p80: "10:10"}
+
+# Scripted moments of the demo, available from the Control Tower's scenario menu.
+script:
+  - id: book-brakes
+    label: "Online booking · 11:00 front brakes, 2020 Camry"
+    detail: "Marco Díaz books pads and rotors on the website for an 11:00 drop-off."
+    at: "07:50"
+    type: APPOINTMENT_BOOKED
+    payload:
+      ro: "4485"
+      cust: "Marco Díaz"
+      lang: es
+      veh: [camry25, 2020, SE, 58840]
+      ops: [BRK-F-PR]
+      arrive: "10:50"
+      promise: "13:30"
+      tech: t-daniel
+      bay: b3
+      start: "11:00"
+      channel: online
+  - id: water-pump
+    label: "Tech finding · RO 4460 water pump leaking"
+    detail: "During the coolant exchange Maria finds coolant weeping from the water pump."
+    at: "10:20"
+    type: RO_LINE_ADDED
+    payload:
+      ro_no: "4460"
+      op: WATER-PUMP
+      found_by: t-maria
+      note: "Coolant weeping from water pump weep hole, found during coolant exchange."

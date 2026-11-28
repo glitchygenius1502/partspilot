@@ -43,7 +43,13 @@ def test_sessions_are_isolated(client: TestClient) -> None:
     a = client.post("/api/sessions", json={"persona_id": "sm-downtown"}).json()
     b = client.post("/api/sessions", json={"persona_id": "sm-downtown"}).json()
     client.post(
-        "/api/events", headers=auth(a["token"]), json={"type": "WALK_IN", "store_id": "downtown", "t": 600}
+        "/api/events",
+        headers=auth(a["token"]),
+        json={
+            "type": "VENDOR_ETA_CHANGED",
+            "store_id": "downtown",
+            "payload": {"inbound_id": "in-ls-1400-pads", "eta_p50": 870, "eta_p80": 900},
+        },
     )
     assert client.get("/api/sessions/me", headers=auth(a["token"])).json()["event_count"] == 1
     assert client.get("/api/sessions/me", headers=auth(b["token"])).json()["event_count"] == 0
@@ -67,12 +73,22 @@ def test_event_ingestion_broadcasts_over_websocket(client: TestClient, session: 
         res = client.post(
             "/api/events",
             headers=auth(token),
-            json={"type": "RO_LINE_ADDED", "store_id": "downtown", "t": 620, "payload": {"ro_id": "ro-4460"}},
+            json={
+                "type": "RO_LINE_ADDED",
+                "store_id": "downtown",
+                "t": 620,
+                "payload": {"ro_no": "4460", "op": "WATER-PUMP"},
+            },
         )
         assert res.status_code == 202
         msg = ws.receive_json()
         assert msg["kind"] == "event"
         assert msg["event"]["type"] == "RO_LINE_ADDED"
+        delta = ws.receive_json()
+        assert delta["kind"] == "delta"
+        assert any(
+            r["number"] == "4460" and r["status"] == "waiting_on_parts" for r in delta["repair_orders"]
+        )
         ws.send_text("ping")
         assert ws.receive_json()["kind"] == "pong"
 

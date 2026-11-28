@@ -44,7 +44,7 @@ const SCENARIO_FACTS = [
   { k: "Stores", v: "3" },
   { k: "Bays at Downtown", v: "12" },
   { k: "Technicians", v: "8" },
-  { k: "Jobs today", v: "28" },
+  { k: "Jobs today", v: "44" },
 ]
 
 function PersonaRow({

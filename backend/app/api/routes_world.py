@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, status
+from pydantic import ValidationError
 
 from app.api.deps import Ctx
 from app.domain.events import Event, EventIn
 from app.domain.models import Bay, Store, Technician
+from app.sim.handlers import EventError
 
 router = APIRouter(prefix="/api", tags=["world"])
 
@@ -45,4 +47,7 @@ async def ingest_event(body: EventIn, ctx: Ctx) -> Event:
         payload=body.payload,
         source=body.source,
     )
-    return ctx.session.arc.ingest(event)
+    try:
+        return ctx.session.arc.ingest(event)
+    except (EventError, ValidationError) as exc:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, f"event rejected: {exc}") from exc

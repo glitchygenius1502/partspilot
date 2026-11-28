@@ -9,7 +9,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
-from app.api import routes_meta, routes_sessions, routes_world, ws
+from app.api import routes_meta, routes_sessions, routes_shop, routes_world, ws
 from app.config import get_settings
 from app.sessions import SessionManager
 
@@ -37,7 +37,13 @@ def create_app() -> FastAPI:
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
         allow_headers=["Authorization", "Content-Type"],
     )
-    for router in (routes_meta.router, routes_sessions.router, routes_world.router, ws.router):
+    for router in (
+        routes_meta.router,
+        routes_sessions.router,
+        routes_world.router,
+        routes_shop.router,
+        ws.router,
+    ):
         app.include_router(router)
     return app
 

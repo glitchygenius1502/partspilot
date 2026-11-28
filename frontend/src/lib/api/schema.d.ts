@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/catalog/op-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Op Codes */
+        get: operations["op_codes_api_catalog_op_codes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/events": {
         parameters: {
             query?: never;
@@ -52,6 +69,57 @@ export interface paths {
         get: operations["personas_api_personas_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ros/{ro_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ro Detail */
+        get: operations["ro_detail_api_ros__ro_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/scenario/script": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Script */
+        get: operations["script_api_scenario_script_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/scenario/script/{step_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run Script Step */
+        post: operations["run_script_step_api_scenario_script__step_id__post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -163,6 +231,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stores/{store_id}/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Board */
+        get: operations["board_api_stores__store_id__board_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stores/{store_id}/risks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Risks */
+        get: operations["risks_api_stores__store_id__risks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stores/{store_id}/technicians": {
         parameters: {
             query?: never;
@@ -230,6 +332,29 @@ export interface components {
          * @enum {string}
          */
         ActionType: "transfer_request" | "vendor_po" | "schedule_commit" | "customer_msg" | "verify_pick";
+        /**
+         * AddonGuess
+         * @description Work that's likely to be found once the car is on the lift (rule-based; ML model later).
+         */
+        AddonGuess: {
+            /** Basis */
+            basis: string;
+            /** Description */
+            description: string;
+            /**
+             * On Hand
+             * @default 0
+             */
+            on_hand: number;
+            /** Op Code */
+            op_code: string;
+            /** Part Class */
+            part_class: string | null;
+            /** Part No */
+            part_no: string | null;
+            /** Probability */
+            probability: number;
+        };
         /** Assignment */
         Assignment: {
             /** Bay Id */
@@ -289,6 +414,22 @@ export interface components {
          * @enum {string}
          */
         BayType: "general" | "express" | "alignment" | "ev_hv";
+        /** Board */
+        Board: {
+            /** Bays */
+            bays: components["schemas"]["Bay"][];
+            /** Clock */
+            clock: number;
+            /** Inbound */
+            inbound: components["schemas"]["Inbound"][];
+            /** Repair Orders */
+            repair_orders: components["schemas"]["RepairOrder"][];
+            /** Risks */
+            risks: components["schemas"]["RiskItem"][];
+            store: components["schemas"]["Store"];
+            /** Technicians */
+            technicians: components["schemas"]["Technician"][];
+        };
         /** BomItem */
         BomItem: {
             /** Part Class */
@@ -304,6 +445,11 @@ export interface components {
          * @enum {string}
          */
         Cert: "ev" | "alignment" | "diesel";
+        /**
+         * Checkpoint
+         * @enum {string}
+         */
+        Checkpoint: "booking" | "write_up" | "monitor" | "stall";
         /**
          * Customer
          * @description What engines and the LLM may see. Contact details live in CustomerContact only.
@@ -468,6 +614,15 @@ export interface components {
         };
         /** LinePart */
         LinePart: {
+            /** Inbound Id */
+            inbound_id: string | null;
+            /**
+             * Issued
+             * @default false
+             */
+            issued: boolean;
+            /** Part Class */
+            part_class: string;
             /** Part No */
             part_no: string;
             /**
@@ -476,10 +631,10 @@ export interface components {
              */
             qty: number;
             /**
-             * Reserved
-             * @default false
+             * Reserved Qty
+             * @default 0
              */
-            reserved: boolean;
+            reserved_qty: number;
         };
         /**
          * LineStatus
@@ -585,6 +740,78 @@ export interface components {
             warranty_eligible: boolean;
         };
         /**
+         * PartCheck
+         * @description One required part on one RO line, evaluated against stock at the time it's needed.
+         */
+        PartCheck: {
+            /**
+             * Atp At Need
+             * @default 0
+             */
+            atp_at_need: number;
+            /** Bin */
+            bin: string | null;
+            /**
+             * Coverage
+             * @enum {string}
+             */
+            coverage: "issued" | "reserved" | "inbound" | "available" | "short";
+            /** Description */
+            description: string;
+            /** Earliest Ready */
+            earliest_ready: number | null;
+            /** Eta P50 */
+            eta_p50: number | null;
+            /** Eta P80 */
+            eta_p80: number | null;
+            /** Inbound Id */
+            inbound_id: string | null;
+            /** Inbound Source */
+            inbound_source: string | null;
+            /** Line Id */
+            line_id: string;
+            /** Need By */
+            need_by: number;
+            /**
+             * On Hand
+             * @default 0
+             */
+            on_hand: number;
+            /** Op Code */
+            op_code: string;
+            /**
+             * P Not Ready
+             * @default 0
+             */
+            p_not_ready: number;
+            /** Part Class */
+            part_class: string;
+            /** Part No */
+            part_no: string;
+            /** Qty */
+            qty: number;
+            /**
+             * Reserved Qty
+             * @default 0
+             */
+            reserved_qty: number;
+            /**
+             * Stock Confidence
+             * @default 1
+             */
+            stock_confidence: number;
+            /**
+             * Superseded On Hand
+             * @default 0
+             */
+            superseded_on_hand: number;
+            /**
+             * Unit Cost
+             * @default 0
+             */
+            unit_cost: number;
+        };
+        /**
          * PartType
          * @enum {string}
          */
@@ -672,8 +899,23 @@ export interface components {
          * @enum {string}
          */
         PolicyMode: "auto" | "approve" | "block";
+        /** RODetail */
+        RODetail: {
+            /** Addons */
+            addons: components["schemas"]["AddonGuess"][];
+            customer: components["schemas"]["Customer"];
+            /** Parts */
+            parts: components["schemas"]["PartCheck"][];
+            risk: components["schemas"]["RiskItem"] | null;
+            ro: components["schemas"]["RepairOrder"];
+            /** Timeline */
+            timeline: components["schemas"]["TimelineEntry"][];
+            vehicle: components["schemas"]["Vehicle"];
+        };
         /** ROLine */
         ROLine: {
+            /** Added At */
+            added_at: number | null;
             /**
              * Added Mid Repair
              * @default false
@@ -708,8 +950,20 @@ export interface components {
             arrival_time: number;
             /** Bay Id */
             bay_id: string | null;
+            /** Booked At */
+            booked_at: number | null;
+            /**
+             * Channel
+             * @default phone
+             */
+            channel: string;
             /** Customer Id */
             customer_id: string;
+            /**
+             * Customer Label
+             * @default
+             */
+            customer_label: string;
             /** End */
             end: number | null;
             /** Id */
@@ -721,8 +975,15 @@ export interface components {
             is_flex: boolean;
             /** Lines */
             lines: components["schemas"]["ROLine"][];
+            /**
+             * Note
+             * @default
+             */
+            note: string;
             /** Number */
             number: string;
+            /** Opened At */
+            opened_at: number | null;
             /** @default customer */
             pay_type: components["schemas"]["PayType"];
             /**
@@ -732,6 +993,8 @@ export interface components {
             pinned: boolean;
             /** Promise Time */
             promise_time: number;
+            /** Stalled At */
+            stalled_at: number | null;
             /** Start */
             start: number | null;
             /** @default scheduled */
@@ -740,6 +1003,11 @@ export interface components {
             store_id: string;
             /** Tech Id */
             tech_id: string | null;
+            /**
+             * Vehicle Label
+             * @default
+             */
+            vehicle_label: string;
             /** Vehicle Vin */
             vehicle_vin: string;
             /**
@@ -750,8 +1018,15 @@ export interface components {
         };
         /** Reservation */
         Reservation: {
+            /**
+             * Created At
+             * @default 0
+             */
+            created_at: number;
             /** Id */
             id: string;
+            /** Line Id */
+            line_id: string;
             /** Need By */
             need_by: number;
             /** Part No */
@@ -763,11 +1038,63 @@ export interface components {
             /** Store Id */
             store_id: string;
         };
+        /** RiskItem */
+        RiskItem: {
+            checkpoint: components["schemas"]["Checkpoint"];
+            /**
+             * Cost Of Delay
+             * @default 0
+             */
+            cost_of_delay: number;
+            /** Detected At */
+            detected_at: number;
+            /** Evaluated At */
+            evaluated_at: number;
+            /**
+             * Expected Delay Minutes
+             * @default 0
+             */
+            expected_delay_minutes: number;
+            /** Headline */
+            headline: string;
+            /** Lead Minutes */
+            lead_minutes: number | null;
+            level: components["schemas"]["RiskLevel"];
+            /** Need By */
+            need_by: number | null;
+            /** P Not Ready */
+            p_not_ready: number;
+            /** Parts */
+            parts: components["schemas"]["PartCheck"][];
+            /** Reasons */
+            reasons: components["schemas"]["RiskReason"][];
+            /** Ro Id */
+            ro_id: string;
+            /** Ro Number */
+            ro_number: string;
+            /**
+             * Stalled
+             * @default false
+             */
+            stalled: boolean;
+            /** Store Id */
+            store_id: string;
+        };
         /**
          * RiskLevel
          * @enum {string}
          */
         RiskLevel: "green" | "amber" | "red";
+        /** RiskReason */
+        RiskReason: {
+            /** Code */
+            code: string;
+            /** Part No */
+            part_no: string | null;
+            severity: components["schemas"]["RiskLevel"];
+            /** Text */
+            text: string;
+        };
         /**
          * Role
          * @enum {string}
@@ -798,10 +1125,29 @@ export interface components {
             vehicle: components["schemas"]["Vehicle"];
             vendor: components["schemas"]["Vendor"];
             ws_clock: components["schemas"]["WsClock"];
+            ws_delta: components["schemas"]["WsDelta"];
             ws_event: components["schemas"]["WsEvent"];
             ws_hello: components["schemas"]["WsHello"];
             ws_pong: components["schemas"]["WsPong"];
             ws_resync: components["schemas"]["WsResync"];
+        };
+        /** ScriptStep */
+        ScriptStep: {
+            /** At */
+            at: number;
+            /** Detail */
+            detail: string;
+            /**
+             * Done
+             * @default false
+             */
+            done: boolean;
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Type */
+            type: string;
         };
         /** SessionCreate */
         SessionCreate: {
@@ -939,6 +1285,20 @@ export interface components {
             /** Store Id */
             store_id: string;
         };
+        /** TimelineEntry */
+        TimelineEntry: {
+            /**
+             * Actor
+             * @default system
+             */
+            actor: string;
+            /** Kind */
+            kind: string;
+            /** T */
+            t: number;
+            /** Text */
+            text: string;
+        };
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -1040,6 +1400,28 @@ export interface components {
             /** Speed */
             speed: number;
         };
+        /**
+         * WsDelta
+         * @description Everything that changed because of one event: merge into the client's cached board.
+         */
+        WsDelta: {
+            /** Clock */
+            clock: number;
+            /**
+             * Kind
+             * @default delta
+             * @constant
+             */
+            kind: "delta";
+            /** Removed Risks */
+            removed_risks: string[];
+            /** Repair Orders */
+            repair_orders: components["schemas"]["RepairOrder"][];
+            /** Risks */
+            risks: components["schemas"]["RiskItem"][];
+            /** Store Ids */
+            store_ids: string[];
+        };
         /** WsEvent */
         WsEvent: {
             event: components["schemas"]["Event"];
@@ -1098,6 +1480,26 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    op_codes_api_catalog_op_codes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpCode"][];
+                };
+            };
+        };
+    };
     ingest_event_api_events_post: {
         parameters: {
             query?: never;
@@ -1167,6 +1569,88 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Persona"][];
+                };
+            };
+        };
+    };
+    ro_detail_api_ros__ro_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ro_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RODetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    script_api_scenario_script_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScriptStep"][];
+                };
+            };
+        };
+    };
+    run_script_step_api_scenario_script__step_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                step_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScriptStep"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -1315,6 +1799,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Bay"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    board_api_stores__store_id__board_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                store_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Board"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    risks_api_stores__store_id__risks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                store_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskItem"][];
                 };
             };
             /** @description Validation Error */

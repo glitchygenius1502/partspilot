@@ -1,11 +1,12 @@
 import { create } from "zustand"
 
-import type { WorldEvent, WsMessage } from "@/lib/api/types"
+import type { WorldEvent, WsDelta, WsMessage } from "@/lib/api/types"
 
 export type LiveStatus = "idle" | "connecting" | "live" | "reconnecting" | "closed"
 
 type EventListener = (event: WorldEvent) => void
 type ResyncListener = () => void
+type DeltaListener = (delta: WsDelta) => void
 
 interface LiveState {
   status: LiveStatus
@@ -29,6 +30,7 @@ const MAX_EVENTS = 300
 const HEARTBEAT_MS = 20_000
 const listeners = new Set<EventListener>()
 const resyncListeners = new Set<ResyncListener>()
+const deltaListeners = new Set<DeltaListener>()
 
 let socket: WebSocket | null = null
 let currentToken: string | null = null
@@ -39,6 +41,12 @@ let heartbeat: number | undefined
 export function onWorldEvent(listener: EventListener): () => void {
   listeners.add(listener)
   return () => listeners.delete(listener)
+}
+
+/** Everything that changed because of one event, ready to merge into cached views. */
+export function onDelta(listener: DeltaListener): () => void {
+  deltaListeners.add(listener)
+  return () => deltaListeners.delete(listener)
 }
 
 /** Called when the server says this client fell behind and must re-fetch state. */
@@ -66,6 +74,10 @@ function handle(message: WsMessage) {
       for (const l of listeners) l(event)
       break
     }
+    case "delta":
+      useLive.setState((s) => ({ clock: Math.max(s.clock, message.clock) }))
+      for (const l of deltaListeners) l(message)
+      break
     case "resync":
       for (const l of resyncListeners) l()
       break

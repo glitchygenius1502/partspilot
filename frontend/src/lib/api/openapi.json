@@ -110,6 +110,66 @@
         "title": "ActionType",
         "type": "string"
       },
+      "AddonGuess": {
+        "additionalProperties": false,
+        "description": "Work that's likely to be found once the car is on the lift (rule-based; ML model later).",
+        "properties": {
+          "basis": {
+            "title": "Basis",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "on_hand": {
+            "default": 0,
+            "title": "On Hand",
+            "type": "integer"
+          },
+          "op_code": {
+            "title": "Op Code",
+            "type": "string"
+          },
+          "part_class": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Part Class"
+          },
+          "part_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Part No"
+          },
+          "probability": {
+            "title": "Probability",
+            "type": "number"
+          }
+        },
+        "required": [
+          "op_code",
+          "description",
+          "probability",
+          "part_class",
+          "part_no",
+          "on_hand",
+          "basis"
+        ],
+        "title": "AddonGuess",
+        "type": "object"
+      },
       "Assignment": {
         "additionalProperties": false,
         "properties": {
@@ -254,6 +314,64 @@
         "title": "BayType",
         "type": "string"
       },
+      "Board": {
+        "additionalProperties": false,
+        "properties": {
+          "bays": {
+            "items": {
+              "$ref": "#/components/schemas/Bay"
+            },
+            "title": "Bays",
+            "type": "array"
+          },
+          "clock": {
+            "title": "Clock",
+            "type": "integer"
+          },
+          "inbound": {
+            "items": {
+              "$ref": "#/components/schemas/Inbound"
+            },
+            "title": "Inbound",
+            "type": "array"
+          },
+          "repair_orders": {
+            "items": {
+              "$ref": "#/components/schemas/RepairOrder"
+            },
+            "title": "Repair Orders",
+            "type": "array"
+          },
+          "risks": {
+            "items": {
+              "$ref": "#/components/schemas/RiskItem"
+            },
+            "title": "Risks",
+            "type": "array"
+          },
+          "store": {
+            "$ref": "#/components/schemas/Store"
+          },
+          "technicians": {
+            "items": {
+              "$ref": "#/components/schemas/Technician"
+            },
+            "title": "Technicians",
+            "type": "array"
+          }
+        },
+        "required": [
+          "store",
+          "bays",
+          "technicians",
+          "repair_orders",
+          "risks",
+          "inbound",
+          "clock"
+        ],
+        "title": "Board",
+        "type": "object"
+      },
       "BomItem": {
         "additionalProperties": false,
         "properties": {
@@ -281,6 +399,16 @@
           "diesel"
         ],
         "title": "Cert",
+        "type": "string"
+      },
+      "Checkpoint": {
+        "enum": [
+          "booking",
+          "write_up",
+          "monitor",
+          "stall"
+        ],
+        "title": "Checkpoint",
         "type": "string"
       },
       "Customer": {
@@ -670,6 +798,26 @@
       "LinePart": {
         "additionalProperties": false,
         "properties": {
+          "inbound_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inbound Id"
+          },
+          "issued": {
+            "default": false,
+            "title": "Issued",
+            "type": "boolean"
+          },
+          "part_class": {
+            "title": "Part Class",
+            "type": "string"
+          },
           "part_no": {
             "title": "Part No",
             "type": "string"
@@ -679,16 +827,19 @@
             "title": "Qty",
             "type": "integer"
           },
-          "reserved": {
-            "default": false,
-            "title": "Reserved",
-            "type": "boolean"
+          "reserved_qty": {
+            "default": 0,
+            "title": "Reserved Qty",
+            "type": "integer"
           }
         },
         "required": [
           "part_no",
+          "part_class",
           "qty",
-          "reserved"
+          "reserved_qty",
+          "inbound_id",
+          "issued"
         ],
         "title": "LinePart",
         "type": "object"
@@ -915,6 +1066,177 @@
           "warranty_eligible"
         ],
         "title": "Part",
+        "type": "object"
+      },
+      "PartCheck": {
+        "additionalProperties": false,
+        "description": "One required part on one RO line, evaluated against stock at the time it's needed.",
+        "properties": {
+          "atp_at_need": {
+            "default": 0,
+            "title": "Atp At Need",
+            "type": "integer"
+          },
+          "bin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bin"
+          },
+          "coverage": {
+            "enum": [
+              "issued",
+              "reserved",
+              "inbound",
+              "available",
+              "short"
+            ],
+            "title": "Coverage",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "earliest_ready": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earliest Ready"
+          },
+          "eta_p50": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eta P50"
+          },
+          "eta_p80": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eta P80"
+          },
+          "inbound_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inbound Id"
+          },
+          "inbound_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inbound Source"
+          },
+          "line_id": {
+            "title": "Line Id",
+            "type": "string"
+          },
+          "need_by": {
+            "title": "Need By",
+            "type": "integer"
+          },
+          "on_hand": {
+            "default": 0,
+            "title": "On Hand",
+            "type": "integer"
+          },
+          "op_code": {
+            "title": "Op Code",
+            "type": "string"
+          },
+          "p_not_ready": {
+            "default": 0.0,
+            "title": "P Not Ready",
+            "type": "number"
+          },
+          "part_class": {
+            "title": "Part Class",
+            "type": "string"
+          },
+          "part_no": {
+            "title": "Part No",
+            "type": "string"
+          },
+          "qty": {
+            "title": "Qty",
+            "type": "integer"
+          },
+          "reserved_qty": {
+            "default": 0,
+            "title": "Reserved Qty",
+            "type": "integer"
+          },
+          "stock_confidence": {
+            "default": 1.0,
+            "title": "Stock Confidence",
+            "type": "number"
+          },
+          "superseded_on_hand": {
+            "default": 0,
+            "title": "Superseded On Hand",
+            "type": "integer"
+          },
+          "unit_cost": {
+            "default": 0.0,
+            "title": "Unit Cost",
+            "type": "number"
+          }
+        },
+        "required": [
+          "line_id",
+          "op_code",
+          "part_no",
+          "part_class",
+          "description",
+          "qty",
+          "need_by",
+          "coverage",
+          "reserved_qty",
+          "on_hand",
+          "atp_at_need",
+          "bin",
+          "stock_confidence",
+          "p_not_ready",
+          "earliest_ready",
+          "inbound_id",
+          "inbound_source",
+          "eta_p50",
+          "eta_p80",
+          "superseded_on_hand",
+          "unit_cost"
+        ],
+        "title": "PartCheck",
         "type": "object"
       },
       "PartType": {
@@ -1152,9 +1474,76 @@
         "title": "PolicyMode",
         "type": "string"
       },
+      "RODetail": {
+        "additionalProperties": false,
+        "properties": {
+          "addons": {
+            "items": {
+              "$ref": "#/components/schemas/AddonGuess"
+            },
+            "title": "Addons",
+            "type": "array"
+          },
+          "customer": {
+            "$ref": "#/components/schemas/Customer"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/PartCheck"
+            },
+            "title": "Parts",
+            "type": "array"
+          },
+          "risk": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RiskItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ro": {
+            "$ref": "#/components/schemas/RepairOrder"
+          },
+          "timeline": {
+            "items": {
+              "$ref": "#/components/schemas/TimelineEntry"
+            },
+            "title": "Timeline",
+            "type": "array"
+          },
+          "vehicle": {
+            "$ref": "#/components/schemas/Vehicle"
+          }
+        },
+        "required": [
+          "ro",
+          "vehicle",
+          "customer",
+          "risk",
+          "parts",
+          "addons",
+          "timeline"
+        ],
+        "title": "RODetail",
+        "type": "object"
+      },
       "ROLine": {
         "additionalProperties": false,
         "properties": {
+          "added_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Added At"
+          },
           "added_mid_repair": {
             "default": false,
             "title": "Added Mid Repair",
@@ -1195,6 +1584,7 @@
           "status",
           "parts",
           "added_mid_repair",
+          "added_at",
           "flat_rate_hours"
         ],
         "title": "ROLine",
@@ -1236,8 +1626,29 @@
             ],
             "title": "Bay Id"
           },
+          "booked_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Booked At"
+          },
+          "channel": {
+            "default": "phone",
+            "title": "Channel",
+            "type": "string"
+          },
           "customer_id": {
             "title": "Customer Id",
+            "type": "string"
+          },
+          "customer_label": {
+            "default": "",
+            "title": "Customer Label",
             "type": "string"
           },
           "end": {
@@ -1267,9 +1678,25 @@
             "title": "Lines",
             "type": "array"
           },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          },
           "number": {
             "title": "Number",
             "type": "string"
+          },
+          "opened_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opened At"
           },
           "pay_type": {
             "$ref": "#/components/schemas/PayType",
@@ -1283,6 +1710,17 @@
           "promise_time": {
             "title": "Promise Time",
             "type": "integer"
+          },
+          "stalled_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stalled At"
           },
           "start": {
             "anyOf": [
@@ -1314,6 +1752,11 @@
             ],
             "title": "Tech Id"
           },
+          "vehicle_label": {
+            "default": "",
+            "title": "Vehicle Label",
+            "type": "string"
+          },
           "vehicle_vin": {
             "title": "Vehicle Vin",
             "type": "string"
@@ -1330,6 +1773,8 @@
           "store_id",
           "customer_id",
           "vehicle_vin",
+          "vehicle_label",
+          "customer_label",
           "lines",
           "pay_type",
           "waiter",
@@ -1342,7 +1787,12 @@
           "bay_id",
           "start",
           "end",
-          "pinned"
+          "pinned",
+          "opened_at",
+          "booked_at",
+          "channel",
+          "note",
+          "stalled_at"
         ],
         "title": "RepairOrder",
         "type": "object"
@@ -1350,8 +1800,17 @@
       "Reservation": {
         "additionalProperties": false,
         "properties": {
+          "created_at": {
+            "default": 0,
+            "title": "Created At",
+            "type": "integer"
+          },
           "id": {
             "title": "Id",
+            "type": "string"
+          },
+          "line_id": {
+            "title": "Line Id",
             "type": "string"
           },
           "need_by": {
@@ -1381,9 +1840,121 @@
           "part_no",
           "qty",
           "ro_id",
-          "need_by"
+          "line_id",
+          "need_by",
+          "created_at"
         ],
         "title": "Reservation",
+        "type": "object"
+      },
+      "RiskItem": {
+        "additionalProperties": false,
+        "properties": {
+          "checkpoint": {
+            "$ref": "#/components/schemas/Checkpoint"
+          },
+          "cost_of_delay": {
+            "default": 0.0,
+            "title": "Cost Of Delay",
+            "type": "number"
+          },
+          "detected_at": {
+            "title": "Detected At",
+            "type": "integer"
+          },
+          "evaluated_at": {
+            "title": "Evaluated At",
+            "type": "integer"
+          },
+          "expected_delay_minutes": {
+            "default": 0,
+            "title": "Expected Delay Minutes",
+            "type": "integer"
+          },
+          "headline": {
+            "title": "Headline",
+            "type": "string"
+          },
+          "lead_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lead Minutes"
+          },
+          "level": {
+            "$ref": "#/components/schemas/RiskLevel"
+          },
+          "need_by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Need By"
+          },
+          "p_not_ready": {
+            "title": "P Not Ready",
+            "type": "number"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/PartCheck"
+            },
+            "title": "Parts",
+            "type": "array"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/RiskReason"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "ro_id": {
+            "title": "Ro Id",
+            "type": "string"
+          },
+          "ro_number": {
+            "title": "Ro Number",
+            "type": "string"
+          },
+          "stalled": {
+            "default": false,
+            "title": "Stalled",
+            "type": "boolean"
+          },
+          "store_id": {
+            "title": "Store Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ro_id",
+          "ro_number",
+          "store_id",
+          "level",
+          "p_not_ready",
+          "headline",
+          "reasons",
+          "parts",
+          "checkpoint",
+          "detected_at",
+          "evaluated_at",
+          "need_by",
+          "lead_minutes",
+          "expected_delay_minutes",
+          "cost_of_delay",
+          "stalled"
+        ],
+        "title": "RiskItem",
         "type": "object"
       },
       "RiskLevel": {
@@ -1394,6 +1965,41 @@
         ],
         "title": "RiskLevel",
         "type": "string"
+      },
+      "RiskReason": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "part_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Part No"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/RiskLevel"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "text",
+          "severity",
+          "part_no"
+        ],
+        "title": "RiskReason",
+        "type": "object"
       },
       "Role": {
         "enum": [
@@ -1469,6 +2075,9 @@
           "ws_clock": {
             "$ref": "#/components/schemas/WsClock"
           },
+          "ws_delta": {
+            "$ref": "#/components/schemas/WsDelta"
+          },
           "ws_event": {
             "$ref": "#/components/schemas/WsEvent"
           },
@@ -1506,9 +2115,50 @@
           "ws_event",
           "ws_clock",
           "ws_pong",
-          "ws_resync"
+          "ws_resync",
+          "ws_delta"
         ],
         "title": "SchemaBundle",
+        "type": "object"
+      },
+      "ScriptStep": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "done": {
+            "default": false,
+            "title": "Done",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "detail",
+          "at",
+          "type",
+          "done"
+        ],
+        "title": "ScriptStep",
         "type": "object"
       },
       "SessionCreate": {
@@ -1816,6 +2466,36 @@
         "title": "Technician",
         "type": "object"
       },
+      "TimelineEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "actor": {
+            "default": "system",
+            "title": "Actor",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "t": {
+            "title": "T",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "t",
+          "kind",
+          "text",
+          "actor"
+        ],
+        "title": "TimelineEntry",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -2050,6 +2730,59 @@
         "title": "WsClock",
         "type": "object"
       },
+      "WsDelta": {
+        "description": "Everything that changed because of one event: merge into the client's cached board.",
+        "properties": {
+          "clock": {
+            "title": "Clock",
+            "type": "integer"
+          },
+          "kind": {
+            "const": "delta",
+            "default": "delta",
+            "title": "Kind",
+            "type": "string"
+          },
+          "removed_risks": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Removed Risks",
+            "type": "array"
+          },
+          "repair_orders": {
+            "items": {
+              "$ref": "#/components/schemas/RepairOrder"
+            },
+            "title": "Repair Orders",
+            "type": "array"
+          },
+          "risks": {
+            "items": {
+              "$ref": "#/components/schemas/RiskItem"
+            },
+            "title": "Risks",
+            "type": "array"
+          },
+          "store_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Store Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "clock",
+          "store_ids",
+          "repair_orders",
+          "risks",
+          "removed_risks"
+        ],
+        "title": "WsDelta",
+        "type": "object"
+      },
       "WsEvent": {
         "properties": {
           "event": {
@@ -2154,6 +2887,36 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/catalog/op-codes": {
+      "get": {
+        "operationId": "op_codes_api_catalog_op_codes_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OpCode"
+                  },
+                  "title": "Response Op Codes Api Catalog Op Codes Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Op Codes",
+        "tags": [
+          "shop"
+        ]
+      }
+    },
     "/api/events": {
       "post": {
         "description": "ARC-shaped event ingestion. The simulator publishes through this same path.",
@@ -2244,6 +3007,130 @@
         "summary": "Personas",
         "tags": [
           "meta"
+        ]
+      }
+    },
+    "/api/ros/{ro_id}": {
+      "get": {
+        "operationId": "ro_detail_api_ros__ro_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ro_id",
+            "required": true,
+            "schema": {
+              "title": "Ro Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RODetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Ro Detail",
+        "tags": [
+          "shop"
+        ]
+      }
+    },
+    "/api/scenario/script": {
+      "get": {
+        "operationId": "script_api_scenario_script_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ScriptStep"
+                  },
+                  "title": "Response Script Api Scenario Script Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Script",
+        "tags": [
+          "shop"
+        ]
+      }
+    },
+    "/api/scenario/script/{step_id}": {
+      "post": {
+        "operationId": "run_script_step_api_scenario_script__step_id__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "step_id",
+            "required": true,
+            "schema": {
+              "title": "Step Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScriptStep"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Run Script Step",
+        "tags": [
+          "shop"
         ]
       }
     },
@@ -2460,6 +3347,104 @@
         "summary": "List Bays",
         "tags": [
           "world"
+        ]
+      }
+    },
+    "/api/stores/{store_id}/board": {
+      "get": {
+        "operationId": "board_api_stores__store_id__board_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "store_id",
+            "required": true,
+            "schema": {
+              "title": "Store Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Board"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Board",
+        "tags": [
+          "shop"
+        ]
+      }
+    },
+    "/api/stores/{store_id}/risks": {
+      "get": {
+        "operationId": "risks_api_stores__store_id__risks_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "store_id",
+            "required": true,
+            "schema": {
+              "title": "Store Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RiskItem"
+                  },
+                  "title": "Response Risks Api Stores  Store Id  Risks Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Risks",
+        "tags": [
+          "shop"
         ]
       }
     },

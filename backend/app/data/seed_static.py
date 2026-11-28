@@ -144,7 +144,7 @@ TECHNICIANS: list[Technician] = [
     ),
     _tech("t-jake", "Jake Thompson", TechLevel.B, [Cert.ALIGNMENT], 1.05, "downtown-al1", _LUNCH_LATE),
     _tech("t-aisha", "Aisha Khan", TechLevel.B, [Cert.EV], 1.00, "downtown-b2", _LUNCH_EARLY, ["en", "hi"]),
-    _tech("t-daniel", "Daniel Kim", TechLevel.B, [], 0.95, "downtown-b3", _LUNCH_LATE),
+    _tech("t-daniel", "Daniel Kim", TechLevel.B, [], 0.95, "downtown-b3", [Interval(start=780, end=810)]),
     _tech("t-luis", "Luis Ortega", TechLevel.C, [], 1.00, "downtown-x1", _LUNCH_EARLY, ["es", "en"]),
     _tech("t-priya", "Priya Nair", TechLevel.C, [], 0.95, "downtown-x2", _LUNCH_LATE, ["en", "hi"]),
     _tech("t-tom", "Tom Becker", TechLevel.C, [], 0.90, "downtown-b4", _LUNCH_EARLY),

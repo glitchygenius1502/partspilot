@@ -1,4 +1,4 @@
-import { FlaskIcon, MoonIcon, SignOutIcon, StorefrontIcon, SunIcon } from "@phosphor-icons/react"
+import { FlaskIcon, MoonIcon, SignOutIcon, StorefrontIcon, SunIcon, WrenchIcon } from "@phosphor-icons/react"
 import { useEffect } from "react"
 import { useNavigate } from "react-router"
 
@@ -17,7 +17,8 @@ import { disconnectLive } from "@/lib/live"
 import { useStores } from "@/lib/queries"
 import { useSession } from "@/lib/session"
 import { useTheme } from "@/lib/theme"
-import { useUi } from "@/lib/ui"
+import { useBoard } from "@/lib/shop"
+import { useUi, useViewStoreId } from "@/lib/ui"
 
 export function CommandMenu() {
   const open = useUi((s) => s.commandOpen)
@@ -28,6 +29,9 @@ export function CommandMenu() {
   const resolved = useTheme((s) => s.resolved)
   const toggleTheme = useTheme((s) => s.toggle)
   const clear = useSession((s) => s.clear)
+  const storeId = useViewStoreId()
+  const { data: board } = useBoard(storeId)
+  const ros = (board?.repair_orders ?? []).filter((r) => !["done", "cancelled", "no_show"].includes(r.status))
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -64,6 +68,26 @@ export function CommandMenu() {
             Design lab
           </CommandItem>
         </CommandGroup>
+        {ros.length > 0 && (
+          <>
+            <CommandSeparator />
+            <CommandGroup heading={`Repair orders · ${board?.store.short_name ?? ""}`}>
+              {ros.map((ro) => (
+                <CommandItem
+                  key={ro.id}
+                  value={`RO ${ro.number} ${ro.vehicle_label} ${ro.customer_label} ${ro.lines.map((l) => l.description).join(" ")}`}
+                  onSelect={run(() => navigate(`/app/control-tower?ro=${ro.id}`))}
+                >
+                  <WrenchIcon />
+                  <span className="font-mono">RO {ro.number}</span>
+                  <span className="truncate text-fg-3">
+                    {ro.vehicle_label} · {ro.customer_label}
+                  </span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </>
+        )}
         <CommandSeparator />
         <CommandGroup heading="View store">
           {stores?.map((s) => (

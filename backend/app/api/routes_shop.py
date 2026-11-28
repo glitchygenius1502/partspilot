@@ -1,0 +1,105 @@
+"""Shop views: the Control Tower board, risks, repair-order detail, catalog, and the demo script."""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, HTTPException, status
+
+from app.api.deps import Ctx
+from app.domain.events import Event, EventType
+from app.domain.insight import Board, Checkpoint, RiskItem, RODetail, ScriptStep
+from app.domain.models import OpCode, RiskLevel, Store
+from app.engine.addons import likely_addons
+from app.engine.detector import evaluate_ro
+from app.sim.handlers import EventError
+
+router = APIRouter(prefix="/api", tags=["shop"])
+
+_LEVEL_ORDER = {RiskLevel.RED: 0, RiskLevel.AMBER: 1, RiskLevel.GREEN: 2}
+
+
+def _store(ctx: Ctx, store_id: str) -> Store:
+    store = ctx.session.world.stores.get(store_id)
+    if store is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"unknown store '{store_id}'")
+    return store
+
+
+def _flagged(ctx: Ctx, store_id: str) -> list[RiskItem]:
+    items = [
+        r for r in ctx.session.world.risks.values() if r.store_id == store_id and r.level != RiskLevel.GREEN
+    ]
+    return sorted(items, key=lambda r: (_LEVEL_ORDER[r.level], -r.cost_of_delay, r.need_by or 0))
+
+
+@router.get("/stores/{store_id}/board", response_model=Board)
+async def board(store_id: str, ctx: Ctx) -> Board:
+    w = ctx.session.world
+    store = _store(ctx, store_id)
+    return Board(
+        store=store,
+        bays=w.bays_for(store_id),
+        technicians=w.technicians_for(store_id),
+        repair_orders=w.ros_for(store_id),
+        risks=_flagged(ctx, store_id),
+        inbound=[i for i in w.inbound.values() if i.store_id == store_id],
+        clock=w.clock.t,
+    )
+
+
+@router.get("/stores/{store_id}/risks", response_model=list[RiskItem])
+async def risks(store_id: str, ctx: Ctx) -> list[RiskItem]:
+    _store(ctx, store_id)
+    return _flagged(ctx, store_id)
+
+
+@router.get("/ros/{ro_id}", response_model=RODetail)
+async def ro_detail(ro_id: str, ctx: Ctx) -> RODetail:
+    w = ctx.session.world
+    ro = w.repair_orders.get(ro_id)
+    if ro is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"unknown repair order '{ro_id}'")
+    vehicle = w.vehicles[ro.vehicle_vin]
+    stored = w.risks.get(ro.id)
+    fresh = evaluate_ro(w, ro, w.clock.t, stored.checkpoint if stored else Checkpoint.MONITOR)
+    return RODetail(
+        ro=ro,
+        vehicle=vehicle,
+        customer=w.customers[ro.customer_id],
+        risk=stored if stored and stored.level != RiskLevel.GREEN else None,
+        parts=fresh.parts,
+        addons=likely_addons(w, ro, vehicle),
+        timeline=w.timelines.get(ro.id, []),
+    )
+
+
+@router.get("/catalog/op-codes", response_model=list[OpCode])
+async def op_codes(ctx: Ctx) -> list[OpCode]:
+    return sorted(ctx.session.world.op_codes.values(), key=lambda o: (o.category, o.code))
+
+
+@router.get("/scenario/script", response_model=list[ScriptStep])
+async def script(ctx: Ctx) -> list[ScriptStep]:
+    return ctx.session.world.script
+
+
+@router.post("/scenario/script/{step_id}", response_model=ScriptStep)
+async def run_script_step(step_id: str, ctx: Ctx) -> ScriptStep:
+    w = ctx.session.world
+    step = next((s for s in w.script if s.id == step_id), None)
+    if step is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"unknown script step '{step_id}'")
+    if step.done:
+        raise HTTPException(status.HTTP_409_CONFLICT, "this moment already happened in this session")
+    event = Event(
+        type=EventType(step.type),
+        store_id=w.main_store_id,
+        t=step.at,
+        payload=w.script_payloads[step.id],
+        source="sim",
+    )
+    try:
+        ctx.session.arc.ingest(event)
+    except EventError as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
+    step.done = True
+    return step

@@ -10,6 +10,7 @@ from typing import Protocol
 
 from app.domain.events import Event
 from app.domain.models import Bay, InventoryLot, RepairOrder, Store, Technician
+from app.sim.handlers import ingest
 from app.sim.world import World
 
 
@@ -46,4 +47,4 @@ class MockArc:
         return self._world.inventory.get((store_id, part_no))
 
     def ingest(self, event: Event) -> Event:
-        return self._world.apply(event)
+        return ingest(self._world, event)

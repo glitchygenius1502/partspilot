@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass, field
+from typing import Any
 
 from app.domain.events import Event
+from app.domain.insight import RiskItem, ScriptStep, TimelineEntry
 from app.domain.models import (
     Action,
     AuditEntry,
@@ -25,9 +27,9 @@ from app.domain.models import (
     Vehicle,
     Vendor,
 )
-from app.domain.ws import WsClock, WsEvent, WsHello, WsPong, WsResync
+from app.domain.ws import WsClock, WsDelta, WsEvent, WsHello, WsPong, WsResync
 
-WsOutbound = WsHello | WsEvent | WsClock | WsPong | WsResync
+WsOutbound = WsHello | WsEvent | WsDelta | WsClock | WsPong | WsResync
 SUBSCRIBER_BUFFER = 1000
 
 
@@ -60,6 +62,16 @@ class World:
     audit: list[AuditEntry] = field(default_factory=list)
     events: list[Event] = field(default_factory=list)
     clock: Clock = field(default_factory=Clock)
+    main_store_id: str = "downtown"
+    # Derived state maintained by the engines.
+    risks: dict[str, RiskItem] = field(default_factory=dict)
+    first_detected: dict[str, int] = field(default_factory=dict)
+    timelines: dict[str, list[TimelineEntry]] = field(default_factory=dict)
+    # (part_class, platform_id) -> current part number; old numbers map to their successor.
+    part_index: dict[tuple[str, str], str] = field(default_factory=dict)
+    script: list[ScriptStep] = field(default_factory=list)
+    script_payloads: dict[str, dict[str, Any]] = field(default_factory=dict)
+    _seq: int = 0
     _subscribers: set[asyncio.Queue[WsOutbound]] = field(default_factory=set, repr=False)
     _loop: asyncio.AbstractEventLoop | None = field(default=None, repr=False)
 
@@ -100,17 +112,23 @@ class World:
                 continue
             queue.put_nowait(message)
 
-    # --- Event ingestion ---------------------------------------------------------------------
-
-    def apply(self, event: Event) -> Event:
-        """Record an event and notify subscribers. Engines attach handlers here from M1 onward."""
-        self.events.append(event)
-        if event.t > self.clock.t:
-            self.clock.t = event.t
+    def publish_event(self, event: Event) -> None:
         self.publish(WsEvent(event=event))
-        return event
 
     # --- Read helpers --------------------------------------------------------------------------
+
+    def next_id(self, prefix: str) -> str:
+        self._seq += 1
+        return f"{prefix}-{self._seq:05d}"
+
+    def note(self, ro_id: str, t: int, kind: str, text: str, actor: str = "system") -> None:
+        self.timelines.setdefault(ro_id, []).append(TimelineEntry(t=t, kind=kind, text=text, actor=actor))
+
+    def ros_for(self, store_id: str) -> list[RepairOrder]:
+        return [ro for ro in self.repair_orders.values() if ro.store_id == store_id]
+
+    def ro_by_number(self, number: str) -> RepairOrder | None:
+        return next((ro for ro in self.repair_orders.values() if ro.number == number), None)
 
     def bays_for(self, store_id: str) -> list[Bay]:
         return [b for b in self.bays.values() if b.store_id == store_id]

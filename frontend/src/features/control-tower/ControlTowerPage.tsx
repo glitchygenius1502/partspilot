@@ -1,64 +1,228 @@
-import { PageHeader } from "@/components/common/PageHeader"
-import { BayBoard } from "@/features/control-tower/BayBoard"
-import { TechRoster } from "@/features/control-tower/TechRoster"
-import { useLive } from "@/lib/live"
-import { useBays, useStores, useTechnicians } from "@/lib/queries"
-import { useViewStoreId } from "@/lib/ui"
+import { StackIcon } from "@phosphor-icons/react"
+import { AnimatePresence, motion } from "motion/react"
+import { useCallback, useEffect, useMemo, useRef } from "react"
+import { useSearchParams } from "react-router"
 
-function Stat({ label, value, tone }: { label: string; value: string; tone?: "danger" | "ok" }) {
+import { PageHeader } from "@/components/common/PageHeader"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import type { RepairOrder, RiskItem, Technician } from "@/lib/api/types"
+import { useBoard } from "@/lib/shop"
+import { fmtClock, usd } from "@/lib/time"
+import { useViewStoreId } from "@/lib/ui"
+import { usePrefs, type Zoom } from "@/lib/prefs"
+import { cn } from "@/lib/utils"
+
+import { BayBoard } from "./BayBoard"
+import { MomentsMenu } from "./MomentsMenu"
+import { Radar } from "./Radar"
+import { RoPanel } from "./RoPanel"
+import { TechRoster } from "./TechRoster"
+import { bayGaps, DAY_START, idleHours } from "./timeline"
+
+const ZOOM_PX: Record<Zoom, number | null> = { fit: null, hour: 132, half: 220 }
+
+function Legend() {
+  const item = (swatch: string, label: string) => (
+    <span className="flex items-center gap-1.5">
+      <span className={cn("h-2.5 w-4 rounded-xs border", swatch)} />
+      {label}
+    </span>
+  )
   return (
-    <div className="flex min-w-[132px] flex-col justify-center border-r border-border px-5 py-2.5 last:border-r-0">
+    <div className="flex items-center gap-4 text-2xs text-fg-3">
+      {item("border-border-strong bg-surface-3", "Scheduled")}
+      {item("border-brand/50 bg-brand-soft", "In progress")}
+      {item("border-danger/60 bg-[repeating-linear-gradient(135deg,var(--danger-soft)_0_3px,transparent_3px_6px)]", "Waiting on parts")}
+      {item("border-dashed border-danger/45 bg-transparent", "Idle")}
+      {item("border-border bg-surface-2", "Done")}
+    </div>
+  )
+}
+
+function Stat({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: "danger" | "warn" | "ok" }) {
+  return (
+    <div className="flex min-w-[150px] flex-col justify-center border-r border-border px-5 py-2.5">
       <span className="text-2xs font-medium tracking-wide text-fg-3 uppercase">{label}</span>
-      <span
-        className={
-          tone === "danger"
-            ? "font-mono text-lg font-medium text-danger tabular"
-            : tone === "ok"
-              ? "font-mono text-lg font-medium text-ok tabular"
-              : "font-mono text-lg font-medium text-foreground tabular"
-        }
-      >
-        {value}
+      <span className="flex items-baseline gap-2">
+        <span
+          className={cn(
+            "font-mono text-lg font-medium tabular",
+            tone === "danger" ? "text-danger" : tone === "warn" ? "text-warn" : tone === "ok" ? "text-ok" : "text-foreground"
+          )}
+        >
+          {value}
+        </span>
+        {hint && <span className="truncate text-2xs text-fg-3">{hint}</span>}
       </span>
+    </div>
+  )
+}
+
+function FlexTray({ ros, onSelect }: { ros: RepairOrder[]; onSelect: (id: string) => void }) {
+  if (ros.length === 0) return null
+  return (
+    <div className="flex items-center gap-3 border-t border-border bg-surface px-4 py-2.5">
+      <span className="flex shrink-0 items-center gap-1.5 text-2xs font-medium tracking-wide text-fg-3 uppercase">
+        <StackIcon className="size-3.5" /> Flex backlog
+      </span>
+      <div className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto">
+        {ros.map((ro) => (
+          <button
+            key={ro.id}
+            type="button"
+            onClick={() => onSelect(ro.id)}
+            className="flex shrink-0 items-center gap-2 rounded-md border border-dashed border-border-strong bg-background px-2 py-1 text-xs hover:border-brand/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          >
+            <span className="font-mono font-medium tabular">{ro.number}</span>
+            <span className="text-fg-3">{ro.lines[0]?.op_code === "PDI" ? "PDI" : "Recon"}</span>
+            <span className="text-fg-2">{ro.vehicle_label}</span>
+            <span className="font-mono text-fg-3 tabular">{ro.lines.reduce((h, l) => h + l.flat_rate_hours, 0).toFixed(1)}h</span>
+          </button>
+        ))}
+      </div>
+      <span className="shrink-0 text-2xs text-fg-3">Internal work that can fill idle time</span>
     </div>
   )
 }
 
 export function ControlTowerPage() {
   const storeId = useViewStoreId()
-  const { data: stores } = useStores()
-  const store = stores?.find((s) => s.id === storeId)
-  const bays = useBays(storeId)
-  const techs = useTechnicians(storeId)
-  const clock = useLive((s) => s.clock)
+  const zoom = usePrefs((p) => p.zoom)
+  const setZoom = usePrefs((p) => p.setZoom)
+  const scroller = useRef<HTMLDivElement>(null)
+  const { data: board, isLoading } = useBoard(storeId)
+  const [params, setParams] = useSearchParams()
+  const selectedId = params.get("ro")
+
+  const select = useCallback(
+    (id: string) =>
+      setParams(
+        (p) => {
+          if (p.get("ro") === id) p.delete("ro")
+          else p.set("ro", id)
+          return p
+        },
+        { replace: true }
+      ),
+    [setParams]
+  )
+  const close = useCallback(
+    () =>
+      setParams(
+        (p) => {
+          p.delete("ro")
+          return p
+        },
+        { replace: true }
+      ),
+    [setParams]
+  )
+
+  const ros = useMemo(() => board?.repair_orders ?? [], [board])
+  const roMap = useMemo(() => new Map(ros.map((r) => [r.id, r])), [ros])
+  const riskMap = useMemo(() => new Map<string, RiskItem>((board?.risks ?? []).map((r) => [r.ro_id, r])), [board])
+  const techMap = useMemo(() => new Map<string, Technician>((board?.technicians ?? []).map((t) => [t.id, t])), [board])
+  const clock = board?.clock ?? 450
+  const close_ = board?.store.close_time ?? 1080
+  const gaps = useMemo(
+    () => (board ? bayGaps(board.bays, ros, board.technicians, clock, close_) : []),
+    [board, ros, clock, close_]
+  )
+  const flex = ros.filter((r) => r.is_flex && r.start == null)
+  const pxPerHour = ZOOM_PX[zoom]
+  const loaded = !!board
+
+  // Keep "now" in view: a third of the way across when zoomed in.
+  useEffect(() => {
+    const el = scroller.current
+    if (!el || !loaded || pxPerHour == null) return
+    const x = 156 + ((clock - DAY_START) / 60) * pxPerHour
+    el.scrollTo({ left: Math.max(0, x - el.clientWidth / 3), behavior: "smooth" })
+  }, [pxPerHour, loaded, clock])
+  const risks = board?.risks ?? []
+  const red = risks.filter((r) => r.level === "red").length
+  const atStake = risks.reduce((s, r) => s + r.cost_of_delay, 0)
+  const open = ros.filter((r) => !r.is_flex && ["scheduled", "checked_in", "in_progress", "waiting_on_parts"].includes(r.status))
+  const promisesAtRisk = risks.filter((r) => {
+    const ro = roMap.get(r.ro_id)
+    return ro && (r.stalled || (r.need_by ?? 0) + r.expected_delay_minutes > ro.promise_time - 30)
+  }).length
 
   return (
     <div className="flex h-full min-h-0 flex-col">
       <PageHeader
         title="Control Tower"
         meta={
-          store
-            ? `${store.short_name} · ${bays.data?.length ?? "–"} bays · ${techs.data?.length ?? "–"} technicians`
+          board
+            ? `${board.store.short_name} · ${board.bays.length} bays · ${board.technicians.length} technicians · ${open.length} open ROs`
             : undefined
         }
+        actions={<MomentsMenu />}
       />
-      <div className="flex shrink-0 border-b border-border bg-surface">
-        <Stat label="At risk" value="0" />
-        <Stat label="Idle bay-hours" value="0.0" />
-        <Stat label="Recovered today" value="$0" />
-        <Stat label="Promises kept" value="–" />
+      <div className="flex shrink-0 overflow-x-auto border-b border-border bg-surface">
+        <Stat label="At risk" value={String(risks.length)} hint={red ? `${red} critical` : "none critical"} tone={red ? "danger" : risks.length ? "warn" : undefined} />
+        <Stat label="Idle bay-hours ahead" value={idleHours(gaps).toFixed(1)} hint={`from ${fmtClock(clock)}`} tone={gaps.length ? "warn" : undefined} />
+        <Stat label="Gross profit at stake" value={usd.format(atStake)} hint="if nothing changes" tone={atStake > 0 ? "danger" : undefined} />
+        <Stat label="Promises at risk" value={String(promisesAtRisk)} hint={`of ${open.length} open`} />
+        <div className="flex-1 border-r-0" />
       </div>
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_300px]">
-        <div className="min-h-0 overflow-auto bg-surface">
-          <BayBoard
-            bays={bays.data}
-            loading={bays.isLoading}
-            clock={clock}
-            openTime={store?.open_time ?? 450}
-            closeTime={store?.close_time ?? 1080}
-          />
+
+      <div className="grid min-h-0 flex-1 grid-cols-[300px_minmax(0,1fr)_auto]">
+        <Radar risks={risks} ros={roMap} loading={isLoading} selectedId={selectedId} onSelect={select} />
+        <div className="flex min-h-0 min-w-0 flex-col bg-surface">
+          <div className="flex h-9 shrink-0 items-center justify-between gap-4 border-b border-border px-4">
+            <Legend />
+            <ToggleGroup
+              type="single"
+              size="sm"
+              variant="outline"
+              value={zoom}
+              onValueChange={(v) => v && setZoom(v as Zoom)}
+              aria-label="Timeline zoom"
+            >
+              <ToggleGroupItem value="fit" className="h-6 px-2 text-2xs">Day</ToggleGroupItem>
+              <ToggleGroupItem value="hour" className="h-6 px-2 text-2xs">1h</ToggleGroupItem>
+              <ToggleGroupItem value="half" className="h-6 px-2 text-2xs">30m</ToggleGroupItem>
+            </ToggleGroup>
+          </div>
+          <div ref={scroller} className="min-h-0 flex-1 overflow-auto">
+            <BayBoard
+              pxPerHour={pxPerHour}
+              bays={board?.bays}
+              ros={ros}
+              risks={riskMap}
+              techs={techMap}
+              gaps={gaps}
+              loading={isLoading}
+              clock={clock}
+              openTime={board?.store.open_time ?? 450}
+              closeTime={close_}
+              selectedId={selectedId}
+              onSelect={select}
+            />
+          </div>
+          <FlexTray ros={flex} onSelect={select} />
         </div>
-        <TechRoster techs={techs.data} loading={techs.isLoading} />
+        <aside className="flex min-h-0 w-[380px] flex-col border-l border-border bg-surface xl:w-[420px]">
+          <AnimatePresence mode="wait" initial={false}>
+            {selectedId ? (
+              <motion.div
+                key={selectedId}
+                className="flex min-h-0 flex-1 flex-col"
+                initial={{ opacity: 0, x: 12 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 12 }}
+                transition={{ duration: 0.18 }}
+              >
+                <RoPanel roId={selectedId} techs={techMap} onClose={close} />
+              </motion.div>
+            ) : (
+              <motion.div key="roster" className="flex min-h-0 flex-1 flex-col" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                <TechRoster techs={board?.technicians} ros={ros} clock={clock} loading={isLoading} />
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </aside>
       </div>
     </div>
   )

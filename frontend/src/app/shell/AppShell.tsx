@@ -5,8 +5,9 @@ import { Navigate, Outlet, useLocation } from "react-router"
 import { CommandMenu } from "@/app/shell/CommandMenu"
 import { NavRail } from "@/app/shell/NavRail"
 import { TopBar } from "@/app/shell/TopBar"
-import { connectLive, disconnectLive, onResync } from "@/lib/live"
+import { connectLive, disconnectLive, onDelta, onResync } from "@/lib/live"
 import { isSessionLive, useSession } from "@/lib/session"
+import { applyDelta } from "@/lib/shop"
 
 /** Gate for every in-app route: no sandbox session, back to the persona picker. */
 export function RequireSession({ children }: { children: React.ReactNode }) {
@@ -26,6 +27,7 @@ function useLiveConnection() {
     else disconnectLive()
   }, [token])
   useEffect(() => onResync(() => qc.invalidateQueries()), [qc])
+  useEffect(() => onDelta((delta) => applyDelta(qc, useSession.getState().sessionId, delta)), [qc])
 }
 
 export function AppShell() {

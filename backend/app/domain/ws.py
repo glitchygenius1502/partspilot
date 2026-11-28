@@ -8,7 +8,8 @@ from pydantic import Field
 
 from app.domain.base import ApiModel
 from app.domain.events import Event
-from app.domain.models import Minute, Role
+from app.domain.insight import RiskItem
+from app.domain.models import Minute, RepairOrder, Role
 
 
 class WsHello(ApiModel):
@@ -36,10 +37,21 @@ class WsPong(ApiModel):
     kind: Literal["pong"] = "pong"
 
 
+class WsDelta(ApiModel):
+    """Everything that changed because of one event: merge into the client's cached board."""
+
+    kind: Literal["delta"] = "delta"
+    clock: Minute
+    store_ids: list[str]
+    repair_orders: list[RepairOrder]
+    risks: list[RiskItem]
+    removed_risks: list[str]
+
+
 class WsResync(ApiModel):
     """The client fell behind; it should re-fetch state over REST."""
 
     kind: Literal["resync"] = "resync"
 
 
-WsMessage = Annotated[WsHello | WsEvent | WsClock | WsPong | WsResync, Field(discriminator="kind")]
+WsMessage = Annotated[WsHello | WsEvent | WsDelta | WsClock | WsPong | WsResync, Field(discriminator="kind")]

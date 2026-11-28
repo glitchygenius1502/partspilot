@@ -7,7 +7,7 @@ from app.config import get_settings
 from app.domain import models as m
 from app.domain.base import ApiModel
 from app.domain.events import Event, EventIn
-from app.domain.ws import WsClock, WsEvent, WsHello, WsPong, WsResync
+from app.domain.ws import WsClock, WsDelta, WsEvent, WsHello, WsPong, WsResync
 from app.security import PERSONAS, Persona
 
 router = APIRouter(prefix="/api", tags=["meta"])
@@ -65,6 +65,7 @@ class SchemaBundle(ApiModel):
     ws_clock: WsClock
     ws_pong: WsPong
     ws_resync: WsResync
+    ws_delta: WsDelta
 
 
 @router.get("/schema/models", response_model=SchemaBundle, include_in_schema=True)
