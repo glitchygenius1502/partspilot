@@ -1,0 +1,51 @@
+import { useQueryClient } from "@tanstack/react-query"
+import { useEffect } from "react"
+import { Navigate, Outlet, useLocation } from "react-router"
+
+import { CommandMenu } from "@/app/shell/CommandMenu"
+import { NavRail } from "@/app/shell/NavRail"
+import { TopBar } from "@/app/shell/TopBar"
+import { connectLive, disconnectLive, onResync } from "@/lib/live"
+import { isSessionLive, useSession } from "@/lib/session"
+
+/** Gate for every in-app route: no sandbox session, back to the persona picker. */
+export function RequireSession({ children }: { children: React.ReactNode }) {
+  const session = useSession()
+  const location = useLocation()
+  if (!isSessionLive(session)) {
+    return <Navigate to="/start" replace state={{ from: location.pathname }} />
+  }
+  return <>{children}</>
+}
+
+function useLiveConnection() {
+  const token = useSession((s) => s.token)
+  const qc = useQueryClient()
+  useEffect(() => {
+    if (token) connectLive(token)
+    else disconnectLive()
+  }, [token])
+  useEffect(() => onResync(() => qc.invalidateQueries()), [qc])
+}
+
+export function AppShell() {
+  useLiveConnection()
+  return (
+    <div className="flex h-dvh overflow-hidden bg-background">
+      <a
+        href="#main"
+        className="sr-only z-50 rounded-md bg-surface px-3 py-2 focus:not-sr-only focus:absolute focus:top-2 focus:left-2"
+      >
+        Skip to content
+      </a>
+      <NavRail />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <TopBar />
+        <main id="main" className="min-h-0 flex-1 overflow-auto">
+          <Outlet />
+        </main>
+      </div>
+      <CommandMenu />
+    </div>
+  )
+}

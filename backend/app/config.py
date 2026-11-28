@@ -1,0 +1,60 @@
+"""Runtime configuration, loaded from environment variables and backend/.env."""
+
+from __future__ import annotations
+
+from functools import lru_cache
+from pathlib import Path
+from typing import Annotated, Any
+
+from pydantic import Field, SecretStr, field_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=BACKEND_DIR / ".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    # Server. Loopback by default; a deployment overrides PP_HOST inside its container.
+    host: str = Field(default="127.0.0.1", alias="PP_HOST")
+    port: int = Field(default=8000, alias="PP_PORT")
+    cors_origins: Annotated[list[str], NoDecode] = Field(
+        default=["http://localhost:5173", "http://127.0.0.1:5173"], alias="PP_CORS_ORIGINS"
+    )
+
+    # Session tokens: signed so a client can't forge another session's id or persona.
+    # Not user authentication: the demo is public and holds synthetic data only.
+    session_secret: SecretStr = Field(default=SecretStr(""), alias="PP_SESSION_SECRET")
+    # A sandbox is evicted after this much inactivity (sliding window)...
+    session_ttl_minutes: int = Field(default=30, alias="PP_SESSION_TTL_MINUTES")
+    # ...while its token stays valid long enough for any demo, so active users are never kicked out.
+    session_token_hours: int = Field(default=12, alias="PP_SESSION_TOKEN_HOURS")
+    max_sessions: int = Field(default=50, alias="PP_MAX_SESSIONS")
+
+    # LLM (Gemini). Comma-separated fallback chain, tried in order.
+    gemini_api_key: SecretStr = Field(default=SecretStr(""), alias="GEMINI_API_KEY")
+    llm_models: Annotated[list[str], NoDecode] = Field(
+        default=["gemini-4-hydrogen", "gemini-3.5-flash-lite"], alias="PP_LLM_MODELS"
+    )
+    live_model: str = Field(default="gemini-3.8-live", alias="PP_LIVE_MODEL")
+    llm_attempt_timeout_s: float = Field(default=8.0, alias="PP_LLM_ATTEMPT_TIMEOUT_S")
+
+    @field_validator("cors_origins", "llm_models", mode="before")
+    @classmethod
+    def _split_csv(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            return [item.strip() for item in value.split(",") if item.strip()]
+        return value
+
+    @property
+    def llm_enabled(self) -> bool:
+        return bool(self.gemini_api_key.get_secret_value())
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

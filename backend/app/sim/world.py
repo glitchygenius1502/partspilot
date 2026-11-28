@@ -1,0 +1,119 @@
+"""World: the complete, isolated state of one demo session (one dealer group, one simulated day)."""
+
+from __future__ import annotations
+
+import asyncio
+from dataclasses import dataclass, field
+
+from app.domain.events import Event
+from app.domain.models import (
+    Action,
+    AuditEntry,
+    Bay,
+    Customer,
+    CustomerContact,
+    Inbound,
+    InventoryLot,
+    Minute,
+    OpCode,
+    Part,
+    Plan,
+    RepairOrder,
+    Reservation,
+    Store,
+    Technician,
+    Vehicle,
+    Vendor,
+)
+from app.domain.ws import WsClock, WsEvent, WsHello, WsPong, WsResync
+
+WsOutbound = WsHello | WsEvent | WsClock | WsPong | WsResync
+SUBSCRIBER_BUFFER = 1000
+
+
+@dataclass
+class Clock:
+    t: Minute = 450
+    running: bool = False
+    speed: float = 1.0
+
+
+@dataclass
+class World:
+    seed: int
+    scenario: str
+    stores: dict[str, Store] = field(default_factory=dict)
+    bays: dict[str, Bay] = field(default_factory=dict)
+    technicians: dict[str, Technician] = field(default_factory=dict)
+    vehicles: dict[str, Vehicle] = field(default_factory=dict)
+    customers: dict[str, Customer] = field(default_factory=dict)
+    contacts: dict[str, CustomerContact] = field(default_factory=dict)
+    op_codes: dict[str, OpCode] = field(default_factory=dict)
+    parts: dict[str, Part] = field(default_factory=dict)
+    inventory: dict[tuple[str, str], InventoryLot] = field(default_factory=dict)
+    reservations: dict[str, Reservation] = field(default_factory=dict)
+    inbound: dict[str, Inbound] = field(default_factory=dict)
+    vendors: dict[str, Vendor] = field(default_factory=dict)
+    repair_orders: dict[str, RepairOrder] = field(default_factory=dict)
+    plans: dict[str, Plan] = field(default_factory=dict)
+    actions: dict[str, Action] = field(default_factory=dict)
+    audit: list[AuditEntry] = field(default_factory=list)
+    events: list[Event] = field(default_factory=list)
+    clock: Clock = field(default_factory=Clock)
+    _subscribers: set[asyncio.Queue[WsOutbound]] = field(default_factory=set, repr=False)
+    _loop: asyncio.AbstractEventLoop | None = field(default=None, repr=False)
+
+    # --- Pub/sub for live views ------------------------------------------------------------------
+    # World state is owned by the event-loop thread. CPU-heavy engines run in worker threads on
+    # snapshots; anything they publish is marshalled back onto the loop here.
+
+    def subscribe(self) -> asyncio.Queue[WsOutbound]:
+        self._loop = asyncio.get_running_loop()
+        queue: asyncio.Queue[WsOutbound] = asyncio.Queue(maxsize=SUBSCRIBER_BUFFER)
+        self._subscribers.add(queue)
+        return queue
+
+    def unsubscribe(self, queue: asyncio.Queue[WsOutbound]) -> None:
+        self._subscribers.discard(queue)
+
+    def publish(self, message: WsOutbound) -> None:
+        loop = self._loop
+        if loop is None or loop.is_closed():
+            return  # nobody has ever listened
+        try:
+            on_loop = asyncio.get_running_loop() is loop
+        except RuntimeError:
+            on_loop = False
+        if on_loop:
+            self._fanout(message)
+        else:
+            loop.call_soon_threadsafe(self._fanout, message)
+
+    def _fanout(self, message: WsOutbound) -> None:
+        for queue in list(self._subscribers):
+            if queue.full():
+                # A stalled client must never block the world: drop its backlog and tell it to
+                # re-fetch state, instead of silently going stale.
+                while not queue.empty():
+                    queue.get_nowait()
+                queue.put_nowait(WsResync())
+                continue
+            queue.put_nowait(message)
+
+    # --- Event ingestion ---------------------------------------------------------------------
+
+    def apply(self, event: Event) -> Event:
+        """Record an event and notify subscribers. Engines attach handlers here from M1 onward."""
+        self.events.append(event)
+        if event.t > self.clock.t:
+            self.clock.t = event.t
+        self.publish(WsEvent(event=event))
+        return event
+
+    # --- Read helpers --------------------------------------------------------------------------
+
+    def bays_for(self, store_id: str) -> list[Bay]:
+        return [b for b in self.bays.values() if b.store_id == store_id]
+
+    def technicians_for(self, store_id: str) -> list[Technician]:
+        return [t for t in self.technicians.values() if t.store_id == store_id]

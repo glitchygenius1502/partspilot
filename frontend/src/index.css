@@ -1,0 +1,328 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+
+/* Dark styles apply to any subtree under .dark, so /lab can render both themes side by side. */
+@custom-variant dark (&:where(.dark, .dark *):not(:where(.light, .light *)));
+
+/* -----------------------------------------------------------------------------------------------
+   PartsPilot design tokens (docs/IMPLEMENTATION_PLAN.md §8A).
+   Brand teal and the AI gradients come from Tekion's public design system; neutrals are warm.
+   Rule: the AI gradient marks the agent's presence only. Status colors mark status only.
+   ----------------------------------------------------------------------------------------------- */
+
+:root,
+.light {
+  color-scheme: light;
+
+  /* Surfaces: page → panel → raised → sunken/hover */
+  --background: #f7f5f3;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-2: #f3f0ed;
+  --surface-3: #ebe7e3;
+
+  /* Text */
+  --foreground: #0d0d0d;
+  --fg-2: #45423f;
+  --fg-3: #75716d;
+  --fg-4: #a19c97;
+
+  /* Lines */
+  --border: #e7e3df;
+  --border-strong: #d6d1cc;
+
+  /* Brand (Tekion teal). Text-on-light uses the deeper ink for AA contrast. */
+  --brand: #00c3b4;
+  --brand-hover: #00b2a4;
+  --brand-ink: #007a71;
+  --brand-contrast: #021f1d;
+  --brand-soft: color-mix(in oklab, #00c3b4 13%, transparent);
+
+  /* Status */
+  --ok: #15803d;
+  --ok-soft: color-mix(in oklab, #16a34a 12%, transparent);
+  --warn: #b45309;
+  --warn-soft: color-mix(in oklab, #f59e0b 16%, transparent);
+  --danger: #c81e1e;
+  --danger-soft: color-mix(in oklab, #dc2626 11%, transparent);
+  --info: #1d4ed8;
+  --info-soft: color-mix(in oklab, #2563eb 11%, transparent);
+  --idle: #c81e1e;
+
+  /* AI presence (Tekion gradient tokens) */
+  --ai-1: #087aff;
+  --ai-2: #01b3ff;
+  --ai-3: #967adc;
+  --ai-4: #ec87c1;
+
+  /* Elevation: hairline first, shadow only for floating layers */
+  --shadow-float: 0 1px 0 rgb(0 0 0 / 0.02), 0 8px 24px -6px rgb(20 16 12 / 0.14),
+    0 2px 6px -2px rgb(20 16 12 / 0.08);
+  --shadow-panel: 0 1px 0 rgb(0 0 0 / 0.02);
+
+  /* shadcn contract */
+  --card: var(--surface);
+  --card-foreground: var(--foreground);
+  --popover: var(--surface-raised);
+  --popover-foreground: var(--foreground);
+  --primary: var(--brand);
+  --primary-foreground: var(--brand-contrast);
+  --secondary: var(--surface-2);
+  --secondary-foreground: var(--foreground);
+  --muted: var(--surface-2);
+  --muted-foreground: var(--fg-3);
+  --accent: var(--surface-2);
+  --accent-foreground: var(--foreground);
+  --destructive: var(--danger);
+  --input: var(--border-strong);
+  --ring: var(--brand);
+  --radius: 0.5rem;
+
+  --chart-1: #00a89b;
+  --chart-2: #2f6fde;
+  --chart-3: #c2410c;
+  --chart-4: #8a5cd6;
+  --chart-5: #75716d;
+
+  --sidebar: var(--surface);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--brand);
+  --sidebar-primary-foreground: var(--brand-contrast);
+  --sidebar-accent: var(--surface-2);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--brand);
+}
+
+.dark {
+  color-scheme: dark;
+
+  --background: #0a0c10;
+  --surface: #12151b;
+  --surface-raised: #1a1f28;
+  --surface-2: #1a1f28;
+  --surface-3: #232a35;
+
+  --foreground: #fffbf7;
+  --fg-2: #e0dbd7;
+  --fg-3: #a8a4a0;
+  --fg-4: #6f6c69;
+
+  --border: #222833;
+  --border-strong: #2f3744;
+
+  --brand: #00c3b4;
+  --brand-hover: #19d3c4;
+  --brand-ink: #3fd9cc;
+  --brand-contrast: #021f1d;
+  --brand-soft: color-mix(in oklab, #00c3b4 16%, transparent);
+
+  --ok: #4ade80;
+  --ok-soft: color-mix(in oklab, #22c55e 15%, transparent);
+  --warn: #fbbf24;
+  --warn-soft: color-mix(in oklab, #f59e0b 16%, transparent);
+  --danger: #f87171;
+  --danger-soft: color-mix(in oklab, #ef4444 16%, transparent);
+  --info: #60a5fa;
+  --info-soft: color-mix(in oklab, #3b82f6 16%, transparent);
+  --idle: #f87171;
+
+  --shadow-float: 0 0 0 1px rgb(255 255 255 / 0.04), 0 12px 32px -8px rgb(0 0 0 / 0.6),
+    0 2px 8px -2px rgb(0 0 0 / 0.5);
+  --shadow-panel: 0 0 0 0 transparent;
+
+  --chart-1: #2dd4c5;
+  --chart-2: #6c9cf5;
+  --chart-3: #f08a4b;
+  --chart-4: #b08df0;
+  --chart-5: #a8a4a0;
+}
+
+@theme inline {
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+  --font-mono: "Geist Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
+
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.875rem;
+  --text-base--line-height: 1.375rem;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-fg-2: var(--fg-2);
+  --color-fg-3: var(--fg-3);
+  --color-fg-4: var(--fg-4);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-contrast: var(--brand-contrast);
+  --color-brand-soft: var(--brand-soft);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-idle: var(--idle);
+  --color-ai-1: var(--ai-1);
+  --color-ai-2: var(--ai-2);
+  --color-ai-3: var(--ai-3);
+  --color-ai-4: var(--ai-4);
+
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --radius-xs: 0.25rem;
+  --radius-sm: 0.3125rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.625rem;
+  --radius-2xl: 0.875rem;
+  --radius-3xl: 1.125rem;
+  --radius-4xl: 1.5rem;
+
+  --shadow-float: var(--shadow-float);
+  --shadow-panel: var(--shadow-panel);
+
+  --animate-pulse-soft: pulse-soft 2.4s ease-in-out infinite;
+}
+
+@keyframes pulse-soft {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    font-feature-settings: "ss01" 1, "cv11" 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-background text-foreground text-base;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--brand) 30%, transparent);
+  }
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+  /* Quiet scrollbars that still show position */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer utilities {
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  .text-ai {
+    background: linear-gradient(100deg, var(--ai-1), var(--ai-2) 45%, var(--ai-3) 75%, var(--ai-4));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .bg-ai {
+    background: linear-gradient(120deg, var(--ai-1), var(--ai-2) 40%, var(--ai-3) 72%, var(--ai-4));
+  }
+  /* 1px gradient outline marking "proposed or done by PartsPilot" */
+  .ring-ai {
+    border: 1px solid transparent;
+    background:
+      linear-gradient(var(--surface), var(--surface)) padding-box,
+      linear-gradient(120deg, var(--ai-1), var(--ai-2) 40%, var(--ai-3) 72%, var(--ai-4)) border-box;
+  }
+  /* Tekion signature: corner-plus marks on hero panels (use sparingly) */
+  .corner-plus {
+    position: relative;
+  }
+  .corner-plus::before,
+  .corner-plus::after {
+    content: "";
+    position: absolute;
+    width: 9px;
+    height: 9px;
+    pointer-events: none;
+    background:
+      linear-gradient(var(--fg-4), var(--fg-4)) center / 1px 100% no-repeat,
+      linear-gradient(var(--fg-4), var(--fg-4)) center / 100% 1px no-repeat;
+  }
+  .corner-plus::before {
+    top: -5px;
+    left: -5px;
+  }
+  .corner-plus::after {
+    bottom: -5px;
+    right: -5px;
+  }
+  .hairline-grid {
+    background-image:
+      linear-gradient(to right, var(--border) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--border) 1px, transparent 1px);
+  }
+}

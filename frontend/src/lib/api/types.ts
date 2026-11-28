@@ -1,0 +1,32 @@
+/** Friendly aliases over the generated OpenAPI types (src/lib/api/schema.d.ts; run `npm run gen:api`). */
+import type { components } from "./schema"
+
+type S = components["schemas"]
+
+export type Store = S["Store"]
+export type Bay = S["Bay"]
+export type BayType = S["BayType"]
+export type Technician = S["Technician"]
+export type Vehicle = S["Vehicle"]
+export type Customer = S["Customer"]
+export type OpCode = S["OpCode"]
+export type Part = S["Part"]
+export type InventoryLot = S["InventoryLot"]
+export type RepairOrder = S["RepairOrder"]
+export type Plan = S["Plan"]
+export type Action = S["Action"]
+export type AuditEntry = S["AuditEntry"]
+export type RiskLevel = S["RiskLevel"]
+export type Role = S["Role"]
+export type Persona = S["Persona"]
+export type SessionOut = S["SessionOut"]
+export type SessionInfo = S["SessionInfo"]
+export type Health = S["Health"]
+export type WorldEvent = S["Event"]
+export type EventIn = S["EventIn"]
+export type WsHello = S["WsHello"]
+export type WsEvent = S["WsEvent"]
+export type WsClock = S["WsClock"]
+export type WsPong = S["WsPong"]
+export type WsResync = S["WsResync"]
+export type WsMessage = WsHello | WsEvent | WsClock | WsPong | WsResync

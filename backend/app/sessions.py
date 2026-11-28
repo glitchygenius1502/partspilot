@@ -1,0 +1,82 @@
+"""In-memory sandbox sessions: one World per session, shared by every persona in that session."""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import time
+from dataclasses import dataclass, field
+from uuid import uuid4
+
+from app.data.adapter import MockArc
+from app.data.scenario import build_world
+from app.sim.world import World
+
+
+@dataclass
+class Session:
+    id: str
+    world: World
+    arc: MockArc
+    created_at: float = field(default_factory=time.time)
+    last_seen: float = field(default_factory=time.time)
+
+    def touch(self) -> None:
+        self.last_seen = time.time()
+
+
+class SessionLimitReached(Exception):
+    pass
+
+
+class SessionManager:
+    def __init__(self, ttl_minutes: int, max_sessions: int) -> None:
+        self._ttl_s = ttl_minutes * 60
+        self._max = max_sessions
+        self._sessions: dict[str, Session] = {}
+        self._reaper: asyncio.Task[None] | None = None
+
+    def create(self, scenario: str = "demo_day", seed: int = 42) -> Session:
+        self.evict_expired()
+        if len(self._sessions) >= self._max:
+            raise SessionLimitReached
+        world = build_world(scenario, seed)
+        session = Session(id=f"s_{uuid4().hex[:16]}", world=world, arc=MockArc(world))
+        self._sessions[session.id] = session
+        return session
+
+    def get(self, session_id: str) -> Session | None:
+        session = self._sessions.get(session_id)
+        if session is None:
+            return None
+        if time.time() - session.last_seen > self._ttl_s:
+            self._sessions.pop(session_id, None)
+            return None
+        session.touch()
+        return session
+
+    def evict_expired(self) -> int:
+        now = time.time()
+        expired = [sid for sid, s in self._sessions.items() if now - s.last_seen > self._ttl_s]
+        for sid in expired:
+            self._sessions.pop(sid, None)
+        return len(expired)
+
+    def __len__(self) -> int:
+        return len(self._sessions)
+
+    async def _reap_forever(self) -> None:
+        while True:
+            await asyncio.sleep(60)
+            self.evict_expired()
+
+    def start(self) -> None:
+        if self._reaper is None:
+            self._reaper = asyncio.create_task(self._reap_forever())
+
+    async def stop(self) -> None:
+        if self._reaper is not None:
+            self._reaper.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await self._reaper
+            self._reaper = None

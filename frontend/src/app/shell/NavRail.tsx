@@ -1,0 +1,84 @@
+import { FlaskIcon, MoonIcon, SunIcon } from "@phosphor-icons/react"
+import { NavLink } from "react-router"
+
+import { NAV } from "@/app/nav"
+import { PersonaMenu } from "@/app/shell/PersonaMenu"
+import { LogoMark } from "@/components/brand/Logo"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { useTheme } from "@/lib/theme"
+import { cn } from "@/lib/utils"
+
+function RailLink({ to, label, hint, icon: Icon }: { to: string; label: string; hint?: string; icon: typeof FlaskIcon }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <NavLink
+          to={to}
+          aria-label={label}
+          className={({ isActive }) =>
+            cn(
+              "group relative grid size-10 place-items-center rounded-md text-fg-3 transition-colors hover:bg-surface-2 hover:text-foreground",
+              isActive && "bg-surface-2 text-foreground"
+            )
+          }
+        >
+          {({ isActive }) => (
+            <>
+              <span
+                className={cn(
+                  "absolute top-2 bottom-2 -left-2 w-0.5 rounded-full bg-brand transition-opacity",
+                  isActive ? "opacity-100" : "opacity-0"
+                )}
+              />
+              <Icon className="size-5" weight={isActive ? "fill" : "regular"} />
+            </>
+          )}
+        </NavLink>
+      </TooltipTrigger>
+      <TooltipContent side="right" sideOffset={10}>
+        <div className="font-medium">{label}</div>
+        {hint && <div className="text-fg-3">{hint}</div>}
+      </TooltipContent>
+    </Tooltip>
+  )
+}
+
+export function NavRail() {
+  const resolved = useTheme((s) => s.resolved)
+  const toggle = useTheme((s) => s.toggle)
+
+  return (
+    <nav
+      aria-label="Primary"
+      className="flex w-14 shrink-0 flex-col items-center border-r border-border bg-surface py-3"
+    >
+      <NavLink to="/app/control-tower" aria-label="PartsPilot home" className="mb-4 rounded-md">
+        <LogoMark className="size-7" />
+      </NavLink>
+      <div className="flex flex-col items-center gap-1">
+        {NAV.map((item) => (
+          <RailLink key={item.to} to={item.to} label={item.label} hint={item.hint} icon={item.icon} />
+        ))}
+      </div>
+      <div className="mt-auto flex flex-col items-center gap-1">
+        <RailLink to="/lab" label="Design lab" hint="Components in every state" icon={FlaskIcon} />
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              type="button"
+              onClick={toggle}
+              aria-label={resolved === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+              className="grid size-10 place-items-center rounded-md text-fg-3 transition-colors hover:bg-surface-2 hover:text-foreground"
+            >
+              {resolved === "dark" ? <SunIcon className="size-5" /> : <MoonIcon className="size-5" />}
+            </button>
+          </TooltipTrigger>
+          <TooltipContent side="right" sideOffset={10}>
+            {resolved === "dark" ? "Light theme" : "Dark theme"}
+          </TooltipContent>
+        </Tooltip>
+        <PersonaMenu />
+      </div>
+    </nav>
+  )
+}

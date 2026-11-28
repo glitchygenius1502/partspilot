@@ -1,0 +1,36 @@
+/** Simulated-day time helpers. All times are minutes since 00:00 (backend convention). */
+
+export type Minute = number
+
+export function fmtClock(t: Minute, opts: { seconds?: boolean; suffix?: boolean } = {}): string {
+  const suffix = opts.suffix ?? true
+  const total = Math.max(0, Math.floor(t))
+  const h24 = Math.floor(total / 60) % 24
+  const m = total % 60
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12
+  const mm = String(m).padStart(2, "0")
+  return suffix ? `${h12}:${mm} ${h24 < 12 ? "AM" : "PM"}` : `${h12}:${mm}`
+}
+
+export function fmtHourTick(t: Minute): string {
+  const h24 = Math.floor(t / 60) % 24
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12
+  return `${h12}${h24 < 12 ? "a" : "p"}`
+}
+
+export function fmtDuration(minutes: number): string {
+  const sign = minutes < 0 ? "−" : ""
+  const abs = Math.abs(Math.round(minutes))
+  const h = Math.floor(abs / 60)
+  const m = abs % 60
+  if (h === 0) return `${sign}${m}m`
+  if (m === 0) return `${sign}${h}h`
+  return `${sign}${h}h ${m}m`
+}
+
+export function fmtHours(hours: number, digits = 1): string {
+  return `${hours.toFixed(digits)} h`
+}
+
+export const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 })
+export const usd2 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2 })

@@ -1,0 +1,56 @@
+"""PartsPilot API entrypoint. Run locally with `make dev` (binds 127.0.0.1)."""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app import __version__
+from app.api import routes_meta, routes_sessions, routes_world, ws
+from app.config import get_settings
+from app.sessions import SessionManager
+
+
+def create_app() -> FastAPI:
+    settings = get_settings()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        app.state.sessions.start()
+        yield
+        await app.state.sessions.stop()
+
+    app = FastAPI(
+        title="PartsPilot API",
+        version=__version__,
+        description="Service parts shortage resolver: detect, source, re-sequence, act.",
+        lifespan=lifespan,
+    )
+    app.state.sessions = SessionManager(settings.session_ttl_minutes, settings.max_sessions)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
+    for router in (routes_meta.router, routes_sessions.router, routes_world.router, ws.router):
+        app.include_router(router)
+    return app
+
+
+app = create_app()
+
+
+def run() -> None:
+    import uvicorn
+
+    s = get_settings()
+    uvicorn.run("app.main:app", host=s.host, port=s.port, reload=True)
+
+
+if __name__ == "__main__":
+    run()
