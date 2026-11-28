@@ -1,11 +1,19 @@
 import { StackIcon } from "@phosphor-icons/react"
 import { AnimatePresence, motion } from "motion/react"
-import { useCallback, useEffect, useMemo, useRef } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useSearchParams } from "react-router"
 
+import { toast } from "sonner"
+
+import { AiMark } from "@/components/brand/AiMark"
 import { PageHeader } from "@/components/common/PageHeader"
+import { Button } from "@/components/ui/button"
+import { Planning, PlanPanel } from "@/features/plan/PlanPanel"
+import { ApiError } from "@/lib/api/client"
+import { useApplyPlan, useDiscardPlan, useProposePlan } from "@/lib/plan"
+import { useSession } from "@/lib/session"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import type { RepairOrder, RiskItem, Technician } from "@/lib/api/types"
+import type { Assignment, Plan, RepairOrder, RiskItem, Technician } from "@/lib/api/types"
 import { useBoard } from "@/lib/shop"
 import { fmtClock, usd } from "@/lib/time"
 import { useViewStoreId } from "@/lib/ui"
@@ -118,7 +126,79 @@ export function ControlTowerPage() {
     [setParams]
   )
 
-  const ros = useMemo(() => board?.repair_orders ?? [], [board])
+  const persona = useSession((s) => s.persona)
+  const canPlan = !!persona && persona.store_id === storeId && ["service_manager", "advisor"].includes(persona.role)
+  const [proposalState, setProposal] = useState<Plan | null>(null)
+  const proposal = proposalState?.store_id === storeId ? proposalState : null
+  const [pinNote, setPinNote] = useState<string | null>(null)
+  const propose = useProposePlan(storeId)
+  const applyPlan = useApplyPlan()
+  const discardPlan = useDiscardPlan()
+
+  const baseRos = useMemo(() => board?.repair_orders ?? [], [board])
+  const ros = useMemo(() => {
+    if (!proposal) return baseRos
+    const byRo = new Map(proposal.assignments.map((a) => [a.ro_id, a]))
+    return baseRos.map((r) => {
+      const a = byRo.get(r.id)
+      if (!a) return r
+      return r.status === "waiting_on_parts"
+        ? { ...r, tech_id: a.tech_id }
+        : { ...r, tech_id: a.tech_id, bay_id: a.bay_id, start: a.start, end: a.end }
+    })
+  }, [baseRos, proposal])
+  const ghosts = useMemo<Assignment[]>(
+    () =>
+      (proposal?.diff ?? [])
+        .filter((c) => c.before && c.after && (c.before.start !== c.after.start || c.before.bay_id !== c.after.bay_id))
+        .map((c) => c.before!),
+    [proposal]
+  )
+  const highlight = useMemo(() => new Set((proposal?.diff ?? []).filter((c) => c.kind !== "source").map((c) => c.ro_id)), [proposal])
+
+  const runPlan = (pins: Parameters<typeof propose.mutate>[0] = [], note: string | null = null) => {
+    setPinNote(note)
+    propose.mutate(pins, {
+      onSuccess: (plan) => setProposal(plan),
+      onError: (e) => {
+        setProposal(null)
+        toast.error(pins.length ? "That move doesn't work" : "Couldn't re-plan", {
+          description: e instanceof ApiError ? e.detail : undefined,
+        })
+      },
+    })
+  }
+  const approve = () => {
+    if (!proposal) return
+    applyPlan.mutate(proposal.id, {
+      onSuccess: (plan) => {
+        setProposal(null)
+        toast.success("Plan applied", { description: plan.headline })
+      },
+      onError: (e) => {
+        if (e instanceof ApiError && e.status === 409) {
+          toast("The shop changed while you were reviewing. Re-planning…")
+          runPlan()
+        } else toast.error("Couldn't apply the plan", { description: e instanceof ApiError ? e.detail : undefined })
+      },
+    })
+  }
+  const discard = () => {
+    if (proposal) discardPlan.mutate(proposal.id)
+    setProposal(null)
+    setPinNote(null)
+  }
+  useEffect(() => {
+    if (!proposal) return
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setProposal(null)
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [proposal])
+  const onMove = (roId: string, bayId: string, start: number) => {
+    const ro = baseRos.find((r) => r.id === roId)
+    const bay = board?.bays.find((b) => b.id === bayId)
+    runPlan([{ ro_id: roId, bay_id: bayId, start }], `Your move: RO ${ro?.number} to ${bay?.name} at ${fmtClock(start)}. PartsPilot re-planned around it.`)
+  }
   const roMap = useMemo(() => new Map(ros.map((r) => [r.id, r])), [ros])
   const riskMap = useMemo(() => new Map<string, RiskItem>((board?.risks ?? []).map((r) => [r.ro_id, r])), [board])
   const techMap = useMemo(() => new Map<string, Technician>((board?.technicians ?? []).map((t) => [t.id, t])), [board])
@@ -157,7 +237,17 @@ export function ControlTowerPage() {
             ? `${board.store.short_name} · ${board.bays.length} bays · ${board.technicians.length} technicians · ${open.length} open ROs`
             : undefined
         }
-        actions={<MomentsMenu />}
+        actions={
+          <>
+            <MomentsMenu />
+            {canPlan && (
+              <Button size="sm" variant="outline" className="ring-ai gap-1.5" onClick={() => runPlan()} disabled={propose.isPending || !board}>
+                <AiMark className="size-3.5" />
+                {propose.isPending ? "Re-planning…" : "Re-plan day"}
+              </Button>
+            )}
+          </>
+        }
       />
       <div className="flex shrink-0 overflow-x-auto border-b border-border bg-surface">
         <Stat label="At risk" value={String(risks.length)} hint={red ? `${red} critical` : "none critical"} tone={red ? "danger" : risks.length ? "warn" : undefined} />
@@ -171,7 +261,16 @@ export function ControlTowerPage() {
         <Radar risks={risks} ros={roMap} loading={isLoading} selectedId={selectedId} onSelect={select} />
         <div className="flex min-h-0 min-w-0 flex-col bg-surface">
           <div className="flex h-9 shrink-0 items-center justify-between gap-4 border-b border-border px-4">
-            <Legend />
+            {proposal ? (
+              <div className="flex min-w-0 items-center gap-2 text-xs text-fg-2">
+                <span className="ring-ai inline-flex h-5 items-center gap-1 rounded-sm px-1.5 text-2xs font-medium text-foreground">
+                  <AiMark className="size-3" /> Preview
+                </span>
+                <span className="truncate">Outlined jobs change. Dashed boxes show where they were.</span>
+              </div>
+            ) : (
+              <Legend />
+            )}
             <ToggleGroup
               type="single"
               size="sm"
@@ -199,13 +298,24 @@ export function ControlTowerPage() {
               closeTime={close_}
               selectedId={selectedId}
               onSelect={select}
+              ghosts={ghosts}
+              highlight={highlight}
+              onMove={canPlan ? onMove : undefined}
             />
           </div>
           <FlexTray ros={flex} onSelect={select} />
         </div>
         <aside className="flex min-h-0 w-[380px] flex-col border-l border-border bg-surface xl:w-[420px]">
           <AnimatePresence mode="wait" initial={false}>
-            {selectedId ? (
+            {propose.isPending ? (
+              <motion.div key="planning" className="flex min-h-0 flex-1 flex-col" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                <Planning jobs={open.length} />
+              </motion.div>
+            ) : proposal ? (
+              <motion.div key={proposal.id} className="flex min-h-0 flex-1 flex-col" exit={{ opacity: 0 }}>
+                <PlanPanel plan={proposal} applying={applyPlan.isPending} onApprove={approve} onDiscard={discard} onFocus={select} pinNote={pinNote} />
+              </motion.div>
+            ) : selectedId ? (
               <motion.div
                 key={selectedId}
                 className="flex min-h-0 flex-1 flex-col"

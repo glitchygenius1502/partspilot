@@ -364,6 +364,7 @@ class RepairOrder(Model):
     channel: str = "phone"
     note: str = ""
     stalled_at: Minute | None = None
+    resume_at: Minute | None = None  # planned restart of a stalled job once parts are here
 
 
 # --- Decisions ----------------------------------------------------------------------------------
@@ -389,23 +390,41 @@ class ObjectiveBreakdown(Model):
 
 class PlanChange(Model):
     ro_id: str
-    kind: str
+    ro_number: str
+    kind: str  # pulled_forward | pushed_later | reassigned | scheduled | resumed | unscheduled | source
     before: Assignment | None = None
     after: Assignment | None = None
     note: str = ""
+
+
+class PlanMetrics(Model):
+    idle_tech_minutes: int
+    stalls: int  # jobs that will stop for parts if nothing changes
+    late_jobs: int
+    lateness_minutes: int
+    at_stake: float  # dollars of delay exposure
+    billable_hours: float
 
 
 class Plan(Model):
     id: str
     store_id: str
     version: int
+    base_version: int
+    status: str = "proposed"  # proposed | applied | discarded | stale
     created_at: Minute
     assignments: list[Assignment]
-    chosen_sources: dict[str, str] = Field(default_factory=dict)
+    chosen_sources: dict[str, str] = Field(default_factory=dict)  # "ro_id|line_id|part_no" -> option id
+    source_labels: dict[str, str] = Field(default_factory=dict)
     objective: ObjectiveBreakdown
+    before: PlanMetrics
+    after: PlanMetrics
     diff: list[PlanChange] = Field(default_factory=list)
+    headline: str = ""
     solver: str = "cpsat"
+    solve_status: str = "optimal"
     solve_ms: int = 0
+    notes: list[str] = Field(default_factory=list)
 
 
 class PolicyDecision(Model):

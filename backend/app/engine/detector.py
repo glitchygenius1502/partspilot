@@ -294,6 +294,8 @@ def evaluate_ro(world: World, ro: RepairOrder, now: Minute, checkpoint: Checkpoi
         )
     elif worst is None:
         headline = "Parts ready"
+    elif worst.coverage == "short" and any(r.code == "TRANSFER_PENDING" for r in reasons):
+        headline = f"{worst.description}: transfer awaiting approval"
     elif worst.coverage == "short":
         headline = f"{worst.description} short"
     elif worst.coverage == "inbound":

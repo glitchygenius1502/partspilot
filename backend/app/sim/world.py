@@ -75,6 +75,8 @@ class World:
     purchase_orders: dict[str, PurchaseOrder] = field(default_factory=dict)
     share_policies: dict[str, SharePolicy] = field(default_factory=dict)
     script_payloads: dict[str, dict[str, Any]] = field(default_factory=dict)
+    version: int = 0  # bumps on every ingested event; plans are only valid for the version they saw
+    plans_seq: int = 0
     _seq: int = 0
     _subscribers: set[asyncio.Queue[WsOutbound]] = field(default_factory=set, repr=False)
     _loop: asyncio.AbstractEventLoop | None = field(default=None, repr=False)

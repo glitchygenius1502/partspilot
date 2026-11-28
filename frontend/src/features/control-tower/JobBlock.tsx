@@ -1,4 +1,6 @@
 import { LockSimpleIcon, WarningIcon } from "@phosphor-icons/react"
+import { motion } from "motion/react"
+import { useRef } from "react"
 
 import { StatusDot } from "@/components/common/StatusDot"
 import { Badge } from "@/components/ui/badge"
@@ -26,8 +28,17 @@ export function JobBlock({
   selected,
   onSelect,
   pxWidth,
+  highlighted = false,
+  draggable = false,
+  drag,
+  onDrag,
 }: {
   pxWidth: number
+  highlighted?: boolean
+  draggable?: boolean
+  /** current pointer offset while this block is being dragged */
+  drag?: { dx: number; dy: number } | null
+  onDrag?: (roId: string, phase: "move" | "end" | "cancel", dx: number, dy: number) => void
   ro: RepairOrder & { start: number; end: number }
   risk: RiskItem | undefined
   tech: Technician | undefined
@@ -39,29 +50,79 @@ export function JobBlock({
   const compact = pxWidth < 84
   const flagged = risk && risk.level !== "green"
   const summary = ro.lines.map((l) => l.description).join(" · ")
+  const origin = useRef<{ x: number; y: number; moved: boolean } | null>(null)
+  const justDragged = useRef(false)
+
+  const pointer = {
+    onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => {
+      if (!draggable || e.button !== 0) return
+      origin.current = { x: e.clientX, y: e.clientY, moved: false }
+      e.currentTarget.setPointerCapture(e.pointerId)
+    },
+    onPointerMove: (e: React.PointerEvent<HTMLButtonElement>) => {
+      const o = origin.current
+      if (!o) return
+      const dx = e.clientX - o.x
+      const dy = e.clientY - o.y
+      if (!o.moved && Math.hypot(dx, dy) < 5) return
+      o.moved = true
+      onDrag?.(ro.id, "move", dx, dy)
+    },
+    onPointerUp: (e: React.PointerEvent<HTMLButtonElement>) => {
+      const o = origin.current
+      origin.current = null
+      if (o?.moved) {
+        justDragged.current = true
+        onDrag?.(ro.id, "end", e.clientX - o.x, e.clientY - o.y)
+      }
+    },
+    onPointerCancel: () => {
+      if (origin.current?.moved) onDrag?.(ro.id, "cancel", 0, 0)
+      origin.current = null
+    },
+  }
 
   return (
-    <HoverCard openDelay={350} closeDelay={80}>
+    <HoverCard openDelay={350} closeDelay={80} open={drag ? false : undefined}>
       <HoverCardTrigger asChild>
-        <button
+        <motion.button
+          layout="position"
+          layoutId={`job-${ro.id}`}
+          transition={{ type: "spring", stiffness: 420, damping: 38 }}
           type="button"
           role="gridcell"
+          {...pointer}
           aria-label={`RO ${ro.number}, ${ro.vehicle_label}, ${STATUS_LABEL[ro.status]}${flagged ? `, ${risk.headline}` : ""}`}
           aria-pressed={selected}
-          onClick={() => onSelect(ro.id)}
+          onClick={() => {
+            if (justDragged.current) {
+              justDragged.current = false
+              return
+            }
+            onSelect(ro.id)
+          }}
           className={cn(
             "absolute top-1 bottom-1 flex min-w-0 flex-col justify-center overflow-hidden rounded-md border text-left transition-[border-color,background-color,box-shadow] duration-150",
             "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
             STATUS_STYLE[ro.status] ?? STATUS_STYLE.scheduled,
             flagged && ro.status !== "waiting_on_parts" && (risk.level === "red" ? "border-danger/70" : "border-warn/70"),
             selected && "ring-2 ring-brand ring-offset-1 ring-offset-surface",
+            highlighted && !selected && "ring-ai shadow-[0_0_0_1px_transparent]",
+            draggable && "cursor-grab active:cursor-grabbing",
+            drag && "z-30 opacity-90 shadow-float",
             tiny ? "px-0" : "px-2"
           )}
-          style={{ left: `${pct(ro.start)}%`, width: `${width}%` }}
+          style={{
+            left: `${pct(ro.start)}%`,
+            width: `${width}%`,
+            x: drag?.dx ?? 0,
+            y: drag?.dy ?? 0,
+            touchAction: draggable ? "none" : undefined,
+          }}
         >
           <span className="flex items-center gap-1.5 leading-none">
             {ro.pinned && <LockSimpleIcon weight="fill" className="size-3 shrink-0 text-danger" aria-label="Pinned to lift" />}
-            {!tiny && <span className="font-mono text-[0.6875rem] font-semibold tabular">{ro.number}</span>}
+            {!tiny && <span className="font-mono text-[0.6875rem] font-semibold whitespace-nowrap tabular">{ro.number}</span>}
             {!compact && tech && (
               <span className="rounded-xs bg-background/60 px-1 font-mono text-[0.625rem] text-fg-3">
                 {initials(tech.name)}
@@ -75,7 +136,7 @@ export function JobBlock({
             )}
           </span>
           {!compact && <span className="mt-1 truncate text-[0.6875rem] leading-none text-fg-3">{ro.vehicle_label}</span>}
-        </button>
+        </motion.button>
       </HoverCardTrigger>
       <HoverCardContent side="top" align="start" className="w-72 p-0">
         <div className="border-b border-border px-3 py-2.5">

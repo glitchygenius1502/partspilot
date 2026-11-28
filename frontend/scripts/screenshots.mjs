@@ -73,6 +73,64 @@ const SCREENS = [
       await page.mouse.move(0, 0)
       await page.waitForTimeout(800)
     } },
+  { name: "ct-plan", run: async (page) => {
+      await page.goto(`${BASE}/start`)
+      await page.getByRole("list", { name: "Personas" }).getByRole("button").first().click()
+      await page.waitForURL("**/app/control-tower")
+      await page.getByRole("button", { name: "Demo moments" }).click()
+      await page.getByRole("menuitem", { name: /Online booking/ }).click()
+      await page.waitForTimeout(500)
+      await page.getByRole("button", { name: /Re-plan day/ }).click()
+      await page.getByText("Proposed plan").waitFor({ timeout: 20000 })
+      await page.mouse.move(0, 0)
+      await page.waitForTimeout(900)
+    } },
+  { name: "ct-applied", run: async (page) => {
+      await page.goto(`${BASE}/start`)
+      await page.getByRole("list", { name: "Personas" }).getByRole("button").first().click()
+      await page.waitForURL("**/app/control-tower")
+      await page.getByRole("button", { name: "Demo moments" }).click()
+      await page.getByRole("menuitem", { name: /Online booking/ }).click()
+      await page.waitForTimeout(500)
+      await page.getByRole("button", { name: /Re-plan day/ }).click()
+      await page.getByRole("button", { name: /Approve plan/ }).click({ timeout: 20000 })
+      await page.getByText("Plan applied").waitFor()
+      await page.mouse.move(0, 0)
+      await page.waitForTimeout(1200)
+    } },
+  { name: "ct-planning", run: async (page) => {
+      await page.goto(`${BASE}/start`)
+      await page.getByRole("list", { name: "Personas" }).getByRole("button").first().click()
+      await page.waitForURL("**/app/control-tower")
+      await page.getByRole("button", { name: /Re-plan day/ }).click()
+      await page.getByText("Re-planning the day").waitFor()
+      await page.waitForTimeout(1300)
+    } },
+  { name: "ct-drag", run: async (page) => {
+      await page.goto(`${BASE}/start`)
+      await page.getByRole("list", { name: "Personas" }).getByRole("button").first().click()
+      await page.waitForURL("**/app/control-tower")
+      await page.getByRole("radio", { name: "Day" }).click()
+      await page.waitForTimeout(400)
+      const block = page.getByRole("gridcell", { name: /^RO 4471,/ })
+      const box = await block.boundingBox()
+      const row = await page.getByRole("rowheader").filter({ hasText: "Bay 3" }).boundingBox()
+      const nine = await page.getByRole("columnheader", { name: "Time of day" }).getByText("9a", { exact: true }).boundingBox()
+      const ten = await page.getByRole("columnheader", { name: "Time of day" }).getByText("10a", { exact: true }).boundingBox()
+      const targetX = (nine.x + ten.x) / 2 + nine.width / 2 + 4
+      await page.mouse.move(box.x + 6, box.y + box.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(box.x + 30, box.y + box.height / 2, { steps: 4 })
+      await page.mouse.move(targetX, row.y + row.height / 2, { steps: 12 })
+      await page.waitForTimeout(300)
+      await page.screenshot({ path: path.join(OUT, "ct-drag-target-dark-1440.png") })
+      await page.mouse.up()
+      await page.waitForTimeout(1500)
+      await page.screenshot({ path: path.join(OUT, "ct-drag-after-dark-1440.png") })
+      await page.getByText("Proposed plan").waitFor({ timeout: 20000 })
+      await page.mouse.move(0, 0)
+      await page.waitForTimeout(900)
+    } },
   { name: "lab", full: true, widths: [1440], run: async (page) => { await page.goto(`${BASE}/lab`); await page.waitForTimeout(400) } },
 ]
 

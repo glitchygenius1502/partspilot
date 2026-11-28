@@ -35,6 +35,7 @@ from app.engine.negotiation import (
     progress_transfers,
     request_transfer,
 )
+from app.engine.optimizer.planner import PlanError, apply_plan
 from app.engine.ordering import OrderError, place_order, use_superseded
 from app.engine.reservations import issue_line_parts, release_ro, reserve_ro, reserved_for_line
 from app.engine.sourcing import find_sources, in_flight
@@ -128,6 +129,20 @@ def advance_to(world: World, t: Minute, emit: bool = True, fx: Effects | None = 
             fx.touch(ro, Checkpoint.WRITE_UP)
         if ro.start is not None and ro.start <= t and ro.status in (ROStatus.SCHEDULED, ROStatus.CHECKED_IN):
             _start_job(world, ro, ro.start, fx)
+        if (
+            ro.status == ROStatus.WAITING_ON_PARTS
+            and ro.resume_at is not None
+            and ro.resume_at <= t
+            and _parts_ready(world, ro)
+        ):
+            issue_line_parts(world, ro)
+            ro.status = ROStatus.IN_PROGRESS
+            for line in ro.lines:
+                if line.status in (LineStatus.PENDING, LineStatus.WAITING_ON_PARTS):
+                    line.status = LineStatus.IN_PROGRESS
+            tech = world.technicians.get(ro.tech_id or "")
+            world.note(ro.id, ro.resume_at, "start", f"Work resumed{' by ' + tech.name if tech else ''}.")
+            fx.touch(ro)
         if ro.end is not None and ro.end <= t and ro.status == ROStatus.IN_PROGRESS:
             _complete_job(world, ro, ro.end, fx)
     fx.stores |= _progress_transfers(world, t, fx)
@@ -315,6 +330,37 @@ def _decide(world: World, event: Event, fx: Effects) -> None:
     fx.touch(world.repair_orders[xfer.ro_id])
 
 
+def _apply_plan(world: World, event: Event, fx: Effects) -> None:
+    plan = world.plans.get(str(event.payload.get("plan_id", "")))
+    if plan is None:
+        raise EventError("unknown plan")
+    by = str(event.payload.get("by", "Service manager"))
+    try:
+        todo = apply_plan(world, plan, event.t, by)
+    except PlanError as exc:
+        raise EventError(str(exc)) from exc
+    for ro_id, line_id, part_no, option_id in todo:
+        sub = Event(
+            type=EventType.TRANSFER_REQUESTED,
+            store_id=plan.store_id,
+            t=event.t,
+            source="agent",
+            payload={
+                "ro_id": ro_id,
+                "line_id": line_id,
+                "part_no": part_no,
+                "option_id": option_id,
+                "by": f"{by} (via plan)",
+            },
+        )
+        try:
+            _source(world, sub, fx)
+        except EventError as exc:
+            world.note(ro_id, event.t, "plan", f"Couldn't source as planned: {exc}")
+    fx.stores.add(plan.store_id)
+    fx.ros |= {a.ro_id for a in plan.assignments} | {c.ro_id for c in plan.diff}
+
+
 def _apply(world: World, event: Event, fx: Effects) -> None:
     p = event.payload
     match event.type:
@@ -384,6 +430,8 @@ def _apply(world: World, event: Event, fx: Effects) -> None:
             _source(world, event, fx)
         case EventType.TRANSFER_DECIDED:
             _decide(world, event, fx)
+        case EventType.PLAN_APPLIED:
+            _apply_plan(world, event, fx)
         case _:
             fx.stores.add(event.store_id)
 
@@ -398,6 +446,7 @@ def ingest(world: World, event: Event) -> Event:
     event.t = max(event.t, world.clock.t)
     fx = advance_to(world, event.t)
     _apply(world, event, fx)
+    world.version += 1
     world.events.append(event)
     world.publish_event(event)
     changed: set[str] = set(fx.ros)

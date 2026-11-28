@@ -92,6 +92,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/plans/{plan_id}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply */
+        post: operations["apply_api_plans__plan_id__apply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plans/{plan_id}/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Discard */
+        post: operations["discard_api_plans__plan_id__discard_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ros/{ro_id}": {
         parameters: {
             query?: never;
@@ -137,6 +171,26 @@ export interface paths {
         put?: never;
         /** Execute Source */
         post: operations["execute_source_api_ros__ro_id__sources_execute_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ros/{ro_id}/what-if": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What If
+         * @description Re-plan the whole day twice: with the optimizer's free choice, and with this source forced.
+         */
+        post: operations["what_if_api_ros__ro_id__what_if_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -308,6 +362,40 @@ export interface paths {
         };
         /** Store Orders */
         get: operations["store_orders_api_stores__store_id__orders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stores/{store_id}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Propose */
+        post: operations["propose_api_stores__store_id__plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stores/{store_id}/plans/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Latest */
+        get: operations["latest_api_stores__store_id__plans_latest_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -656,7 +744,7 @@ export interface components {
          * EventType
          * @enum {string}
          */
-        EventType: "APPOINTMENT_BOOKED" | "VEHICLE_ARRIVED" | "RO_OPENED" | "RO_LINE_ADDED" | "PART_PICKED" | "PICK_SHORT" | "PART_RECEIVED" | "VENDOR_ETA_CHANGED" | "TECH_UNAVAILABLE" | "WALK_IN" | "NO_SHOW" | "JOB_STARTED" | "JOB_COMPLETED" | "CUSTOMER_REPLIED" | "TRANSFER_DISPATCHED" | "TRANSFER_ARRIVED" | "BACKORDER_NOTICE" | "TRANSFER_REQUESTED" | "TRANSFER_DECIDED" | "PURCHASE_ORDER_PLACED" | "SUPERSEDED_RESERVED";
+        EventType: "APPOINTMENT_BOOKED" | "VEHICLE_ARRIVED" | "RO_OPENED" | "RO_LINE_ADDED" | "PART_PICKED" | "PICK_SHORT" | "PART_RECEIVED" | "VENDOR_ETA_CHANGED" | "TECH_UNAVAILABLE" | "WALK_IN" | "NO_SHOW" | "JOB_STARTED" | "JOB_COMPLETED" | "CUSTOMER_REPLIED" | "TRANSFER_DISPATCHED" | "TRANSFER_ARRIVED" | "BACKORDER_NOTICE" | "TRANSFER_REQUESTED" | "TRANSFER_DECIDED" | "PURCHASE_ORDER_PLACED" | "SUPERSEDED_RESERVED" | "PLAN_APPLIED";
         /** ExecuteIn */
         ExecuteIn: {
             /** Line Id */
@@ -690,6 +778,17 @@ export interface components {
             year_from: number;
             /** Year To */
             year_to: number;
+        };
+        /** ForcedIn */
+        ForcedIn: {
+            /** Line Id */
+            line_id: string;
+            /** Option Id */
+            option_id: string;
+            /** Part No */
+            part_no: string;
+            /** Ro Id */
+            ro_id: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1020,10 +1119,25 @@ export interface components {
             /** Persona Id */
             persona_id: string;
         };
+        /** PinIn */
+        PinIn: {
+            /** Bay Id */
+            bay_id?: string | null;
+            /** Ro Id */
+            ro_id: string;
+            /** Start */
+            start?: number | null;
+            /** Tech Id */
+            tech_id?: string | null;
+        };
         /** Plan */
         Plan: {
+            after: components["schemas"]["PlanMetrics"];
             /** Assignments */
             assignments: components["schemas"]["Assignment"][];
+            /** Base Version */
+            base_version: number;
+            before: components["schemas"]["PlanMetrics"];
             /** Chosen Sources */
             chosen_sources: {
                 [key: string]: string;
@@ -1032,8 +1146,15 @@ export interface components {
             created_at: number;
             /** Diff */
             diff: components["schemas"]["PlanChange"][];
+            /**
+             * Headline
+             * @default
+             */
+            headline: string;
             /** Id */
             id: string;
+            /** Notes */
+            notes: string[];
             objective: components["schemas"]["ObjectiveBreakdown"];
             /**
              * Solve Ms
@@ -1041,10 +1162,24 @@ export interface components {
              */
             solve_ms: number;
             /**
+             * Solve Status
+             * @default optimal
+             */
+            solve_status: string;
+            /**
              * Solver
              * @default cpsat
              */
             solver: string;
+            /** Source Labels */
+            source_labels: {
+                [key: string]: string;
+            };
+            /**
+             * Status
+             * @default proposed
+             */
+            status: string;
             /** Store Id */
             store_id: string;
             /** Version */
@@ -1063,6 +1198,30 @@ export interface components {
             note: string;
             /** Ro Id */
             ro_id: string;
+            /** Ro Number */
+            ro_number: string;
+        };
+        /** PlanMetrics */
+        PlanMetrics: {
+            /** At Stake */
+            at_stake: number;
+            /** Billable Hours */
+            billable_hours: number;
+            /** Idle Tech Minutes */
+            idle_tech_minutes: number;
+            /** Late Jobs */
+            late_jobs: number;
+            /** Lateness Minutes */
+            lateness_minutes: number;
+            /** Stalls */
+            stalls: number;
+        };
+        /** PlanRequest */
+        PlanRequest: {
+            /** Forced */
+            forced?: components["schemas"]["ForcedIn"][];
+            /** Pins */
+            pins?: components["schemas"]["PinIn"][];
         };
         /** PolicyDecision */
         PolicyDecision: {
@@ -1211,6 +1370,8 @@ export interface components {
             pinned: boolean;
             /** Promise Time */
             promise_time: number;
+            /** Resume At */
+            resume_at: number | null;
             /** Stalled At */
             stalled_at: number | null;
             /** Start */
@@ -1813,6 +1974,34 @@ export interface components {
          * @enum {string}
          */
         VendorType: "oem" | "aftermarket";
+        /** WhatIf */
+        WhatIf: {
+            /** Base Choice */
+            base_choice: string | null;
+            /** Base Lateness */
+            base_lateness: number;
+            /** Base Value */
+            base_value: number;
+            /** Delta */
+            delta: number;
+            /** Forced Lateness */
+            forced_lateness: number;
+            /** Forced Value */
+            forced_value: number;
+            /** Option Id */
+            option_id: string;
+            /** Summary */
+            summary: string;
+        };
+        /** WhatIfIn */
+        WhatIfIn: {
+            /** Line Id */
+            line_id: string;
+            /** Option Id */
+            option_id: string;
+            /** Part No */
+            part_no: string;
+        };
         /** WsClock */
         WsClock: {
             /** Clock */
@@ -2038,6 +2227,68 @@ export interface operations {
             };
         };
     };
+    apply_api_plans__plan_id__apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Plan"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discard_api_plans__plan_id__discard_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Plan"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     ro_detail_api_ros__ro_id__get: {
         parameters: {
             query?: never;
@@ -2122,6 +2373,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExecuteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    what_if_api_ros__ro_id__what_if_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ro_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WhatIfIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatIf"];
                 };
             };
             /** @description Validation Error */
@@ -2392,6 +2678,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PurchaseOrder"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    propose_api_stores__store_id__plan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                store_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Plan"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    latest_api_stores__store_id__plans_latest_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                store_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Plan"] | null;
                 };
             };
             /** @description Validation Error */

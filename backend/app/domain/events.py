@@ -35,6 +35,7 @@ class EventType(StrEnum):
     TRANSFER_DECIDED = "TRANSFER_DECIDED"
     PURCHASE_ORDER_PLACED = "PURCHASE_ORDER_PLACED"
     SUPERSEDED_RESERVED = "SUPERSEDED_RESERVED"
+    PLAN_APPLIED = "PLAN_APPLIED"
 
 
 EventSource = Literal["arc", "sim", "user", "agent"]

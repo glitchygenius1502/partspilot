@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { ApiError } from "@/lib/api/client"
 import type { SourceOption, SourcingResult } from "@/lib/api/types"
+import { useWhatIf } from "@/lib/plan"
 import { useExecuteSource, useSources } from "@/lib/sourcing"
 import { fmtClock, usd, usd2 } from "@/lib/time"
 import { cn } from "@/lib/utils"
@@ -32,7 +33,9 @@ function OptionRow({
   canAct,
   pending,
   onRun,
+  roId,
 }: {
+  roId: string
   o: SourceOption
   result: SourcingResult
   recommended: boolean
@@ -41,6 +44,7 @@ function OptionRow({
   onRun: (o: SourceOption) => void
 }) {
   const [open, setOpen] = useState(false)
+  const whatIf = useWhatIf(roId)
   const KindIcon = KIND_ICON[o.kind]
   const M = METHOD[o.method]
   const late = o.ready_p80 > result.need_by
@@ -141,6 +145,26 @@ function OptionRow({
               ))}
             </ul>
           )}
+          {o.allowed && !recommended && (
+            <div className="pt-1">
+              {whatIf.data ? (
+                <p className={cn("rounded-sm px-2.5 py-2 text-xs leading-snug", whatIf.data.delta < -1 ? "bg-warn-soft text-foreground" : "bg-ok-soft text-foreground")}>
+                  {whatIf.data.summary}
+                </p>
+              ) : (
+                <Button
+                  variant="outline"
+                  size="xs"
+                  disabled={whatIf.isPending}
+                  onClick={() => whatIf.mutate({ line_id: result.line_id, part_no: result.part_no, option_id: o.id })}
+                >
+                  {whatIf.isPending ? <SpinnerIcon className="animate-spin" /> : null}
+                  {whatIf.isPending ? "Re-planning the day with this choice…" : "What if we use this instead?"}
+                </Button>
+              )}
+              {whatIf.isError && <p className="mt-1 text-2xs text-danger">{whatIf.error instanceof ApiError ? whatIf.error.detail : "Couldn't evaluate it."}</p>}
+            </div>
+          )}
         </div>
       )}
     </li>
@@ -204,6 +228,7 @@ function ResultCard({ result, roId, canAct }: { result: SourcingResult; roId: st
         {options.map((o) => (
           <OptionRow
             key={o.id}
+            roId={roId}
             o={o}
             result={result}
             recommended={o.id === result.recommended_id}

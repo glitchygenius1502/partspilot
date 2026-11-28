@@ -262,28 +262,17 @@ Event types: `APPOINTMENT_BOOKED`, `VEHICLE_ARRIVED`, `RO_OPENED`, `RO_LINE_ADDE
    ```
    Messages appear in an **"Agent conversation" panel** so judges see two agents negotiating.
 
-### 5.3 Joint optimizer (F30–F35): CP-SAT formulation
-- **Time:** 5-minute slots over the operating day.
-- **Sets:** jobs J (open plus scheduled, plus flex backlog), techs T, bays B, source options O_j for each job with a shortage.
-- **Decision variables:**
-  - `x[j,t]`, `y[j,b]` ∈ {0,1}: job assigned to a tech / bay (only eligible pairs are created: skills, certs, bay type).
-  - `z[j,o]` ∈ {0,1}: sourcing option chosen for job j's short part (exactly one).
-  - `s_j` (start), `e_j = s_j + dur_j,t` (duration ÷ tech efficiency, using optional intervals per tech).
-  - `u_j` ∈ {0,1}: job not scheduled today (flex jobs and push-to-tomorrow).
-  - `late_j ≥ e_j − promise_j`, `late_j ≥ 0`.
-- **Constraints:**
-  - `Σ_t x[j,t] = 1 − u_j`; `Σ_b y[j,b] = 1 − u_j`; `Σ_o z[j,o] = 1`.
-  - **Release:** `s_j ≥ arrival_j` and `s_j ≥ Σ_o z[j,o] · ready_P80[o]`.
-  - NoOverlap on each tech's optional intervals plus breaks; NoOverlap on each bay's optional intervals.
-  - **Pinned:** an in-progress immobile vehicle keeps its bay until done. If it stalls, the bay stays blocked but the **tech is freed** (`WAITING_ON_PARTS` resumes once the part is ready, on the same bay).
-  - Shift windows; loaner capacity when the plan delays a waiter beyond a threshold.
-- **Objective (maximize):**
-  `Σ_j billable_value_j·(1−u_j) − Σ_j w_j·λ_late·late_j − Σ_{j,o} z[j,o]·cost_o − λ_churn·Σ_j changed_j − λ_unsched·Σ_j u_j·priority_j − ε·Σ_j s_j`
-  - `w_j`: waiter > drop-off > internal; warranty timing weight.
-  - `changed_j`: tech, bay or start moved by more than 15 min from the current plan (keeps re-plans calm).
-- **Solve:** warm start from the current plan; 2 s limit; 8 workers; on timeout return the best solution so far; on failure use the **greedy fallback** (earliest-ready, highest-value job into the earliest-free compatible tech and bay).
-- **What-if:** fix a `z`/assignment, re-solve, compare the objective breakdown → drives F22 ranking and "what if we wait for the vendor?"
-- **Output:** a `Plan` with assignments, chosen sources, objective breakdown (billable hours, lateness, cost, churn) and a human-readable diff.
+### 5.3 Joint optimizer (F30–F35): CP-SAT formulation (as built)
+- **Time:** minutes; starts on a 5-minute grid (today's plan uses 5-minute slots, so a coarser grid would force needless moves).
+- **Jobs:** every open RO that isn't in progress or about to start (20-minute freeze), the flex backlog, and **resume jobs** for stalled cars. In-progress work, lunches and frozen jobs are fixed busy intervals.
+- **Bays follow the tech:** a tech works in their home bay, any shared special-equipment bay (alignment, EV/HV, express) the job needs, or the **overflow pool** (general lifts with no home tech, modeled as one cumulative resource). This removes most of the symmetry and keeps plans realistic.
+- **Decision variables:** start `s_j` (5-minute grid), tech literals `x[j,t]` with tech-specific durations (efficiency), bay literals per (job, tech), source literals `z[j,o]` per short part (top 4 options from the sourcing ranker), `sched_j`.
+- **Constraints:** skills/certs, shift windows, NoOverlap per tech and named bay, cumulative on the pool, release = max(now, arrival, inbound ETA, chosen source's P80), user pins. A **stalled, pinned car holds its lift** from now until it's finished, or all day if it isn't.
+- **Objective (cents):** labor GP of work done today (internal work at 50%) + net value of each source (parts margin − friction) − lateness ($2.50/min waiter, $0.50/min drop-off) − fixed promise breach ($150/$60) − churn (tech/bay switch $45, later $1.00/min, earlier $0.10/min, any time move $10) − handoff of a half-done job ($25) − unscheduled customer work ($300) − a torn-down car left overnight ($450) + a tiny earliness tie-breaker.
+- **Solve:** 3-second limit on all but 2 cores; the current plan seeds the search. Benchmarked on the demo's hardest moment (10:20 stall): 3-second plans land within ~2.6% of the proven optimum. Plans are **cached per shop state**, so the same state always shows the same plan. If CP-SAT can't answer, a fallback keeps today's plan and takes each part's best-ranked source.
+- **Plans** carry before/after metrics, a plain-language change list with reasons ("because the inverter coolant pump arrives 10:25 AM"), and the world version they were computed on. Applying a plan for a changed shop is rejected (stale), and applying it executes the chosen sourcing (transfer requests and orders).
+- **What-if** re-plans the day with one source forced and compares it against the plan on screen. If the alternative is better, it says so.
+- **Drag-to-reschedule** pins a job to a bay and time. Moves that can't work get a plain reason before solving (wrong equipment, bay busy until X, car not here yet).
 
 ### 5.4 Simulator (F80–F84)
 - Priority queue of timestamped events; the clock advances event by event (or by real time × speed).
@@ -472,7 +461,7 @@ WS   /ws/voice?session=…  → PCM in / PCM + transcripts + tool events out (Ge
 
 | Area | Target |
 |---|---|
-| Re-plan latency | ≤ 2 s p95 for a 12-bay / 8-tech / 35-job day |
+| Re-plan latency | ≤ 3 s for a 12-bay / 8-tech / 45-job day (optimal or within ~3% of optimal) |
 | Agent | first token ≤ 1.5 s; voice round-trip (speech end → speech start) ≤ 3 s |
 | UI | 60 fps timeline animation; usable on a laptop and a phone (Tech app) |
 | Reliability | demo path works with LLM off, mic off, network map tiles off |

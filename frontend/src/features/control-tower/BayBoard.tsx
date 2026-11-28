@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react"
 
 import { BAY_TYPE_LABEL, BayTypeIcon } from "@/components/domain/BayTypeIcon"
 import { Skeleton } from "@/components/ui/skeleton"
-import type { Bay, RepairOrder, RiskItem, Technician } from "@/lib/api/types"
-import { fmtDuration, fmtHourTick } from "@/lib/time"
+import type { Assignment, Bay, RepairOrder, RiskItem, Technician } from "@/lib/api/types"
+import { fmtClock, fmtDuration, fmtHourTick } from "@/lib/time"
 import { cn } from "@/lib/utils"
 
 import { JobBlock } from "./JobBlock"
@@ -26,7 +26,14 @@ export function BayBoard({
   selectedId,
   onSelect,
   pxPerHour,
+  ghosts = [],
+  highlight,
+  onMove,
 }: {
+  ghosts?: Assignment[]
+  highlight?: Set<string>
+  /** drag-to-reschedule: the user dropped a job on a bay and time */
+  onMove?: (roId: string, bayId: string, start: number) => void
   /** null = fit the day to the available width */
   pxPerHour: number | null
   bays: Bay[] | undefined
@@ -77,6 +84,35 @@ export function BayBoard({
   const span = DAY_END - DAY_START
   const timelineWidth = pxPerHour ? (span / 60) * pxPerHour : Math.max(400, fitWidth)
   const pxPerMinute = timelineWidth / span
+  const [drag, setDrag] = useState<{ roId: string; dx: number; dy: number } | null>(null)
+  const rowIndex = useMemo(() => new Map(ordered.map((b, i) => [b.id, i])), [ordered])
+
+  const target = useMemo(() => {
+    if (!drag) return null
+    const ro = ros.find((r) => r.id === drag.roId)
+    if (!ro || ro.bay_id == null || ro.start == null || ro.end == null) return null
+    const from = rowIndex.get(ro.bay_id) ?? 0
+    const bay = ordered[Math.max(0, Math.min(ordered.length - 1, from + Math.round(drag.dy / ROW_H)))]
+    if (!bay) return null
+    const length = ro.end - ro.start
+    let start = Math.max(DAY_START, Math.round((ro.start + drag.dx / pxPerMinute) / 5) * 5)
+    // Snap to a neighbour's edge when the drop lands within 15 minutes of it.
+    for (const other of byBay.get(bay.id) ?? []) {
+      if (other.id === ro.id) continue
+      if (start < other.end && other.start < start + length) {
+        if (other.end - start <= 15) start = other.end
+        else if (start + length - other.start <= 15) start = other.start - length
+      }
+    }
+    return { ro, bay, start, end: start + length }
+  }, [drag, ros, rowIndex, ordered, pxPerMinute])
+
+  const handleDrag = (roId: string, phase: "move" | "end" | "cancel", dx: number, dy: number) => {
+    if (phase === "move") return setDrag({ roId, dx, dy })
+    const t = target
+    setDrag(null)
+    if (phase === "end" && t && onMove && (t.bay.id !== t.ro.bay_id || t.start !== t.ro.start)) onMove(roId, t.bay.id, t.start)
+  }
 
   return (
     <div
@@ -170,6 +206,27 @@ export function BayBoard({
                       )}
                     </div>
                   ))}
+                {ghosts
+                  .filter((g) => g.bay_id === bay.id)
+                  .map((g) => (
+                    <div
+                      key={`ghost-${g.ro_id}`}
+                      aria-hidden="true"
+                      className="absolute top-1 bottom-1 rounded-md border border-dashed border-fg-4/70 bg-transparent"
+                      style={{ left: `${pct(g.start)}%`, width: `${pct(g.end) - pct(g.start)}%` }}
+                    />
+                  ))}
+                {target && target.bay.id === bay.id && (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-0.5 bottom-0.5 z-20 flex items-end justify-start rounded-md border-2 border-dashed border-brand bg-brand-soft"
+                    style={{ left: `${pct(target.start)}%`, width: `${pct(target.end) - pct(target.start)}%` }}
+                  >
+                    <span className="absolute -top-6 left-0 rounded-sm bg-foreground px-1.5 py-0.5 font-mono text-2xs whitespace-nowrap text-background">
+                      {target.bay.name} · {fmtClock(target.start)}
+                    </span>
+                  </div>
+                )}
                 {(byBay.get(bay.id) ?? []).map((ro) => (
                   <JobBlock
                     key={ro.id}
@@ -179,6 +236,10 @@ export function BayBoard({
                     selected={selectedId === ro.id}
                     onSelect={onSelect}
                     pxWidth={(ro.end - ro.start) * pxPerMinute}
+                    highlighted={highlight?.has(ro.id)}
+                    draggable={!!onMove && (ro.status === "scheduled" || ro.status === "checked_in")}
+                    drag={drag?.roId === ro.id ? drag : null}
+                    onDrag={handleDrag}
                   />
                 ))}
               </div>

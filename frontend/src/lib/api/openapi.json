@@ -640,7 +640,8 @@
           "TRANSFER_REQUESTED",
           "TRANSFER_DECIDED",
           "PURCHASE_ORDER_PLACED",
-          "SUPERSEDED_RESERVED"
+          "SUPERSEDED_RESERVED",
+          "PLAN_APPLIED"
         ],
         "title": "EventType",
         "type": "string"
@@ -752,6 +753,34 @@
           "engine"
         ],
         "title": "FitmentKey",
+        "type": "object"
+      },
+      "ForcedIn": {
+        "properties": {
+          "line_id": {
+            "title": "Line Id",
+            "type": "string"
+          },
+          "option_id": {
+            "title": "Option Id",
+            "type": "string"
+          },
+          "part_no": {
+            "title": "Part No",
+            "type": "string"
+          },
+          "ro_id": {
+            "title": "Ro Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ro_id",
+          "line_id",
+          "part_no",
+          "option_id"
+        ],
+        "title": "ForcedIn",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -1529,15 +1558,71 @@
         "title": "PersonaSwitch",
         "type": "object"
       },
+      "PinIn": {
+        "properties": {
+          "bay_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bay Id"
+          },
+          "ro_id": {
+            "title": "Ro Id",
+            "type": "string"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "tech_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tech Id"
+          }
+        },
+        "required": [
+          "ro_id"
+        ],
+        "title": "PinIn",
+        "type": "object"
+      },
       "Plan": {
         "additionalProperties": false,
         "properties": {
+          "after": {
+            "$ref": "#/components/schemas/PlanMetrics"
+          },
           "assignments": {
             "items": {
               "$ref": "#/components/schemas/Assignment"
             },
             "title": "Assignments",
             "type": "array"
+          },
+          "base_version": {
+            "title": "Base Version",
+            "type": "integer"
+          },
+          "before": {
+            "$ref": "#/components/schemas/PlanMetrics"
           },
           "chosen_sources": {
             "additionalProperties": {
@@ -1557,9 +1642,21 @@
             "title": "Diff",
             "type": "array"
           },
+          "headline": {
+            "default": "",
+            "title": "Headline",
+            "type": "string"
+          },
           "id": {
             "title": "Id",
             "type": "string"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
           },
           "objective": {
             "$ref": "#/components/schemas/ObjectiveBreakdown"
@@ -1569,9 +1666,26 @@
             "title": "Solve Ms",
             "type": "integer"
           },
+          "solve_status": {
+            "default": "optimal",
+            "title": "Solve Status",
+            "type": "string"
+          },
           "solver": {
             "default": "cpsat",
             "title": "Solver",
+            "type": "string"
+          },
+          "source_labels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Source Labels",
+            "type": "object"
+          },
+          "status": {
+            "default": "proposed",
+            "title": "Status",
             "type": "string"
           },
           "store_id": {
@@ -1587,13 +1701,21 @@
           "id",
           "store_id",
           "version",
+          "base_version",
+          "status",
           "created_at",
           "assignments",
           "chosen_sources",
+          "source_labels",
           "objective",
+          "before",
+          "after",
           "diff",
+          "headline",
           "solver",
-          "solve_ms"
+          "solve_status",
+          "solve_ms",
+          "notes"
         ],
         "title": "Plan",
         "type": "object"
@@ -1633,16 +1755,80 @@
           "ro_id": {
             "title": "Ro Id",
             "type": "string"
+          },
+          "ro_number": {
+            "title": "Ro Number",
+            "type": "string"
           }
         },
         "required": [
           "ro_id",
+          "ro_number",
           "kind",
           "before",
           "after",
           "note"
         ],
         "title": "PlanChange",
+        "type": "object"
+      },
+      "PlanMetrics": {
+        "additionalProperties": false,
+        "properties": {
+          "at_stake": {
+            "title": "At Stake",
+            "type": "number"
+          },
+          "billable_hours": {
+            "title": "Billable Hours",
+            "type": "number"
+          },
+          "idle_tech_minutes": {
+            "title": "Idle Tech Minutes",
+            "type": "integer"
+          },
+          "late_jobs": {
+            "title": "Late Jobs",
+            "type": "integer"
+          },
+          "lateness_minutes": {
+            "title": "Lateness Minutes",
+            "type": "integer"
+          },
+          "stalls": {
+            "title": "Stalls",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "idle_tech_minutes",
+          "stalls",
+          "late_jobs",
+          "lateness_minutes",
+          "at_stake",
+          "billable_hours"
+        ],
+        "title": "PlanMetrics",
+        "type": "object"
+      },
+      "PlanRequest": {
+        "properties": {
+          "forced": {
+            "items": {
+              "$ref": "#/components/schemas/ForcedIn"
+            },
+            "title": "Forced",
+            "type": "array"
+          },
+          "pins": {
+            "items": {
+              "$ref": "#/components/schemas/PinIn"
+            },
+            "title": "Pins",
+            "type": "array"
+          }
+        },
+        "title": "PlanRequest",
         "type": "object"
       },
       "PolicyDecision": {
@@ -2047,6 +2233,17 @@
             "title": "Promise Time",
             "type": "integer"
           },
+          "resume_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume At"
+          },
           "stalled_at": {
             "anyOf": [
               {
@@ -2128,7 +2325,8 @@
           "booked_at",
           "channel",
           "note",
-          "stalled_at"
+          "stalled_at",
+          "resume_at"
         ],
         "title": "RepairOrder",
         "type": "object"
@@ -3577,6 +3775,84 @@
         "title": "VendorType",
         "type": "string"
       },
+      "WhatIf": {
+        "properties": {
+          "base_choice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Choice"
+          },
+          "base_lateness": {
+            "title": "Base Lateness",
+            "type": "integer"
+          },
+          "base_value": {
+            "title": "Base Value",
+            "type": "number"
+          },
+          "delta": {
+            "title": "Delta",
+            "type": "number"
+          },
+          "forced_lateness": {
+            "title": "Forced Lateness",
+            "type": "integer"
+          },
+          "forced_value": {
+            "title": "Forced Value",
+            "type": "number"
+          },
+          "option_id": {
+            "title": "Option Id",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "option_id",
+          "base_value",
+          "forced_value",
+          "delta",
+          "base_lateness",
+          "forced_lateness",
+          "base_choice",
+          "summary"
+        ],
+        "title": "WhatIf",
+        "type": "object"
+      },
+      "WhatIfIn": {
+        "properties": {
+          "line_id": {
+            "title": "Line Id",
+            "type": "string"
+          },
+          "option_id": {
+            "title": "Option Id",
+            "type": "string"
+          },
+          "part_no": {
+            "title": "Part No",
+            "type": "string"
+          }
+        },
+        "required": [
+          "line_id",
+          "part_no",
+          "option_id"
+        ],
+        "title": "WhatIfIn",
+        "type": "object"
+      },
       "WsClock": {
         "properties": {
           "clock": {
@@ -3970,6 +4246,100 @@
         ]
       }
     },
+    "/api/plans/{plan_id}/apply": {
+      "post": {
+        "operationId": "apply_api_plans__plan_id__apply_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "title": "Plan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Apply",
+        "tags": [
+          "plan"
+        ]
+      }
+    },
+    "/api/plans/{plan_id}/discard": {
+      "post": {
+        "operationId": "discard_api_plans__plan_id__discard_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "title": "Plan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Discard",
+        "tags": [
+          "plan"
+        ]
+      }
+    },
     "/api/ros/{ro_id}": {
       "get": {
         "operationId": "ro_detail_api_ros__ro_id__get",
@@ -4122,6 +4492,64 @@
         "summary": "Execute Source",
         "tags": [
           "sourcing"
+        ]
+      }
+    },
+    "/api/ros/{ro_id}/what-if": {
+      "post": {
+        "description": "Re-plan the whole day twice: with the optimizer's free choice, and with this source forced.",
+        "operationId": "what_if_api_ros__ro_id__what_if_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ro_id",
+            "required": true,
+            "schema": {
+              "title": "Ro Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WhatIfIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatIf"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "What If",
+        "tags": [
+          "plan"
         ]
       }
     },
@@ -4513,6 +4941,118 @@
         "summary": "Store Orders",
         "tags": [
           "sourcing"
+        ]
+      }
+    },
+    "/api/stores/{store_id}/plan": {
+      "post": {
+        "operationId": "propose_api_stores__store_id__plan_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "store_id",
+            "required": true,
+            "schema": {
+              "title": "Store Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Propose",
+        "tags": [
+          "plan"
+        ]
+      }
+    },
+    "/api/stores/{store_id}/plans/latest": {
+      "get": {
+        "operationId": "latest_api_stores__store_id__plans_latest_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "store_id",
+            "required": true,
+            "schema": {
+              "title": "Store Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Plan"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Latest Api Stores  Store Id  Plans Latest Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Latest",
+        "tags": [
+          "plan"
         ]
       }
     },
