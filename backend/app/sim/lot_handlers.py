@@ -124,9 +124,9 @@ def apply_lot_update(world: World, event: Event, fx: Effects) -> dict[str, Any]:
         raise LotError(f"there's no stock number {p.get('stock_no')} on this lot")
     by = str(p.get("by", "Lot associate"))
     t = event.t
-    # Seen, and where.
+    # Check everything first: a refused update leaves the car exactly as it was.
     zone, row, spot = p.get("zone"), _ints(p, "row"), _ints(p, "spot")
-    moved = ""
+    target: tuple[str, int, int] | None = None
     if zone is not None or row is not None or spot is not None:
         z = str(zone or unit.zone).upper()
         if z not in ("A", "B") or row is None or spot is None:
@@ -140,24 +140,30 @@ def apply_lot_update(world: World, event: Event, fx: Effects) -> dict[str, Any]:
         )
         if other is not None:
             raise LotError(f"{z}{row}-{spot:02d} is taken by {other.stock_no}")
-        if (z, row, spot) != (unit.zone, unit.row, unit.spot):
-            moved = f"moved {unit.place} → {z}{row}-{spot:02d}"
-            unit.zone, unit.row, unit.spot = z, row, spot  # type: ignore[assignment]
+        target = (z, row, spot)
+    ops = list(dict.fromkeys(str(o) for o in _items(p.get("ops"))))  # "wipers, wipers" is one line of work
+    bad = [o for o in ops if o not in LOT_OPS]
+    if bad:
+        raise LotError(f"{', '.join(bad)} isn't lot work")
+    # Seen, and where.
+    moved = ""
+    if target is not None and target != (unit.zone, unit.row, unit.spot):
+        moved = f"moved {unit.place} → {target[0]}{target[1]}-{target[2]:02d}"
+        unit.zone, unit.row, unit.spot = target  # type: ignore[assignment]
     unit.seen_days_ago, unit.seen_by = 0, by
-    if p.get("hold") is True:
-        unit.status = LotStatus.HOLD
+    if p.get("hold") is True and unit.status != LotStatus.HOLD:
+        unit.before_hold, unit.status = unit.status, LotStatus.HOLD
     elif p.get("hold") is False and unit.status == LotStatus.HOLD:
-        unit.status = LotStatus.FRONT_LINE
+        unit.status, unit.before_hold = (
+            unit.before_hold or LotStatus.FRONT_LINE,
+            None,
+        )  # a sold car stays sold
     cosmetic = [str(c) for c in _items(p.get("cosmetic"))][:4]
     for c in cosmetic:
         if c not in unit.cosmetic:
             unit.cosmetic.append(c)
     note = str(p.get("note", "")).strip()[:280]
     # Work.
-    ops = [str(o) for o in _items(p.get("ops"))]
-    bad = [o for o in ops if o not in LOT_OPS]
-    if bad:
-        raise LotError(f"{', '.join(bad)} isn't lot work")
     ro = recon_ro(world, unit)
     created = False
     follow_ups: list[Event] = []
@@ -204,4 +210,7 @@ def apply_lot_update(world: World, event: Event, fx: Effects) -> dict[str, Any]:
         "added": added,
         "result": entry.text,
         "follow_ups": follow_ups,
+        # Seen, moved or noted, with no new work: nothing about the schedule changed, so plans and
+        # quotes made a moment ago stay valid.
+        "schedule_neutral": not created and not added,
     }

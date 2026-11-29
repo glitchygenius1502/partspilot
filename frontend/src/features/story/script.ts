@@ -127,7 +127,7 @@ export const STEPS: StoryStep[] = [
       await c.until(async () => {
         const acts = await c.actions()
         return acts.some((a) => a.proposed_by === "Dispatcher agent")
-      }, 20_000)
+      }, 45_000) // a slow machine may need the dispatcher's longer second solve
     },
   },
   {

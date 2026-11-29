@@ -85,7 +85,7 @@ make dev                                 # http://127.0.0.1:5173
 ## Built to be trusted
 
 - **Tests:**
-  - 197 backend tests;
+  - 206 backend tests;
   - 12 frontend unit tests;
   - 23 browser tests: every seat's main flow, the full story, axe accessibility on 13 screens in both themes, and three screen sizes.
 - **Accessibility:** WCAG 2.1 AA, with zero serious or critical axe issues.

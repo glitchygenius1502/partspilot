@@ -64,6 +64,7 @@ class LotUnit(Model):
     notes: list[LotNote] = Field(default_factory=list)
     cosmetic: list[str] = Field(default_factory=list)  # dents, chips: noted, sent to the body shop
     recon_ro_id: str | None = None
+    before_hold: LotStatus | None = None  # what it goes back to when the hold is lifted
 
     @property
     def label(self) -> str:

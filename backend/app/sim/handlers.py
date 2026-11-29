@@ -10,7 +10,7 @@ import random
 from dataclasses import dataclass
 from typing import Any
 
-from app.data.catalog import IMMOBILIZING_OPS, OP_CODES
+from app.data.catalog import IMMOBILIZING_OPS, OP_CODES, PLATFORMS
 from app.data.ro_factory import ROSpec, ro_from_spec
 from app.domain.events import Event, EventType
 from app.domain.insight import Checkpoint
@@ -496,12 +496,32 @@ def _book(world: World, event: Event, fx: Effects) -> None:
     payload = dict(event.payload)
     payload.pop("by", None)
     channel = str(payload.pop("channel", "online"))
+    bump = payload.pop("bump", [])  # backlog jobs that give their slot to this one (a walk-in's "soonest")
     try:
         spec = ROSpec.model_validate({**payload, "channel": channel})
     except ValueError as exc:
         raise EventError(f"that booking isn't complete: {exc}") from exc
     if world.ro_by_number(spec.ro) is not None:
         raise EventError(f"RO {spec.ro} already exists")
+    if spec.veh[0] not in PLATFORMS:
+        raise EventError(f"unknown vehicle platform {spec.veh[0]}")
+    if spec.tech and spec.tech not in world.technicians:
+        raise EventError(f"unknown technician {spec.tech}")
+    for ro_id in bump if isinstance(bump, list) else []:
+        flex = world.repair_orders.get(str(ro_id))
+        if (
+            flex is None
+            or not flex.is_flex
+            or flex.status != ROStatus.SCHEDULED
+            or flex.store_id != event.store_id
+        ):
+            continue  # only internal backlog that hasn't started yields
+        flex.tech_id = flex.bay_id = None
+        flex.start = flex.end = None
+        for rid in [r.id for r in world.reservations.values() if r.ro_id == flex.id]:
+            world.reservations.pop(rid, None)
+        world.note(flex.id, event.t, "plan", f"Gave its slot to walk-in RO {spec.ro}; back in the backlog.")
+        fx.touch(flex)
     ro = ro_from_spec(world, event.store_id, spec, random.Random(f"{world.seed}-{spec.ro}"))
     ro.booked_at = event.t
     if event.type == EventType.WALK_IN:
@@ -1035,7 +1055,8 @@ def _settle(
                 if ev is strict:
                     raise EventError(str(exc)) from exc
                 continue  # an autopilot step that no longer applies; its action already says why
-            world.version += 1
+            if not out.get("schedule_neutral"):
+                world.version += 1  # plans and quotes made before this no longer hold
             world.events.append(ev)
             _audit(world, ev)
             world.publish_event(ev)

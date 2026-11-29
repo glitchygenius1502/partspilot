@@ -120,7 +120,12 @@ def decide_as(
 async def decide_action(action_id: str, body: DecideIn, ctx: Ctx) -> Action:
     if body.decision == "approve":
         authorized_action(ctx, action_id)  # who may decide is checked before any re-planning
-        await ctx.session.dispatcher.refresh(action_id)
+        if await ctx.session.dispatcher.refresh(action_id) == "changed":
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                "The day changed, so the dispatcher updated this re-plan. "
+                "Review the new version and approve again.",
+            )
     return decide_as(ctx, action_id, body.decision, body.note, body.body)
 
 

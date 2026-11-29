@@ -34,6 +34,9 @@ def _require(ctx: Seat, store_id: str, roles: set[Role], what: str) -> None:
     w = ctx.session.world
     if store_id not in w.stores:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "unknown store")
+    if store_id != w.main_store_id:
+        name = w.stores[store_id].short_name
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"{name}'s lot isn't part of this demo; Downtown's is")
     if ctx.persona.role not in roles:
         raise HTTPException(status.HTTP_403_FORBIDDEN, f"{ctx.persona.title} can't {what}")
     # The lot associate works their own store's lot; office staff may look across the group.
@@ -69,7 +72,7 @@ def update(ctx: Seat, store_id: str, body: LotUpdateIn, by: str | None = None) -
     stock = body.stock_no.upper().replace("-", "").replace(" ", "")
     if stock not in w.lot:
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"no stock number {body.stock_no} on this lot")
-    ops, cosmetic = (body.ops, []) if body.ops else lot.read_findings(body.findings)
+    ops, cosmetic = (list(dict.fromkeys(body.ops)), []) if body.ops else lot.read_findings(body.findings)
     payload: dict[str, object] = {
         "stock_no": stock,
         "ops": ops,

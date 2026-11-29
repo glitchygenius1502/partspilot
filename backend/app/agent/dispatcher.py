@@ -30,7 +30,7 @@ from app.engine.actions import AUTO_ACTORS, OPEN, expire, payload_of, plan_actio
 from app.engine.dispatch import backlog_fills, customer_visible, job_moves, moves, signature, worth_it
 from app.engine.optimizer.planner import PlanError, make_plan
 from app.engine.optimizer.run import replan_async
-from app.engine.policy import DISPATCHER
+from app.engine.policy import DISPATCHER, decide
 from app.sim.handlers import EventError, publish_changes, snapshot
 from app.sim.world import World, WsOutbound
 from app.time_fmt import clock
@@ -40,10 +40,13 @@ if TYPE_CHECKING:
 
 DEBOUNCE_S = 1.0  # let a burst of related events land before re-planning
 SOLVE_S = 2.0
+LONGER = 4  # the second, longer try (8 s) when the first stopped early with nothing better
 HOLD_S = 180.0  # a person reviewing a plan holds the dispatcher for at most this long
 HEADS_UP_MIN = 10  # nothing it moves starts sooner than this: people hear about it, and can undo it
+MAX_DRIFT_MIN = HEADS_UP_MIN // 2  # a solve that saw more clock than this is redone (the heads-up holds)
 MAX_REASONS = 3
 
+Refresh = Literal["fresh", "same", "changed", "gone"]
 Outcome = Literal["applied", "drafted", "blocked", "nothing", "not_worth_it", "held", "off", "busy", "stale"]
 
 
@@ -169,8 +172,12 @@ class Dispatcher:
     def _note(self, event: Event) -> None:
         store_id = event.store_id
         by = str(event.payload.get("by", ""))
-        if event.type == EventType.PLAN_APPLIED and by and by not in AUTO_ACTORS:
-            self._human_at[store_id] = event.t
+        if event.type == EventType.ACTION_DECIDED and by and by not in AUTO_ACTORS:
+            # A person approving a re-plan (the plan itself runs inside this event).
+            decided = self.world.actions.get(str(event.payload.get("action_id", "")))
+            approved = event.payload.get("decision") == "approve"
+            if approved and decided is not None and decided.type == ActionType.SCHEDULE_COMMIT:
+                self._human_at[store_id] = event.t
         if event.type == EventType.ACTION_UNDONE:
             undone = self.world.actions.get(str(event.payload.get("action_id", "")))
             if undone is not None and undone.type == ActionType.SCHEDULE_COMMIT:
@@ -256,20 +263,31 @@ class Dispatcher:
 
     async def _look(self, store_id: str, reason: str | None) -> Look:
         w = self.world
-        base = w.version
-        problem, solution = await replan_async(w, store_id, w.clock.t, seconds=SOLVE_S, heads_up=HEADS_UP_MIN)
-        t = w.clock.t
-        if self.held(store_id):
-            self._deferred.add(store_id)
-            return Look(store_id, t, "held", "A person started reviewing a plan.")
-        if w.version != base:
-            self._again.add(store_id)  # the shop moved during the solve: look again in a moment
-            return Look(store_id, t, "stale")
-        try:
-            plan = make_plan(w, problem, solution)
-        except PlanError as exc:
-            return Look(store_id, t, "nothing", str(exc))
-        plan.base_version = base
+        # A solve that stopped on the clock (not proven optimal) without finding anything better
+        # gets one longer try before the dispatcher concludes there's nothing to do: on a slow
+        # machine the first budget may only reach the current schedule.
+        for attempt, budget in enumerate((SOLVE_S, SOLVE_S * LONGER)):
+            base, started = w.version, w.clock.t
+            problem, solution = await replan_async(
+                w, store_id, w.clock.t, seconds=budget, heads_up=HEADS_UP_MIN
+            )
+            t = w.clock.t
+            if self.held(store_id):
+                self._deferred.add(store_id)
+                return Look(store_id, t, "held", "A person started reviewing a plan.")
+            if w.version != base or t - started > MAX_DRIFT_MIN:
+                # The shop moved (or the clock ran on) during the solve: look again in a moment.
+                self._again.add(store_id)
+                return Look(store_id, t, "stale")
+            try:
+                plan = make_plan(w, problem, solution)
+            except PlanError as exc:
+                return Look(store_id, t, "nothing", str(exc))
+            plan.base_version = base
+            better = bool(moves(plan)) and (reason is not None or worth_it(w, store_id, plan))
+            if better or solution.status == "optimal" or attempt == 1:
+                break
+            plan.status = "discarded"
         why = reason or self._reasons(store_id)
         if not moves(plan):
             plan.status = "discarded"
@@ -357,29 +375,31 @@ class Dispatcher:
                     old.status = "discarded"
                 expire(w, a, w.clock.t, "Replaced by a newer re-plan.")
 
-    async def refresh(self, action_id: str) -> None:
+    async def refresh(self, action_id: str) -> Refresh:
         """A person is about to approve a dispatcher card whose plan the shop has since moved under:
-        re-plan now and point the card at the fresh plan, so the approval applies what is true now."""
+        re-plan now and point the card at the fresh plan. If the fresh plan moves different jobs, or
+        more customers would notice, the person sees it before anything runs ("changed")."""
         w = self.world
         action = w.actions.get(action_id)
         if action is None or action.type != ActionType.SCHEDULE_COMMIT or action.proposed_by != DISPATCHER:
-            return
+            return "fresh"
         if action.status not in OPEN:
-            return
+            return "fresh"  # the approval itself says what state it's in
         old = w.plans.get(str(payload_of(action).get("plan_id", "")))
         if old is not None and old.status == "proposed" and old.base_version == w.version:
-            return
+            return "fresh"
+        before = (frozenset(c.ro_id for c in moves(old)) if old else frozenset(), action.customer_visible)
         base = w.version
         problem, solution = await replan_async(
             w, action.store_id, w.clock.t, seconds=SOLVE_S, heads_up=HEADS_UP_MIN
         )
-        if w.version != base:
-            return  # still moving; the approval will say the shop changed
+        if w.version != base or action.status not in OPEN:
+            return "fresh"  # still moving, or decided meanwhile: the approval says so
         seen = snapshot(w)
         try:
             plan = make_plan(w, problem, solution)
         except PlanError:
-            return
+            return "fresh"
         plan.base_version = base
         if old is not None and old.status == "proposed":
             old.status = "discarded"
@@ -387,10 +407,14 @@ class Dispatcher:
             plan.status = "discarded"
             expire(w, action, w.clock.t, "The schedule no longer needs these changes.")
             publish_changes(w, seen, action.store_id)
-            return
+            return "gone"
         why = self._card_why.get(action.id, "The day drifted from its plan.")
         visible = customer_visible(w, plan, w.policies[action.store_id].dispatch.protect_waiters)
         action.executes = {"type": "PLAN_APPLIED", "payload": {"plan_id": plan.id}}
         action.dedupe_key = f"plan:{plan.id}"
         self._describe(action, plan, why, len(visible))
+        action.policy = decide(w.policies[action.store_id], action)  # its reason describes this plan now
         publish_changes(w, seen, action.store_id)
+        after = (frozenset(c.ro_id for c in moves(plan)), len(visible))
+        same = after[0] <= before[0] and after[1] <= before[1]
+        return "same" if same else "changed"

@@ -93,7 +93,8 @@ class SinglePageApp(StaticFiles):
         try:
             response = await super().get_response(path, scope)
         except HTTPException as exc:
-            if exc.status_code != 404 or path.startswith(("api/", "mcp")) or "." in path.rsplit("/", 1)[-1]:
+            api = path in ("api", "mcp") or path.startswith(("api/", "mcp/"))
+            if exc.status_code != 404 or api or "." in path.rsplit("/", 1)[-1]:
                 raise
             response = Response(self.index, media_type="text/html")
         if response.media_type == "text/html" or response.headers.get("content-type", "").startswith(

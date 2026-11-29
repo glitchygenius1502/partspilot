@@ -120,8 +120,8 @@ def _current(ctx: Seat, q: Quote, option_id: str) -> QuoteOption:
     option = next((o for o in q.options if o.id == option_id), None)
     if option is None:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "that option isn't part of this quote")
-    if q.version == w.version:
-        return option
+    if q.version == w.version and q.created_at == w.clock.t:
+        return option  # nothing moved and no time passed: the quote stands as given
     fresh = quote(w, q.store_id, q.request, q.id)
     ctx.session.quotes[q.id] = fresh
     again = next((o for o in fresh.options if o.id == option_id), None)
@@ -160,6 +160,9 @@ async def book(ctx: Seat, store_id: str, body: BookIn, by: str | None = None) ->
         "channel": "walk-in" if walk_in else "phone",
         "by": by or ctx.persona.name,
     }
+    yielding = [r.id for n in option.bumps if (r := w.ro_by_number(n)) is not None]
+    if yielding:
+        payload["bump"] = yielding
     if walk_in:
         payload["opened"] = _hhmm(now)
     event = Event(

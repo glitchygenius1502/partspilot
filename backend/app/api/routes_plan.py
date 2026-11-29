@@ -12,7 +12,7 @@ from app.engine.actions import propose as propose_action
 from app.engine.eligibility import bay_fits, bay_types_for, duration_minutes, tech_can_do
 from app.engine.optimizer.planner import PlanError, make_plan
 from app.engine.optimizer.problem import Pin
-from app.engine.optimizer.run import replan_async
+from app.engine.optimizer.run import SECONDS, replan_async
 from app.engine.optimizer.whatif import WhatIf, WhatIfError, evaluate
 from app.sim.clock import REVIEW
 from app.sim.handlers import EventError, publish_changes, snapshot
@@ -69,6 +69,12 @@ async def propose(store_id: str, body: PlanRequest, ctx: Ctx) -> Plan:
     problem, solution = await replan_async(w, store_id, w.clock.t, pins, forced)
     try:
         plan = make_plan(w, problem, solution)
+        if not body.pins and not plan.diff and solution.status == "feasible" and w.version == base_version:
+            # Stopped on the clock with nothing found (a slow machine): one longer look before
+            # telling the manager the day can't be improved.
+            plan.status = "discarded"
+            problem, solution = await replan_async(w, store_id, w.clock.t, pins, forced, seconds=3 * SECONDS)
+            plan = make_plan(w, problem, solution)
         plan.base_version = base_version
         return plan
     except PlanError as exc:

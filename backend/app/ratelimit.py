@@ -15,6 +15,7 @@ class RateLimit:
         self.per_client, self.total, self.window = per_client, total, window_s
         self._by_client: dict[str, deque[float]] = {}
         self._all: deque[float] = deque()
+        self._swept = time.monotonic()
 
     def _trim(self, q: deque[float], now: float) -> None:
         while q and now - q[0] >= self.window:
@@ -23,6 +24,11 @@ class RateLimit:
     def check(self, client: str) -> float | None:
         """None if allowed (and counted); otherwise the seconds to wait."""
         now = time.monotonic()
+        if now - self._swept >= self.window:  # once a window: forget clients with nothing recent
+            for q in self._by_client.values():
+                self._trim(q, now)
+            self._by_client = {k: q for k, q in self._by_client.items() if q}
+            self._swept = now
         mine = self._by_client.setdefault(client, deque())
         self._trim(mine, now)
         self._trim(self._all, now)
@@ -31,6 +37,4 @@ class RateLimit:
                 return max(1.0, self.window - (now - q[0]))
         mine.append(now)
         self._all.append(now)
-        if len(self._by_client) > 10_000:  # forget idle clients
-            self._by_client = {k: v for k, v in self._by_client.items() if v}
         return None

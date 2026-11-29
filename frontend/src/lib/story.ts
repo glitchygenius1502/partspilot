@@ -12,6 +12,7 @@ interface StoryState {
   muted: boolean
   error: string | null
   seatCard: { name: string; title: string; description: string } | null // shown while switching seats
+  pending: boolean // asked for before the story module finished loading
   set: (patch: Partial<Omit<StoryState, "set">>) => void
 }
 
@@ -25,11 +26,14 @@ export const useStory = create<StoryState>((set) => ({
   muted: false,
   error: null,
   seatCard: null,
+  pending: false,
   set: (patch) => set(patch),
 }))
 
-/** Asked for from outside the router (landing page, start page, Help): the host picks it up. */
+/** Asked for from outside the router (landing page, start page, Help): the host picks it up,
+ *  now or as soon as its (lazily loaded) module arrives. */
 export const storyRequests = new EventTarget()
 export function requestStory() {
+  useStory.setState({ pending: true })
   storyRequests.dispatchEvent(new Event("start"))
 }

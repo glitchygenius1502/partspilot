@@ -37,6 +37,8 @@ async def list_technicians(store_id: str, ctx: Ctx) -> list[Technician]:
 
 # What happens on the shop floor (as Tekion ARC would report it). Decisions — approvals, undo,
 # policy, customer replies, counts, transfer answers, plans — have their own routes with role checks.
+BOOKINGS = {EventType.APPOINTMENT_BOOKED, EventType.WALK_IN}
+BOOKERS = {Role.SERVICE_MANAGER, Role.ADVISOR}  # the same seats as walk-in intake
 SHOP_EVENTS = {
     EventType.APPOINTMENT_BOOKED,
     EventType.WALK_IN,
@@ -68,6 +70,8 @@ def report(ctx: SessionContext, body: EventIn, by: str | None = None) -> Event:
         )
     if body.type not in SHOP_EVENTS:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, f"{body.type.value} has its own endpoint")
+    if body.type in BOOKINGS and ctx.persona.role not in BOOKERS:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, f"{ctx.persona.title} can't book visits")
     world = ctx.session.world
     payload = {**body.payload, "by": by or ctx.persona.name}  # who reported it: the session, not the body
     event = Event(

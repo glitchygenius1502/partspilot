@@ -3,7 +3,7 @@ import { createBrowserRouter, Navigate, Outlet } from "react-router"
 import { RequireSession } from "@/app/shell/RequireSession"
 import { RouteError } from "@/app/shell/RouteError"
 import { Root } from "@/app/Root"
-import { SeatSwitch } from "@/features/story/StoryHost"
+import { SeatSwitch } from "@/features/story/SeatSwitch"
 
 export const router = createBrowserRouter([
   {

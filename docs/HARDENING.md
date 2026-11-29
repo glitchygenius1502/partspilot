@@ -101,3 +101,21 @@ There were no errors: 15 rounds in 24.5 s. The loop probe stayed at a 7 ms p95, 
 - **No credential is written in any delivered file.** `GEMINI_API_KEY` and `PP_SESSION_SECRET` come from the environment, and both are optional (offline agent; random per-process secret).
 - **Templates and exclusions:** `backend/.env.example` lists every setting with no values. `.dockerignore` keeps `.env` files, the venv, node_modules and the repo history out of the image.
 - **Not built here:** Docker isn't installed on the build machine, so the image itself has not been built. The same build steps (frontend build, serving the build with the CSP) were run and verified directly.
+
+## Independent review
+
+A separate reviewer read the new v3 backend (dispatcher, intake, lot, web hardening) and reproduced 10 defects with scripts. All of them are fixed, each with a regression test in `backend/tests/test_v3_review_fixes.py`:
+
+1. **A "soonest" walk-in double-booked the backlog job it was meant to replace**, which could make a waiter late. The booking event now moves the yielding backlog jobs back to the queue itself.
+2. **A quote could be booked after the clock had moved.** It is now re-checked whenever time has passed, not only when the shop's version changed.
+3. **The re-plan cache ignored the current minute**, so a plan could start jobs in the past. The minute is now part of the key, and the dispatcher redoes a solve that saw more than 5 minutes of clock.
+4. **The dispatcher's quiet period never started after a person applied a plan.** It now listens for the person's approval.
+5. **Approving a stale dispatcher card could apply a re-plan the person never saw.** If the refreshed plan moves other jobs, or more customers would notice, the approval is refused ("review and approve again").
+6. **A refused lot update still moved the car**, and duplicate findings made duplicate lines. Updates are now validated before anything changes, and findings are de-duplicated.
+7. **Holding and then releasing a sold car put it back on sale.** The status before the hold is now restored.
+8. **Marking a car "seen" made the manager's open plan stale.** Lot updates that add no work no longer bump the schedule's version.
+9. **Booking events through the raw events API were open to technicians and parts managers**, and an unknown vehicle returned a 500. Booking now needs the intake seats, and an unknown vehicle is a clean 400.
+10. **The lot answered for every store.** Only Downtown has a lot in the demo, and the others say so.
+11. **The rate limiter's memory grew with every client**, and **`/api` with no trailing path served the page.** Both are fixed.
+
+On slow machines, CI included, the dispatcher's 2-second solve could stop at the current schedule and conclude "nothing to do". A solve that stops early without finding anything better now gets one longer try (8 s), and so does "Re-plan day". The Monte Carlo is unchanged by all of the above: six pinned seeds are identical.

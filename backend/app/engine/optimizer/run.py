@@ -27,6 +27,7 @@ def _cap() -> asyncio.Semaphore:
 def _key(
     world: World,
     store_id: str,
+    now: int,
     pins: list[Pin] | None,
     forced: dict[tuple[str, str, str], str] | None,
     seconds: float,
@@ -37,6 +38,7 @@ def _key(
         world.uid,
         world.version,
         store_id,
+        now,  # the same shop at a later minute is a different problem (nothing may start in the past)
         repr(sorted((p.ro_id, p.bay_id, p.tech_id, p.start) for p in pins or [])),
         repr(sorted((forced or {}).items())),
         seconds,
@@ -70,7 +72,7 @@ def replan(
     heads_up: int = 0,
 ) -> tuple[Problem, Solution]:
     """Same shop state in, same plan out (a second click doesn't reshuffle anything)."""
-    key = _key(world, store_id, pins, forced, seconds, deterministic, heads_up)
+    key = _key(world, store_id, now, pins, forced, seconds, deterministic, heads_up)
     if key in _cache:
         return _cache[key]
     problem = build_problem(world, store_id, now, pins, forced, heads_up)
@@ -89,7 +91,7 @@ async def replan_async(
 ) -> tuple[Problem, Solution]:
     """The live server's re-plan: the shop is read on the event loop (so the clock and people's
     clicks can't change it mid-read), and only the solve runs in a worker thread, a couple at a time."""
-    key = _key(world, store_id, pins, forced, seconds, deterministic, heads_up)
+    key = _key(world, store_id, now, pins, forced, seconds, deterministic, heads_up)
     if key in _cache:
         return _cache[key]
     problem = build_problem(world, store_id, now, pins, forced, heads_up)

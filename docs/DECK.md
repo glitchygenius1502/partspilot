@@ -77,7 +77,7 @@ Ahead on 99 of 100 simulated days.
 - **Policy:** Advise, Assist or Auto. Customer texts always wait for a person.
 - **Audit:** a tamper-evident SHA-256 chain, with undo.
 - **Privacy:** customer contact details never reach the model.
-- **Quality:** 197 backend and 23 browser tests, and WCAG 2.1 AA with zero serious issues.
+- **Quality:** 206 backend and 23 browser tests, and WCAG 2.1 AA with zero serious issues.
 - **Security:** loopback only by default, an enforcing CSP, and audited dependencies.
 
 ### 11. How it fits Tekion ARC

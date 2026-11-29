@@ -38,7 +38,6 @@ export default defineConfig({
           groups: [
             { name: "react", test: /node_modules[\\/](react|react-dom|scheduler|react-router)[\\/]/ },
             { name: "motion", test: /node_modules[\\/](motion|framer-motion|motion-dom|motion-utils)[\\/]/ },
-            { name: "cmdk", test: /node_modules[\\/]cmdk[\\/]/ },
             { name: "sonner", test: /node_modules[\\/]sonner[\\/]/ },
             { name: "data", test: /node_modules[\\/](@tanstack|zustand)[\\/]/ },
           ],

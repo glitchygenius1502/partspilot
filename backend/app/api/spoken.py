@@ -33,7 +33,8 @@ async def execute(ctx: SessionContext, armed: Armed) -> tuple[bool, str]:
     by = f"{ctx.persona.name} (by voice)"
     try:
         if armed.kind == "action":
-            await ctx.session.dispatcher.refresh(armed.ref)
+            if await ctx.session.dispatcher.refresh(armed.ref) == "changed":
+                return False, "The day changed, so this re-plan was updated. Have a look on screen first."
             action = decide_as(ctx, armed.ref, "approve", note="Confirmed by voice in PartsPilot.", by=by)
             if action.status in (ActionStatus.EXECUTED, ActionStatus.APPROVED):
                 lead = LEAD.get(action.type, "Done.")

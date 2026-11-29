@@ -66,6 +66,8 @@ def test_the_packaged_app_serves_the_frontend_with_a_strict_csp(
             assert asset.status_code == 200 and "immutable" in asset.headers["cache-control"]
             assert c.get("/assets/missing.js").status_code == 404  # files don't fall back to the page
             assert c.get("/api/nope").status_code == 404 and "root" not in c.get("/api/nope").text
+            for bare in ("/api", "/api/", "/mcp"):  # API paths never get the page
+                assert 'id="root"' not in c.get(bare, follow_redirects=False).text, bare
             for sneaky in ("/../secret.txt", "/%2e%2e/secret.txt", "/assets/..%2f..%2fsecret.txt"):
                 res = c.get(sneaky)
                 assert "not for you" not in res.text, sneaky
