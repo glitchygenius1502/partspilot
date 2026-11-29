@@ -340,6 +340,46 @@ async def reply(message_id: str, body: ReplyIn, ctx: Ctx) -> CustomerMessage:
     return msg
 
 
+class LineAuthorization(ApiModel):
+    ro_id: str
+    line_id: str
+    approved: bool
+
+
+class AuthorizationIn(BaseModel):
+    approved: bool
+    how: Literal["by phone", "in person", "by email"] = "by phone"
+
+
+@router.post("/ros/{ro_id}/lines/{line_id}/authorization", response_model=LineAuthorization)
+async def record_authorization(
+    ro_id: str, line_id: str, body: AuthorizationIn, ctx: Ctx
+) -> LineAuthorization:
+    """The customer answered outside the text thread; the advisor records it."""
+    w = ctx.session.world
+    ro = w.repair_orders.get(ro_id)
+    if ro is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "unknown repair order")
+    _own_store(ctx, ro.store_id, {Role.SERVICE_MANAGER, Role.ADVISOR}, "record customer approvals")
+    _ingest(
+        ctx,
+        Event(
+            type=EventType.AUTHORIZATION_RECORDED,
+            store_id=ro.store_id,
+            t=w.clock.t,
+            source="user",
+            payload={
+                "ro_id": ro.id,
+                "line_id": line_id,
+                "approved": body.approved,
+                "how": body.how,
+                "by": ctx.persona.name,
+            },
+        ),
+    )
+    return LineAuthorization(ro_id=ro.id, line_id=line_id, approved=body.approved)
+
+
 # --- Shelf counts -------------------------------------------------------------------------------
 
 

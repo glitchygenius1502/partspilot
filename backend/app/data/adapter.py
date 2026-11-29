@@ -6,7 +6,7 @@ a Tekion ARC implementation would call ARC APIs behind the same methods.
 
 from __future__ import annotations
 
-from typing import Protocol
+from typing import Any, Protocol
 
 from app.domain.events import Event
 from app.domain.models import Bay, InventoryLot, RepairOrder, Store, Technician
@@ -21,7 +21,7 @@ class ArcDataSource(Protocol):
     def list_repair_orders(self, store_id: str) -> list[RepairOrder]: ...
     def get_repair_order(self, ro_id: str) -> RepairOrder | None: ...
     def get_inventory(self, store_id: str, part_no: str) -> InventoryLot | None: ...
-    def ingest(self, event: Event) -> Event: ...
+    def ingest(self, event: Event, seen: Any = None) -> Event: ...
 
 
 class MockArc:
@@ -46,5 +46,5 @@ class MockArc:
     def get_inventory(self, store_id: str, part_no: str) -> InventoryLot | None:
         return self._world.inventory.get((store_id, part_no))
 
-    def ingest(self, event: Event) -> Event:
-        return ingest(self._world, event)
+    def ingest(self, event: Event, seen: Any = None) -> Event:
+        return ingest(self._world, event, seen)

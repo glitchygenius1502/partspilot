@@ -12,8 +12,11 @@ import contextlib
 from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
 
 from app.api.deps import resolve_context
-from app.domain.ws import WsClock, WsHello, WsPong
+from app.domain.models import Role
+from app.domain.ws import WsClock, WsDelta, WsEvent, WsHello, WsPong
+from app.security import Persona
 from app.sessions import SessionManager
+from app.sim.world import WsOutbound
 
 router = APIRouter()
 
@@ -34,6 +37,46 @@ def token_from_protocols(header: str | None) -> str | None:
     return None
 
 
+def scoped(message: WsOutbound, persona: Persona) -> WsOutbound | None:
+    """What this seat may see. Staff see the group's shop floor but only their own store's inbox,
+    notifications and policy; a customer sees their own repair order and the texts sent to them."""
+    if isinstance(message, WsEvent):
+        return None if persona.role == Role.CUSTOMER else message
+    if not isinstance(message, WsDelta):
+        return message
+    if persona.role == Role.CUSTOMER:
+        mine = {ro.id for ro in message.repair_orders if ro.number == persona.ro_number}
+        return message.model_copy(
+            update={
+                "store_ids": [],
+                "repair_orders": [ro for ro in message.repair_orders if ro.id in mine],
+                "risks": [],
+                "removed_risks": [],
+                "transfers": [],
+                "inbound": [],
+                "actions": [],
+                "messages": [
+                    m
+                    for m in message.messages
+                    if m.ro_number == persona.ro_number and m.status in ("delivered", "replied")
+                ],
+                "shelf_checks": [],
+                "notifications": [],
+                "policies": [],
+                "audit_seq": 0,
+            }
+        )
+    own = persona.store_id
+    return message.model_copy(
+        update={
+            "actions": [a for a in message.actions if a.store_id == own],
+            "notifications": [n for n in message.notifications if n.store_id == own],
+            "shelf_checks": [c for c in message.shelf_checks if c.store_id == own],
+            "policies": [p for p in message.policies if p.store_id == own],
+        }
+    )
+
+
 @router.websocket("/api/ws")
 async def session_socket(websocket: WebSocket) -> None:
     manager: SessionManager = websocket.app.state.sessions
@@ -43,8 +86,10 @@ async def session_socket(websocket: WebSocket) -> None:
             raise HTTPException(401)
         ctx = resolve_context(token, manager)
     except HTTPException:
-        # Reject before accepting: no session, no socket.
-        await websocket.close(code=_POLICY_VIOLATION)
+        # Accept only to close with a clear code: browsers report a refused handshake as 1006, which
+        # looks like a network blip and would make the client retry forever. Nothing is sent.
+        await websocket.accept(subprotocol=PROTOCOL)
+        await websocket.close(code=_POLICY_VIOLATION, reason="session expired")
         return
 
     await websocket.accept(subprotocol=PROTOCOL)
@@ -64,8 +109,9 @@ async def session_socket(websocket: WebSocket) -> None:
 
     async def pump() -> None:
         while True:
-            message = await queue.get()
-            await websocket.send_text(message.model_dump_json())
+            message = scoped(await queue.get(), ctx.persona)
+            if message is not None:
+                await websocket.send_text(message.model_dump_json())
 
     sender = asyncio.create_task(pump())
     try:

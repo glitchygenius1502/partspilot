@@ -1,5 +1,5 @@
 import { ArrowCounterClockwiseIcon, CheckIcon, PencilSimpleIcon, ShieldCheckIcon, XIcon } from "@phosphor-icons/react"
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 
 import { AiAttribution } from "@/components/brand/AiMark"
@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { ApiError } from "@/lib/api/client"
 import type { Action } from "@/lib/api/types"
+import { refocusWithin, useDrafts } from "@/lib/drafts"
 import { useDecideAction, useUndoAction } from "@/lib/governance"
 import { fmtClock, usd2 } from "@/lib/time"
 import { cn } from "@/lib/utils"
@@ -48,27 +49,40 @@ export function TextBubble({ body, lang, className }: { body: string; lang?: str
 export function ActionCard({ action, canDecide, onFocusRo }: { action: Action; canDecide: boolean; onFocusRo?: (roId: string) => void }) {
   const decide = useDecideAction()
   const [editing, setEditing] = useState(false)
-  const [body, setBody] = useState(action.preview)
+  const body = useDrafts((s) => s.bodies[action.id]) ?? action.preview
+  const setBody = (v: string) => useDrafts.getState().setBody(action.id, v)
   const [rejecting, setRejecting] = useState(false)
   const [note, setNote] = useState("")
+  const card = useRef<HTMLElement>(null)
+  const rejectButton = useRef<HTMLButtonElement>(null)
+  const wasRejecting = useRef(false)
+  useEffect(() => {
+    if (wasRejecting.current && !rejecting) rejectButton.current?.focus() // cancel returns focus
+    wasRejecting.current = rejecting
+  }, [rejecting])
   const meta = ACTION_TYPE[action.type]
   const Icon = meta.icon
   const isText = action.type === "customer_msg"
 
-  const run = (decision: "approve" | "reject") =>
+  const run = (decision: "approve" | "reject") => {
+    const scope = card.current?.closest("[data-focus-scope]")
     decide.mutate(
       { action, decision, note: decision === "reject" ? note : undefined, body: isText && body !== action.preview ? body : undefined },
       {
-        onSuccess: (a) =>
-          decision === "approve"
-            ? toast.success(a.status === "executed" ? DONE_LABEL[a.type] : ACTION_STATUS[a.status].label, { description: a.result || a.summary })
-            : toast("Rejected", { description: "PartsPilot won't suggest this again for this job." }),
+        onSuccess: (a) => {
+          useDrafts.getState().clear(action.id)
+          refocusWithin(scope, card.current)
+          if (decision === "approve")
+            toast.success(a.status === "executed" ? DONE_LABEL[a.type] : ACTION_STATUS[a.status].label, { description: a.result || a.summary })
+          else toast("Rejected", { description: "PartsPilot won't suggest this again for this job." })
+        },
         onError: (e) => toast.error("Couldn't do that", { description: errorText(e) }),
       }
     )
+  }
 
   return (
-    <article className="rounded-lg border border-warn/40 bg-surface shadow-xs" aria-label={action.summary}>
+    <article ref={card} className="rounded-lg border border-warn/40 bg-surface shadow-xs" aria-label={action.summary}>
       <div className="flex items-center gap-2 px-3.5 pt-3 text-2xs text-fg-3">
         <Icon className="size-3.5 text-fg-2" />
         <span className="font-medium tracking-wide uppercase">{meta.label}</span>
@@ -92,6 +106,12 @@ export function ActionCard({ action, canDecide, onFocusRo }: { action: Action; c
             <Textarea
               value={body}
               onChange={(e) => setBody(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  e.preventDefault()
+                  setEditing(false) // keeps the edit; Preview shows it
+                }
+              }}
               maxLength={640}
               rows={5}
               className="text-[0.8125rem]"
@@ -131,7 +151,21 @@ export function ActionCard({ action, canDecide, onFocusRo }: { action: Action; c
             run("reject")
           }}
         >
-          <Input autoFocus value={note} onChange={(e) => setNote(e.target.value)} maxLength={280} placeholder="Why not? (optional)" className="h-8 text-xs" />
+          <Input
+            autoFocus
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                e.preventDefault()
+                setRejecting(false)
+              }
+            }}
+            maxLength={280}
+            placeholder="Why not? (optional)"
+            aria-label="Reason for rejecting (optional)"
+            className="h-8 text-xs"
+          />
           <Button size="sm" variant="outline" type="submit" disabled={decide.isPending}>
             Reject
           </Button>
@@ -141,10 +175,15 @@ export function ActionCard({ action, canDecide, onFocusRo }: { action: Action; c
         </form>
       ) : (
         <div className="flex items-center gap-2 px-3.5 pt-3 pb-3.5">
-          <Button size="sm" disabled={!canDecide || decide.isPending || (isText && !body.trim())} onClick={() => run("approve")}>
+          <Button
+            size="sm"
+            data-primary-action
+            disabled={!canDecide || decide.isPending || (isText && !body.trim())}
+            onClick={() => run("approve")}
+          >
             <CheckIcon /> {APPROVE_LABEL[action.type]}
           </Button>
-          <Button size="sm" variant="ghost" disabled={!canDecide || decide.isPending} onClick={() => setRejecting(true)}>
+          <Button ref={rejectButton} size="sm" variant="ghost" disabled={!canDecide || decide.isPending} onClick={() => setRejecting(true)}>
             Reject
           </Button>
           <AiAttribution className="ml-auto">{action.proposed_by === "PartsPilot" ? "Drafted" : action.proposed_by}</AiAttribution>
@@ -162,8 +201,9 @@ export function ActionRow({ action, canUndo, onFocusRo, compact = false }: { act
   const Icon = meta.icon
   const auto = action.decided_by === "PartsPilot (auto)"
   const undoable = action.status === "executed" && action.reversible
+  const row = useRef<HTMLLIElement>(null)
   return (
-    <li className={cn("flex gap-2.5 py-2.5", !compact && "px-4")}>
+    <li ref={row} tabIndex={-1} className={cn("flex gap-2.5 py-2.5 outline-none", !compact && "px-4")}>
       <Icon className="mt-0.5 size-4 shrink-0 text-fg-3" />
       <div className="min-w-0 flex-1">
         <div className="flex items-start gap-2">
@@ -191,9 +231,13 @@ export function ActionRow({ action, canUndo, onFocusRo, compact = false }: { act
           variant="ghost"
           className="shrink-0 self-center"
           disabled={undo.isPending}
+          aria-label={`Undo: ${action.summary}`}
           onClick={() =>
             undo.mutate(action, {
-              onSuccess: () => toast("Undone", { description: action.summary }),
+              onSuccess: () => {
+                toast("Undone", { description: action.summary })
+                window.setTimeout(() => (row.current?.querySelector<HTMLElement>("button:not([disabled])") ?? row.current)?.focus(), 120)
+              },
               onError: (e) => toast.error("Can't undo", { description: errorText(e) }),
             })
           }

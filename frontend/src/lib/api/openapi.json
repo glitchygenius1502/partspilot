@@ -198,7 +198,8 @@
           "rejected",
           "blocked",
           "undone",
-          "expired"
+          "expired",
+          "failed"
         ],
         "title": "ActionStatus",
         "type": "string"
@@ -477,6 +478,29 @@
           "check"
         ],
         "title": "AuditPage",
+        "type": "object"
+      },
+      "AuthorizationIn": {
+        "properties": {
+          "approved": {
+            "title": "Approved",
+            "type": "boolean"
+          },
+          "how": {
+            "default": "by phone",
+            "enum": [
+              "by phone",
+              "in person",
+              "by email"
+            ],
+            "title": "How",
+            "type": "string"
+          }
+        },
+        "required": [
+          "approved"
+        ],
+        "title": "AuthorizationIn",
         "type": "object"
       },
       "AutonomyTier": {
@@ -1047,6 +1071,7 @@
           "JOB_STARTED",
           "JOB_COMPLETED",
           "CUSTOMER_REPLIED",
+          "AUTHORIZATION_RECORDED",
           "TRANSFER_DISPATCHED",
           "TRANSFER_ARRIVED",
           "BACKORDER_NOTICE",
@@ -1401,6 +1426,29 @@
           "adjustment_rate"
         ],
         "title": "InventoryLot",
+        "type": "object"
+      },
+      "LineAuthorization": {
+        "properties": {
+          "approved": {
+            "title": "Approved",
+            "type": "boolean"
+          },
+          "line_id": {
+            "title": "Line Id",
+            "type": "string"
+          },
+          "ro_id": {
+            "title": "Ro Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ro_id",
+          "line_id",
+          "approved"
+        ],
+        "title": "LineAuthorization",
         "type": "object"
       },
       "LinePart": {
@@ -3023,6 +3071,17 @@
             ],
             "title": "Resume At"
           },
+          "stall_remaining": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stall Remaining"
+          },
           "stalled_at": {
             "anyOf": [
               {
@@ -3101,6 +3160,7 @@
           "end",
           "pinned",
           "declined",
+          "stall_remaining",
           "opened_at",
           "booked_at",
           "channel",
@@ -5420,7 +5480,7 @@
     },
     "/api/events": {
       "post": {
-        "description": "ARC-shaped event ingestion. The simulator publishes through this same path.",
+        "description": "ARC-shaped shop-floor events. The simulator publishes through this same path.",
         "operationId": "ingest_event_api_events_post",
         "requestBody": {
           "content": {
@@ -5775,6 +5835,73 @@
         "summary": "Ro Detail",
         "tags": [
           "shop"
+        ]
+      }
+    },
+    "/api/ros/{ro_id}/lines/{line_id}/authorization": {
+      "post": {
+        "description": "The customer answered outside the text thread; the advisor records it.",
+        "operationId": "record_authorization_api_ros__ro_id__lines__line_id__authorization_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ro_id",
+            "required": true,
+            "schema": {
+              "title": "Ro Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "line_id",
+            "required": true,
+            "schema": {
+              "title": "Line Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthorizationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineAuthorization"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Record Authorization",
+        "tags": [
+          "governance"
         ]
       }
     },

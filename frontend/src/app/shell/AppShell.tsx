@@ -25,8 +25,9 @@ function useLiveConnection() {
   const token = useSession((s) => s.token)
   const qc = useQueryClient()
   useEffect(() => {
-    if (token) connectLive(token)
-    else disconnectLive()
+    if (!token) return
+    connectLive(token)
+    return () => disconnectLive() // leaving the app (or a cleared session) closes the socket too
   }, [token])
   useEffect(() => onResync(() => qc.invalidateQueries()), [qc])
   useEffect(

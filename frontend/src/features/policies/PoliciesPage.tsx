@@ -1,5 +1,5 @@
 import { CaretDownIcon, CaretUpIcon, CheckIcon, FlaskIcon, LockSimpleIcon, MinusIcon, PlusIcon, ShieldCheckIcon, TrashIcon, XIcon } from "@phosphor-icons/react"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
 
 import { AiMark } from "@/components/brand/AiMark"
@@ -27,23 +27,54 @@ const TIER_SOME: Record<AutonomyTier, string> = { advise: "", assist: "Shelf cou
 const TYPES = Object.keys(ACTION_TYPE) as ActionType[]
 const MODES: PolicyMode[] = ["auto", "approve", "block"]
 
-function NumberField({ value, onChange, prefix, suffix, label, disabled }: { value: number | null; onChange: (v: number | null) => void; prefix?: string; suffix?: string; label: string; disabled: boolean }) {
+/** Edits as text (so "12." and "0.5" survive typing) and commits a number only when it's valid. */
+function NumberField({
+  value,
+  onChange,
+  prefix,
+  suffix,
+  label,
+  disabled,
+  integer = false,
+}: {
+  value: number | null
+  onChange: (v: number | null) => void
+  prefix?: string
+  suffix?: string
+  label: string
+  disabled: boolean
+  integer?: boolean
+}) {
+  const [text, setText] = useState<string | null>(null) // non-null while the person is typing
+  const shown = text ?? (value == null ? "" : String(value))
+  const commit = (raw: string) => {
+    if (raw === "") return onChange(null)
+    const n = Number(raw)
+    if (Number.isFinite(n)) onChange(Math.min(100_000, integer ? Math.round(n) : Math.round(n * 100) / 100))
+  }
   return (
     <label className="flex items-center gap-1 rounded-md border border-border bg-background pr-2 pl-2 focus-within:ring-2 focus-within:ring-ring">
       <span className="sr-only">{label}</span>
-      {prefix && <span className="text-2xs text-fg-3">{prefix}</span>}
+      {prefix && <span className="text-2xs text-fg-3" aria-hidden="true">{prefix}</span>}
       <input
-        inputMode="decimal"
+        inputMode={integer ? "numeric" : "decimal"}
         disabled={disabled}
-        value={value ?? ""}
+        value={shown}
         placeholder="any"
         onChange={(e) => {
-          const raw = e.target.value.replace(/[^\d.]/g, "")
-          onChange(raw === "" ? null : Math.min(100000, Number(raw)))
+          const cleaned = e.target.value.replace(integer ? /[^\d]/g : /[^\d.]/g, "")
+          const [whole, ...rest] = cleaned.split(".")
+          const next = rest.length ? `${whole}.${rest.join("").slice(0, 2)}` : (whole ?? "")
+          setText(next)
+          if (next === "" || /^\d+(\.\d{1,2})?$/.test(next)) commit(next)
+        }}
+        onBlur={() => {
+          if (text != null && text !== ".") commit(text.replace(/\.$/, ""))
+          setText(null)
         }}
         className="h-7 w-14 bg-transparent font-mono text-xs tabular outline-none placeholder:text-fg-4 disabled:opacity-60"
       />
-      {suffix && <span className="text-2xs text-fg-3">{suffix}</span>}
+      {suffix && <span className="text-2xs text-fg-3" aria-hidden="true">{suffix}</span>}
     </label>
   )
 }
@@ -60,7 +91,7 @@ function RuleRow({ rule, index, editable, onChange, onRemove, onMove, last }: { 
         <Icon className="size-4 text-fg-3" /> {meta.plural}
       </span>
       <Select value={rule.mode} onValueChange={(v) => set("mode", v as PolicyMode)} disabled={!editable}>
-        <SelectTrigger size="sm" className={cn("h-7 text-xs", rule.mode === "block" && "text-danger", rule.mode === "auto" && "text-brand-ink")}>
+        <SelectTrigger size="sm" aria-label={`${meta.plural}: what PartsPilot may do`} className={cn("h-7 text-xs", rule.mode === "block" && "text-danger", rule.mode === "auto" && "text-brand-ink")}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -72,31 +103,31 @@ function RuleRow({ rule, index, editable, onChange, onRemove, onMove, last }: { 
         </SelectContent>
       </Select>
       <div className="flex flex-wrap items-center gap-2">
-        {showCost && <NumberField label="Maximum landed cost" prefix="≤ $" value={rule.max_cost} onChange={(v) => set("max_cost", v)} disabled={!editable} />}
+        {showCost && <NumberField label={`${meta.plural}: maximum landed cost in dollars`} prefix="≤ $" value={rule.max_cost} onChange={(v) => set("max_cost", v)} disabled={!editable} />}
         {rule.action_type === "transfer_request" && (
           <>
-            <NumberField label="Maximum distance" prefix="≤" suffix="mi" value={rule.max_distance_mi} onChange={(v) => set("max_distance_mi", v)} disabled={!editable} />
+            <NumberField label={`${meta.plural}: maximum distance in miles`} prefix="≤" suffix="mi" value={rule.max_distance_mi} onChange={(v) => set("max_distance_mi", v)} disabled={!editable} />
             <label className="flex items-center gap-1.5 text-2xs text-fg-2">
-              <Switch size="sm" checked={rule.group_only} onCheckedChange={(v) => set("group_only", v)} disabled={!editable} />
+              <Switch size="sm" checked={rule.group_only} onCheckedChange={(v) => set("group_only", v)} disabled={!editable} aria-label={`${meta.plural}: our group only`} />
               Our group only
             </label>
           </>
         )}
         {rule.action_type === "schedule_commit" && (
-          <NumberField label="Maximum changes" prefix="≤" suffix="moves" value={rule.max_changes} onChange={(v) => set("max_changes", v == null ? null : Math.round(v))} disabled={!editable} />
+          <NumberField integer label={`${meta.plural}: maximum schedule changes`} prefix="≤" suffix="moves" value={rule.max_changes} onChange={(v) => set("max_changes", v)} disabled={!editable} />
         )}
         {!showCost && rule.action_type !== "schedule_commit" && <span className="text-2xs text-fg-3">No limits for this kind of action</span>}
       </div>
       <div className="flex items-center gap-0.5">
         {editable && (
           <>
-            <Button size="icon-xs" variant="ghost" aria-label="Move up" disabled={index === 0} onClick={() => onMove(-1)}>
+            <Button size="icon-xs" variant="ghost" aria-label={`Move ${meta.plural} rule up`} disabled={index === 0} onClick={() => onMove(-1)}>
               <CaretUpIcon />
             </Button>
-            <Button size="icon-xs" variant="ghost" aria-label="Move down" disabled={last} onClick={() => onMove(1)}>
+            <Button size="icon-xs" variant="ghost" aria-label={`Move ${meta.plural} rule down`} disabled={last} onClick={() => onMove(1)}>
               <CaretDownIcon />
             </Button>
-            <Button size="icon-xs" variant="ghost" aria-label="Remove rule" onClick={onRemove}>
+            <Button size="icon-xs" variant="ghost" aria-label={`Remove ${meta.plural} rule`} onClick={onRemove}>
               <TrashIcon />
             </Button>
           </>
@@ -113,15 +144,17 @@ function Trial({ storeId, tier, rules }: { storeId: string; tier: AutonomyTier; 
   const [group, setGroup] = useState(true)
   const [changes, setChanges] = useState<number | null>(2)
   const [result, setResult] = useState<PolicyDecision | null>(null)
+  const latest = useRef(0)
   useEffect(() => {
+    const ask = ++latest.current
     const t = window.setTimeout(() => {
       api
         .post<PolicyDecision>(`/api/stores/${storeId}/policy/trial`, {
           policy: { tier, rules },
           action: { type, cost: cost ?? 0, distance_mi: miles, same_group: group, changes: changes ?? 0 },
         })
-        .then(setResult)
-        .catch(() => setResult(null))
+        .then((r) => ask === latest.current && setResult(r)) // ignore answers to older questions
+        .catch(() => ask === latest.current && setResult(null))
     }, 180)
     return () => window.clearTimeout(t)
   }, [storeId, tier, rules, type, cost, miles, group, changes])
@@ -146,16 +179,16 @@ function Trial({ storeId, tier, rules }: { storeId: string; tier: AutonomyTier; 
             ))}
           </SelectContent>
         </Select>
-        {(type === "transfer_request" || type === "vendor_po") && <NumberField label="Cost" prefix="$" value={cost} onChange={setCost} disabled={false} />}
+        {(type === "transfer_request" || type === "vendor_po") && <NumberField label="Trial action cost in dollars" prefix="$" value={cost} onChange={setCost} disabled={false} />}
         {type === "transfer_request" && (
           <>
-            <NumberField label="Distance" suffix="mi" value={miles} onChange={setMiles} disabled={false} />
+            <NumberField label="Trial transfer distance in miles" suffix="mi" value={miles} onChange={setMiles} disabled={false} />
             <label className="flex items-center gap-1.5 text-2xs text-fg-2">
-              <Switch size="sm" checked={group} onCheckedChange={setGroup} /> From a store in our group
+              <Switch size="sm" checked={group} onCheckedChange={setGroup} aria-label="Trial transfer from a store in our group" /> From a store in our group
             </label>
           </>
         )}
-        {type === "schedule_commit" && <NumberField label="Changes" suffix="moves" value={changes} onChange={setChanges} disabled={false} />}
+        {type === "schedule_commit" && <NumberField integer label="Trial re-plan changes" suffix="moves" value={changes} onChange={setChanges} disabled={false} />}
       </div>
       {result && (
         <div className={cn("mx-4 mb-4 flex items-start gap-2 rounded-md px-3 py-2 text-xs", tone === "ok" ? "bg-ok-soft" : tone === "danger" ? "bg-danger-soft" : "bg-warn-soft")}>
@@ -186,7 +219,8 @@ export function PoliciesPage() {
   const curTier = mine.tier ?? view?.policy.tier ?? "assist"
   const curRules = useMemo(() => mine.rules ?? view?.policy.rules ?? [], [mine.rules, view])
   const dirty = !!view && (curTier !== view.policy.tier || JSON.stringify(curRules) !== JSON.stringify(view.policy.rules))
-  const editable = !!view?.can_edit
+  const canEdit = !!view?.can_edit
+  const editable = canEdit && !save.isPending // no edits while a save is in flight
 
   const update = (i: number, r: PolicyRule) => setRules(curRules.map((x, j) => (j === i ? r : x)))
   const remove = (i: number) => setRules(curRules.filter((_, j) => j !== i))
@@ -223,7 +257,7 @@ export function PoliciesPage() {
             : undefined
         }
         actions={
-          !editable && view ? (
+          !canEdit && view ? (
             <Badge variant="outline">
               <LockSimpleIcon /> View only. Store managers can change this.
             </Badge>
@@ -329,7 +363,7 @@ export function PoliciesPage() {
           <Trial storeId={storeId} tier={curTier} rules={curRules} />
         </div>
       </div>
-      {editable && dirty && (
+      {canEdit && dirty && (
         <div className="flex shrink-0 items-center gap-3 border-t border-border bg-surface px-6 py-3">
           <span className="text-sm text-fg-2">Unsaved changes</span>
           <span className="text-xs text-fg-3">Saving is logged with your name.</span>

@@ -84,10 +84,26 @@ def _pay_policy(pay: PayType, ptype: PartType) -> tuple[bool, str | None, bool]:
 ACTIVE_TRANSFER = {"requested", "pending_approval", "approved", "dispatched"}
 
 
-def in_flight(world: World, ro_id: str, line_id: str) -> str | None:
-    """Plain description of a transfer or order already working on this line."""
+def same_part(world: World, a: str, b: str) -> bool:
+    """Same need: identical, superseded either way, or an approved equivalent of one another."""
+    if a == b or b in interchangeable(world, a) or a in interchangeable(world, b):
+        return True
+    pa, pb = world.parts.get(a), world.parts.get(b)
+    return bool((pa and pa.equivalent_of == b) or (pb and pb.equivalent_of == a))
+
+
+def in_flight(world: World, ro_id: str, line_id: str, part_no: str | None = None) -> str | None:
+    """Plain description of a transfer or order already working on this part (or line, if no part given)."""
+
+    def covers(other: str, substituted_for: str | None = None) -> bool:
+        if part_no is None:
+            return True
+        return same_part(world, part_no, other) or (
+            substituted_for is not None and same_part(world, part_no, substituted_for)
+        )
+
     for x in world.transfers.values():
-        if x.ro_id == ro_id and x.line_id == line_id and x.status in ACTIVE_TRANSFER:
+        if x.ro_id == ro_id and x.line_id == line_id and x.status in ACTIVE_TRANSFER and covers(x.part_no):
             store = world.stores[x.from_store].short_name
             state = {
                 "requested": "requested",
@@ -103,6 +119,7 @@ def in_flight(world: World, ro_id: str, line_id: str) -> str | None:
             and po.line_id == line_id
             and inbound
             and inbound.status in ("ordered", "in_transit")
+            and covers(po.part_no, po.substituted_for)
         ):
             return f"Ordered from {po.vendor_name}: ETA {clock(inbound.eta_p50)}."
     return None
@@ -319,7 +336,7 @@ def find_sources(
         recommended_id=best.id if best else None,
         summary=_summary(best, options, need),
         generated_at=now,
-        in_flight=in_flight(world, ro.id, line.id),
+        in_flight=in_flight(world, ro.id, line.id, part_no),
     )
 
 

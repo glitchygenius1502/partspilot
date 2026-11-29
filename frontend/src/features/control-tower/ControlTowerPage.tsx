@@ -20,7 +20,7 @@ import { useBoard } from "@/lib/shop"
 import { fmtClock, usd } from "@/lib/time"
 import { useViewStoreId } from "@/lib/ui"
 import { usePrefs, type Zoom } from "@/lib/prefs"
-import { cn } from "@/lib/utils"
+import { cn, isTypingTarget } from "@/lib/utils"
 
 import { BayBoard } from "./BayBoard"
 import { MomentsMenu } from "./MomentsMenu"
@@ -75,8 +75,19 @@ function AsideTabs({ tab, onTab, waiting }: { tab: AsideTab; onTab: (t: AsideTab
     <button
       type="button"
       role="tab"
+      id={`aside-tab-${id}`}
       aria-selected={tab === id}
+      aria-controls="aside-panel"
+      tabIndex={tab === id ? 0 : -1}
       onClick={() => onTab(id)}
+      onKeyDown={(e) => {
+        if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+          e.preventDefault()
+          const next: AsideTab = id === "inbox" ? "techs" : "inbox"
+          onTab(next)
+          document.getElementById(`aside-tab-${next}`)?.focus()
+        }
+      }}
       className={cn(
         "relative flex h-9 items-center gap-1.5 px-1 text-2xs font-medium tracking-wide uppercase transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         tab === id ? "text-foreground" : "text-fg-3 hover:text-fg-2"
@@ -227,7 +238,7 @@ export function ControlTowerPage() {
   }
   useEffect(() => {
     if (!proposal) return
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setProposal(null)
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !isTypingTarget(e) && setProposal(null)
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
   }, [proposal])
@@ -366,11 +377,13 @@ export function ControlTowerPage() {
             ) : (
               <motion.div key="side" className="flex min-h-0 flex-1 flex-col" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
                 {hasInbox && <AsideTabs tab={tab} onTab={setTab} waiting={waiting} />}
-                {hasInbox && tab === "inbox" ? (
-                  <ActionInbox storeId={storeId} onFocusRo={select} />
-                ) : (
-                  <TechRoster techs={board?.technicians} ros={ros} clock={clock} loading={isLoading} hideHeader={hasInbox} />
-                )}
+                <div id="aside-panel" role={hasInbox ? "tabpanel" : undefined} aria-labelledby={hasInbox ? `aside-tab-${tab}` : undefined} className="flex min-h-0 flex-1 flex-col">
+                  {hasInbox && tab === "inbox" ? (
+                    <ActionInbox storeId={storeId} onFocusRo={select} />
+                  ) : (
+                    <TechRoster techs={board?.technicians} ros={ros} clock={clock} loading={isLoading} hideHeader={hasInbox} />
+                  )}
+                </div>
               </motion.div>
             )}
           </AnimatePresence>

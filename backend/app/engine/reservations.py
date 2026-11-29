@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
-from app.domain.models import Minute, RepairOrder, Reservation
+from app.domain.models import Minute, RepairOrder, Reservation, ROStatus
 from app.engine.atp import atp
 from app.engine.fitment import interchangeable
 from app.engine.stock import need_time
 from app.sim.world import World
+
+HOLDING = {ROStatus.SCHEDULED, ROStatus.CHECKED_IN, ROStatus.IN_PROGRESS, ROStatus.WAITING_ON_PARTS}
 
 
 def holds_for(world: World, ro_id: str, line_id: str, part_no: str) -> list[Reservation]:
@@ -26,6 +28,8 @@ def reserved_for_line(world: World, ro_id: str, line_id: str, part_no: str) -> i
 def reserve_ro(world: World, ro: RepairOrder, now: Minute) -> list[str]:
     """Hold available stock (current number first, then superseded stock) for every open line part."""
     notes: list[str] = []
+    if ro.status not in HOLDING:
+        return notes  # finished, cancelled or no-show jobs never claim stock
     if ro.is_flex and ro.start is None:
         return notes  # internal backlog only claims stock once it's actually scheduled
     for line in ro.lines:
@@ -71,6 +75,8 @@ def issue_line_parts(world: World, ro: RepairOrder, line_id: str | None = None) 
     for line in ro.lines:
         if line_id is not None and line.id != line_id:
             continue
+        if not line.authorized:
+            continue  # nothing leaves the shelf for work the customer hasn't approved
         for lp in line.parts:
             if lp.issued:
                 continue

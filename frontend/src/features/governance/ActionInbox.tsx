@@ -18,7 +18,7 @@ export function ActionInbox({ storeId, onFocusRo }: { storeId: string; onFocusRo
   const tier = policy?.policy.tier
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col" aria-label="Action inbox">
+    <section className="flex min-h-0 flex-1 flex-col" aria-label="Action inbox" data-focus-scope>
       <div className="min-h-0 flex-1 overflow-auto">
         {tier && (
           <Link
@@ -58,7 +58,11 @@ export function ActionInbox({ storeId, onFocusRo }: { storeId: string; onFocusRo
         )}
         {recent.length > 0 && (
           <>
-            <h3 className="sticky top-0 z-10 border-y border-border bg-surface px-4 py-1.5 text-2xs font-medium tracking-wide text-fg-3 uppercase">
+            <h3
+              tabIndex={-1}
+              data-focus-fallback
+              className="sticky top-0 z-10 border-y border-border bg-surface px-4 py-1.5 text-2xs font-medium tracking-wide text-fg-3 uppercase outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
               Recent decisions
             </h3>
             <ul className="divide-y divide-border">

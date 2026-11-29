@@ -66,6 +66,9 @@ function useInvalidateAfterAction() {
     qc.invalidateQueries({ queryKey: ["actions", sid] })
     qc.invalidateQueries({ queryKey: ["audit", sid] })
     qc.invalidateQueries({ queryKey: ["transfers", sid] })
+    qc.invalidateQueries({ queryKey: ["orders", sid] })
+    qc.invalidateQueries({ queryKey: ["notifications", sid] })
+    qc.invalidateQueries({ queryKey: ["board", sid] }) // an undone plan puts jobs back
     if (a?.ro_id) {
       qc.invalidateQueries({ queryKey: shopKeys.ro(sid, a.ro_id) })
       qc.invalidateQueries({ queryKey: sourcingKeys.sources(sid, a.ro_id) })
@@ -165,6 +168,19 @@ export function useReply(roId: string) {
   })
 }
 
+export function useRecordAuthorization(roId: string) {
+  const qc = useQueryClient()
+  const sid = useSession((s) => s.sessionId)
+  return useMutation({
+    mutationFn: ({ lineId, approved, how }: { lineId: string; approved: boolean; how: "by phone" | "in person" }) =>
+      api.post(`/api/ros/${roId}/lines/${lineId}/authorization`, { approved, how }),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: shopKeys.ro(sid, roId) })
+      qc.invalidateQueries({ queryKey: ["actions", sid] })
+    },
+  })
+}
+
 export function useShelfChecks(storeId: string, enabled = true) {
   const sid = useSession((s) => s.sessionId)
   return useQuery({
@@ -210,6 +226,8 @@ export function applyGovernanceDelta(qc: QueryClient, sid: string | null, delta:
     if (delta.shelf_checks.some((c) => c.store_id === store)) qc.invalidateQueries({ queryKey: govKeys.checks(sid, store) })
   }
   for (const p of delta.policies) qc.invalidateQueries({ queryKey: govKeys.policy(sid, p.store_id) })
+  if (delta.inbound.length || delta.actions.some((a) => a.type === "vendor_po"))
+    qc.invalidateQueries({ queryKey: ["orders", sid] })
   for (const m of delta.messages) qc.invalidateQueries({ queryKey: shopKeys.ro(sid, m.ro_id) })
   for (const a of delta.actions) if (a.ro_id) qc.invalidateQueries({ queryKey: shopKeys.ro(sid, a.ro_id) })
   if (delta.audit_seq) qc.invalidateQueries({ queryKey: ["audit", sid] })

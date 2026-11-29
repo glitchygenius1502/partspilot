@@ -27,6 +27,7 @@ export const ACTION_STATUS: Record<ActionStatus, { label: string; tone: Tone }> 
   blocked: { label: "Blocked", tone: "danger" },
   undone: { label: "Undone", tone: "neutral" },
   expired: { label: "No longer needed", tone: "neutral" },
+  failed: { label: "Couldn't run", tone: "danger" },
 }
 
 export const STATUS_BADGE: Record<Tone, "default" | "ok" | "warn" | "danger" | "info" | "brand"> = {

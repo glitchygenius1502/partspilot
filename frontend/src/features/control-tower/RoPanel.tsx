@@ -13,7 +13,8 @@ import {
   WrenchIcon,
   XIcon,
 } from "@phosphor-icons/react"
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
+import { toast } from "sonner"
 
 import { StatusDot } from "@/components/common/StatusDot"
 import { Badge } from "@/components/ui/badge"
@@ -21,7 +22,8 @@ import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { PartCheck, RODetail, Technician } from "@/lib/api/types"
-import { useCanDecide } from "@/lib/governance"
+import { ApiError } from "@/lib/api/client"
+import { useCanDecide, useRecordAuthorization } from "@/lib/governance"
 import { useStores } from "@/lib/queries"
 import { useSession } from "@/lib/session"
 import { useRoDetail } from "@/lib/shop"
@@ -32,7 +34,7 @@ import { MessageThread } from "@/features/governance/MessageThread"
 import { AgentConversation } from "@/features/sourcing/AgentConversation"
 import { SourcingPanel } from "@/features/sourcing/SourcingPanel"
 import { fmtClock, fmtDuration, fmtRange, usd, usd2 } from "@/lib/time"
-import { cn } from "@/lib/utils"
+import { cn, isTypingTarget } from "@/lib/utils"
 
 import {
   CHECKPOINT_LABEL,
@@ -100,12 +102,48 @@ function PartRow({ pc }: { pc: PartCheck }) {
   )
 }
 
+/** The customer answered on the phone or at the counter: record it so the work can go ahead (or come off). */
+function RecordAnswer({ roId, lineId, name }: { roId: string; lineId: string; name: string }) {
+  const record = useRecordAuthorization(roId)
+  const [how, setHow] = useState<"by phone" | "in person">("by phone")
+  const answer = (approved: boolean) =>
+    record.mutate(
+      { lineId, approved, how },
+      {
+        onSuccess: () => toast(approved ? `Recorded: ${name} approved` : `Recorded: ${name} declined`),
+        onError: (e) => toast.error("Couldn't record that", { description: e instanceof ApiError ? e.detail : undefined }),
+      }
+    )
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md border border-dashed border-border-strong px-2.5 py-2 text-2xs text-fg-3">
+      <span>{name} answered</span>
+      <select
+        value={how}
+        onChange={(e) => setHow(e.target.value as "by phone" | "in person")}
+        aria-label="How the customer answered"
+        className="h-6 rounded-sm border border-border bg-background px-1 text-2xs text-fg-2"
+      >
+        <option value="by phone">by phone</option>
+        <option value="in person">in person</option>
+      </select>
+      <Button size="xs" variant="outline" disabled={record.isPending} onClick={() => answer(true)}>
+        Approved
+      </Button>
+      <Button size="xs" variant="ghost" disabled={record.isPending} onClick={() => answer(false)}>
+        Declined
+      </Button>
+    </div>
+  )
+}
+
 function Header({ d, tech, onClose }: { d: RODetail; tech: Technician | undefined; onClose: () => void }) {
   const { ro, vehicle, customer } = d
   return (
     <header className="border-b border-border px-5 pt-4 pb-4">
       <div className="flex items-center gap-2">
-        <h2 className="font-mono text-base font-semibold tracking-tight">RO {ro.number}</h2>
+        <h2 tabIndex={-1} data-focus-fallback className="rounded-xs font-mono text-base font-semibold tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          RO {ro.number}
+        </h2>
         <span className="flex items-center gap-1.5 text-xs text-fg-2">
           <StatusDot tone={STATUS_TONE[ro.status]} pulse={ro.status === "in_progress"} />
           {STATUS_LABEL[ro.status]}
@@ -175,7 +213,7 @@ export function RoPanel({
   const storeNames = Object.fromEntries((stores ?? []).map((s) => [s.id, s.short_name]))
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose()
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !isTypingTarget(e) && onClose()
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
   }, [onClose])
@@ -205,8 +243,9 @@ export function RoPanel({
   const pendingActions = d.actions.filter((a) => a.status === "pending_approval")
   const decidedActions = d.actions.filter((a) => a.status !== "pending_approval" && a.status !== "proposed")
   const sentTexts = d.messages.filter((m) => m.status === "delivered" || m.status === "replied")
+  const canAnswer = !!persona && persona.store_id === d.ro.store_id && ["service_manager", "advisor"].includes(persona.role)
   return (
-    <div className="flex min-h-0 flex-1 flex-col" aria-label={`Repair order ${d.ro.number}`}>
+    <div className="flex min-h-0 flex-1 flex-col" aria-label={`Repair order ${d.ro.number}`} data-focus-scope>
       <Header d={d} tech={d.ro.tech_id ? techs.get(d.ro.tech_id) : undefined} onClose={onClose} />
       <div className="min-h-0 flex-1 overflow-auto">
         {risk && (
@@ -334,6 +373,7 @@ export function RoPanel({
                       )}
                     </div>
                   )}
+                  {!line.authorized && canAnswer && <RecordAnswer roId={d.ro.id} lineId={line.id} name={d.customer.first_name} />}
                   {checks.length > 0 ? (
                     <ul className="mt-1 divide-y divide-border">
                       {checks.map((pc) => (

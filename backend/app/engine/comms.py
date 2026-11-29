@@ -49,11 +49,6 @@ OPTIONS = {
         "es": ["Aprobar", "Rechazar"],
         "hi": ["मंज़ूर", "मना"],
     },
-    MessageIntent.SCHEDULE_CHANGE: {
-        "en": ["Confirm", "Keep my time"],
-        "es": ["Confirmar", "Mantener mi hora"],
-        "hi": ["पुष्टि करें", "पुराना समय रखें"],
-    },
 }
 
 TEMPLATES: dict[str, dict[MessageIntent, str]] = {
@@ -70,8 +65,7 @@ TEMPLATES: dict[str, dict[MessageIntent, str]] = {
         ),
         MessageIntent.SCHEDULE_CHANGE: (
             "Hi {name}, good news from {store} Service: we can start your {vehicle} at "
-            "{start} instead of {old}. It should be ready by {ready}. Reply 1 to confirm "
-            "or 2 to keep your original time."
+            "{start} instead of {old}. It should be ready by {ready}."
         ),
         MessageIntent.BACK_ON_TRACK: (
             "Hi {name}, an update from {store} Service: the part for your {vehicle} is "
@@ -95,7 +89,7 @@ TEMPLATES: dict[str, dict[MessageIntent, str]] = {
         MessageIntent.SCHEDULE_CHANGE: (
             "Hola {name}, buenas noticias del servicio de {store}: podemos empezar con su "
             "{vehicle} a las {start} en lugar de las {old}. Debería estar listo a las "
-            "{ready}. Responda 1 para confirmar o 2 para mantener su hora original."
+            "{ready}."
         ),
         MessageIntent.BACK_ON_TRACK: (
             "Hola {name}, novedades del servicio de {store}: la pieza para su {vehicle} ya "
@@ -117,8 +111,7 @@ TEMPLATES: dict[str, dict[MessageIntent, str]] = {
         ),
         MessageIntent.SCHEDULE_CHANGE: (
             "नमस्ते {name}, {store} सर्विस से अच्छी खबर: हम आपकी {vehicle} का काम {old} की "
-            "जगह {start} पर शुरू कर सकते हैं। गाड़ी {ready} तक तैयार होनी चाहिए। पुष्टि "
-            "के लिए 1, या पुराना समय रखने के लिए 2 भेजें।"
+            "जगह {start} पर शुरू कर सकते हैं। गाड़ी {ready} तक तैयार होनी चाहिए।"
         ),
         MessageIntent.BACK_ON_TRACK: (
             "नमस्ते {name}, {store} सर्विस से अपडेट: आपकी {vehicle} का पार्ट आ गया है और काम "

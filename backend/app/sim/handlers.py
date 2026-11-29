@@ -7,7 +7,7 @@ clock, apply the event, re-run detection for affected stores, publish one live d
 from __future__ import annotations
 
 import random
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 
 from app.data.catalog import IMMOBILIZING_OPS, OP_CODES
@@ -15,18 +15,21 @@ from app.data.ro_factory import ROSpec, ro_from_spec
 from app.domain.events import Event, EventType
 from app.domain.insight import Checkpoint
 from app.domain.models import (
+    ActionStatus,
+    ActionType,
     InboundStatus,
     InventoryLot,
     LineStatus,
     Minute,
+    PayType,
     RepairOrder,
     Reservation,
     ROLine,
     ROStatus,
 )
-from app.domain.sourcing import SourceOption
+from app.domain.sourcing import SourceOption, TransferStatus
 from app.domain.ws import WsDelta
-from app.engine.actions import autopilot
+from app.engine.actions import autopilot, human_sourcing, notify
 from app.engine.audit import record
 from app.engine.detector import OPEN_STATUSES, evaluate_store
 from app.engine.eligibility import duration_minutes
@@ -40,25 +43,12 @@ from app.engine.negotiation import (
 )
 from app.engine.optimizer.planner import PlanError, apply_plan
 from app.engine.ordering import OrderError, place_order, use_superseded
-from app.engine.reservations import issue_line_parts, release_ro, reserve_ro, reserved_for_line
+from app.engine.reservations import HOLDING, issue_line_parts, release_ro, reserve_ro, reserved_for_line
 from app.engine.sourcing import find_sources, in_flight
 from app.sim import governance_handlers as gov
+from app.sim.effects import Effects
 from app.sim.world import World
 from app.time_fmt import clock
-
-
-@dataclass
-class Effects:
-    stores: set[str] = field(default_factory=set)
-    ros: set[str] = field(default_factory=set)
-    checkpoints: dict[str, Checkpoint] = field(default_factory=dict)
-    transfers: set[str] = field(default_factory=set)
-
-    def touch(self, ro: RepairOrder, checkpoint: Checkpoint | None = None) -> None:
-        self.stores.add(ro.store_id)
-        self.ros.add(ro.id)
-        if checkpoint is not None:
-            self.checkpoints[ro.id] = checkpoint
 
 
 class EventError(ValueError):
@@ -73,8 +63,10 @@ def _ro(world: World, payload: dict[str, object]) -> RepairOrder:
     return ro
 
 
-def _parts_ready(world: World, ro: RepairOrder) -> bool:
+def _parts_ready(world: World, ro: RepairOrder, authorized_only: bool = False) -> bool:
     for line in ro.lines:
+        if authorized_only and not line.authorized:
+            continue  # waiting for the customer's yes doesn't hold up the rest of the job
         for lp in line.parts:
             if lp.issued:
                 continue
@@ -83,21 +75,40 @@ def _parts_ready(world: World, ro: RepairOrder) -> bool:
     return True
 
 
-def _authorized(world: World, ro: RepairOrder, t: Minute, fx: Effects) -> bool:
-    """Customer-pay work found mid-repair can't go ahead until the customer says yes."""
+def _authorized(world: World, ro: RepairOrder, t: Minute, fx: Effects, what: str = "Parts are here") -> bool:
+    """Customer-pay work found after write-up can't go ahead until the customer says yes."""
     pending = [ln for ln in ro.lines if not ln.authorized]
     if not pending:
         return True
-    timeline = world.timelines.get(ro.id, [])
-    if not any(e.kind == "authorization_wait" for e in timeline):
+    key = f"authorization_wait:{pending[0].id}:{what}"
+    if key not in world.flags:
+        world.flags.add(key)
         world.note(
             ro.id,
             t,
             "authorization_wait",
-            f"Parts are here, waiting for the customer to approve the {pending[0].description.lower()}.",
+            f"{what}; waiting for the customer to approve the {pending[0].description.lower()}.",
         )
         fx.touch(ro)
     return False
+
+
+def _stall(world: World, ro: RepairOrder, t: Minute, fx: Effects, text: str) -> None:
+    ro.status = ROStatus.WAITING_ON_PARTS
+    ro.stalled_at = t
+    ro.stall_remaining = max(0, (ro.end or t) - t) if ro.end is not None else None
+    world.note(ro.id, t, "stall", text)
+    fx.touch(ro, Checkpoint.STALL)
+    bay = world.bays.get(ro.bay_id or "")
+    notify(
+        world,
+        ro.store_id,
+        t,
+        "stall",
+        f"RO {ro.number} stalled{' in ' + bay.name if bay else ''}",
+        text,
+        ro.id,
+    )
 
 
 def _start_job(world: World, ro: RepairOrder, t: Minute, fx: Effects) -> None:
@@ -106,17 +117,13 @@ def _start_job(world: World, ro: RepairOrder, t: Minute, fx: Effects) -> None:
     if ro.opened_at is None:
         ro.opened_at = min(t, ro.arrival_time)
     reserve_ro(world, ro, t)
-    if not _parts_ready(world, ro):
-        # Discovered at the bay: the classic stall.
-        ro.status = ROStatus.WAITING_ON_PARTS
-        ro.stalled_at = t
-        world.note(ro.id, t, "stall", "Job couldn't start: parts not on the shelf.")
-        fx.touch(ro, Checkpoint.STALL)
+    if not _parts_ready(world, ro, authorized_only=True):
+        _stall(world, ro, t, fx, "Job couldn't start: parts not on the shelf.")  # the classic stall
         return
-    issue_line_parts(world, ro)
+    issue_line_parts(world, ro)  # skips work the customer hasn't approved yet
     ro.status = ROStatus.IN_PROGRESS
     for line in ro.lines:
-        if line.status == LineStatus.PENDING:
+        if line.status == LineStatus.PENDING and line.authorized:
             line.status = LineStatus.IN_PROGRESS
     world.note(ro.id, t, "start", "Work started.")
     fx.touch(ro)
@@ -131,10 +138,14 @@ def _complete_job(world: World, ro: RepairOrder, t: Minute, fx: Effects) -> None
     fx.touch(ro)
 
 
-def advance_to(world: World, t: Minute, emit: bool = True, fx: Effects | None = None) -> Effects:
-    """Move the shop forward to time t: check-ins, job starts and finishes, deliveries."""
+def advance_to(
+    world: World, t: Minute, emit: bool = True, fx: Effects | None = None, force: bool = False
+) -> Effects:
+    """Move the shop forward to time t: check-ins, job starts and finishes, deliveries.
+
+    `force` re-checks what is due right now (a decision can make a waiting job ready this minute)."""
     fx = fx or Effects()
-    if t <= world.clock.t and world.events:
+    if t <= world.clock.t and world.events and not force:
         return fx
     fx.stores |= _progress_transfers(world, t, fx)
     for inbound in sorted(world.inbound.values(), key=lambda i: i.eta_p50):
@@ -165,7 +176,12 @@ def advance_to(world: World, t: Minute, emit: bool = True, fx: Effects | None = 
             tech = world.technicians.get(ro.tech_id or "")
             world.note(ro.id, ro.resume_at, "start", f"Work resumed{' by ' + tech.name if tech else ''}.")
             fx.touch(ro)
-        if ro.end is not None and ro.end <= t and ro.status == ROStatus.IN_PROGRESS:
+        if (
+            ro.end is not None
+            and ro.end <= t
+            and ro.status == ROStatus.IN_PROGRESS
+            and _authorized(world, ro, ro.end, fx, "The rest of the work is done")
+        ):
             _complete_job(world, ro, ro.end, fx)
     fx.stores |= _progress_transfers(world, t, fx)
     world.clock.t = max(world.clock.t, t)
@@ -197,6 +213,8 @@ def _receive(world: World, inbound_id: str, t: Minute, fx: Effects) -> None:
             for lp in line.parts:
                 if lp.inbound_id == inbound.id:
                     lp.inbound_id = None
+                    if ro.status not in HOLDING:
+                        continue  # the job is finished or gone: the part simply goes on the shelf
                     rid = world.next_id("rsv")
                     world.reservations[rid] = Reservation(
                         id=rid,
@@ -216,8 +234,28 @@ def _receive(world: World, inbound_id: str, t: Minute, fx: Effects) -> None:
             else f"Special-order part received ({inbound.part_no})"
         )
         world.note(ro.id, t, "parts", f"{what}.")
-        if ro.status == ROStatus.WAITING_ON_PARTS and _parts_ready(world, ro):
+        resumable = ro.status == ROStatus.WAITING_ON_PARTS and _parts_ready(world, ro)
+        if resumable:
             world.note(ro.id, t, "parts", "Parts arrived. Ready to resume.")
+            if ro.resume_at is not None and ro.resume_at < t:
+                shift = t - ro.resume_at  # it came later than the plan assumed; the rest moves with it
+                ro.resume_at = t
+                ro.end = (ro.end or t) + shift
+        if ro.status in HOLDING:
+            desc = (
+                world.parts[inbound.part_no].description
+                if inbound.part_no in world.parts
+                else inbound.part_no
+            )
+            notify(
+                world,
+                ro.store_id,
+                t,
+                "arrival",
+                f"{desc} arrived for RO {ro.number}",
+                "Ready to resume." if resumable else f"{what}.",
+                ro.id,
+            )
         fx.touch(ro)
     # Fresh stock goes to whoever is waiting, earliest need first.
     waiting = [ro for ro in world.ros_for(inbound.store_id) if ro.status in OPEN_STATUSES]
@@ -249,21 +287,35 @@ def _book(world: World, event: Event, fx: Effects) -> None:
     fx.touch(ro, Checkpoint.BOOKING)
 
 
+def _next_line_id(ro: RepairOrder) -> str:
+    """Line ids only ever go up, so a declined line's id is never reused."""
+    used = {ln.id for ln in ro.lines}
+    n = len(ro.lines) + len(ro.declined) + 1
+    while f"{ro.id}-l{n}" in used:
+        n += 1
+    return f"{ro.id}-l{n}"
+
+
 def _add_line(world: World, event: Event, fx: Effects) -> None:
     ro = _ro(world, event.payload)
+    if ro.status not in HOLDING:
+        raise EventError(f"RO {ro.number} is {ro.status.value.replace('_', ' ')}")
     code = str(event.payload.get("op", ""))
     if code not in OP_CODES:
         raise EventError(f"unknown op code {code}")
     vehicle = world.vehicles[ro.vehicle_vin]
     op = OP_CODES[code]
+    # Customer-pay work found after write-up needs the customer's yes (unless they gave it on the spot).
+    needs_ok = ro.pay_type == PayType.CUSTOMER and not event.payload.get("authorized")
     line = ROLine(
-        id=f"{ro.id}-l{len(ro.lines) + 1}",
+        id=_next_line_id(ro),
         op_code=code,
         description=op.description,
         flat_rate_hours=op.flat_rate_hours,
         parts=bom_for(world, code, vehicle),
         added_mid_repair=True,
         added_at=event.t,
+        authorized=not needs_ok,
     )
     ro.lines.append(line)
     note = str(event.payload.get("note", ""))
@@ -274,20 +326,30 @@ def _add_line(world: World, event: Event, fx: Effects) -> None:
     )
     reserve_ro(world, ro, event.t)
     in_bay = ro.status == ROStatus.IN_PROGRESS
-    if not _parts_ready(world, ro):
+    parts_here = all(reserved_for_line(world, ro.id, line.id, lp.part_no) >= lp.qty for lp in line.parts)
+    if not parts_here:
         line.status = LineStatus.WAITING_ON_PARTS
         if in_bay:
-            ro.status = ROStatus.WAITING_ON_PARTS
-            ro.stalled_at = event.t
             ro.pinned = code in IMMOBILIZING_OPS
             pinned = " The vehicle can't leave the lift." if ro.pinned else ""
-            world.note(ro.id, event.t, "stall", f"Work stopped: parts for the new line aren't here.{pinned}")
-        fx.touch(ro, Checkpoint.STALL if in_bay else Checkpoint.WRITE_UP)
+            _stall(world, ro, event.t, fx, f"Work stopped: parts for the new line aren't here.{pinned}")
+        else:
+            fx.touch(ro, Checkpoint.WRITE_UP)
         return
-    issue_line_parts(world, ro, line.id)
-    line.status = LineStatus.IN_PROGRESS if in_bay else LineStatus.PENDING
-    if ro.end is not None and ro.tech_id:
-        ro.end += duration_minutes(op.flat_rate_hours, world.technicians[ro.tech_id].efficiency)
+    minutes = (
+        duration_minutes(op.flat_rate_hours, world.technicians[ro.tech_id].efficiency) if ro.tech_id else 0
+    )
+    if not line.authorized:
+        line.status = LineStatus.PENDING  # parts are held; the work waits for the customer's answer
+    elif in_bay:
+        issue_line_parts(world, ro, line.id)
+        line.status = LineStatus.IN_PROGRESS
+        if ro.end is not None:
+            ro.end = max(ro.end, event.t) + minutes
+    else:
+        line.status = LineStatus.PENDING
+        if ro.end is not None:
+            ro.end += minutes
     fx.touch(ro, Checkpoint.MONITOR)
 
 
@@ -309,7 +371,7 @@ def _option(world: World, event: Event) -> tuple[RepairOrder, str, SourceOption]
 def _source(world: World, event: Event, fx: Effects) -> dict[str, Any]:
     by = str(event.payload.get("by", "PartsPilot"))
     ro, line_id, option = _option(world, event)
-    busy = in_flight(world, ro.id, line_id)
+    busy = in_flight(world, ro.id, line_id, str(event.payload.get("part_no", "")))
     if busy is not None:
         raise EventError(f"already being sourced. {busy}")
     created: dict[str, Any] = {}
@@ -332,6 +394,7 @@ def _source(world: World, event: Event, fx: Effects) -> dict[str, Any]:
             created["result"] = (
                 xfer.messages[-1].text if xfer.messages else f"Requested from {option.source_name}."
             )
+            _tell_supplier(world, xfer, event.t)
         else:
             po = place_order(world, ro, line_id, option, event.t, by)
             created["po_id"] = po.id
@@ -340,6 +403,49 @@ def _source(world: World, event: Event, fx: Effects) -> dict[str, Any]:
         raise EventError(str(exc)) from exc
     fx.touch(ro, Checkpoint.MONITOR)
     return created
+
+
+def _tell_supplier(world: World, xfer: Any, t: Minute) -> None:
+    to = world.stores[xfer.to_store].short_name
+    what = f"{xfer.qty or xfer.qty_requested} × {xfer.description.lower()}"
+    if xfer.status == TransferStatus.PENDING_APPROVAL:
+        agent = next((m.text for m in reversed(xfer.messages) if m.store_id == xfer.from_store), "")
+        notify(
+            world,
+            xfer.from_store,
+            t,
+            "transfer",
+            f"{to} asks for {what} (RO {xfer.ro_number})",
+            f"Your PartsPilot: {agent}" if agent else "Waiting for your approval on the Parts Desk.",
+        )
+    elif xfer.status == TransferStatus.APPROVED:
+        notify(
+            world,
+            xfer.from_store,
+            t,
+            "transfer",
+            f"Sending {what} to {to}",
+            f"Approved within your sharing limits. Leaves {clock(xfer.dispatch_at)}.",
+        )
+
+
+def _outcome_to_requester(world: World, xfer: Any, t: Minute, approved: bool, note: str) -> None:
+    supplier = world.stores[xfer.from_store].short_name
+    for a in world.actions.values():
+        if a.type == ActionType.TRANSFER_REQUEST and a.undo.get("transfer_id") == xfer.id:
+            a.result = (
+                f"{supplier} approved: {xfer.qty} on the way by {clock(xfer.ready_p80)}."
+                if approved
+                else f"{supplier} declined{': ' + note.rstrip('.') if note else ''}. "
+                "PartsPilot will look elsewhere."
+            )
+    title = (
+        f"{supplier} approved {xfer.qty} × {xfer.description.lower()} for RO {xfer.ro_number}"
+        if approved
+        else f"{supplier} declined the {xfer.description.lower()} for RO {xfer.ro_number}"
+    )
+    body = f"Arrives by {clock(xfer.ready_p80)}." if approved else (note or "PartsPilot will look elsewhere.")
+    notify(world, xfer.to_store, t, "transfer", title, body, xfer.ro_id)
 
 
 def _decide(world: World, event: Event, fx: Effects) -> None:
@@ -356,9 +462,22 @@ def _decide(world: World, event: Event, fx: Effects) -> None:
             raise EventError("decision must be approve or decline")
     except NegotiationError as exc:
         raise EventError(str(exc)) from exc
+    approved = xfer.status != TransferStatus.DECLINED
+    _outcome_to_requester(world, xfer, event.t, approved, str(event.payload.get("note", ""))[:200])
     fx.transfers.add(xfer.id)
     fx.stores |= {xfer.from_store, xfer.to_store}
     fx.touch(world.repair_orders[xfer.ro_id])
+
+
+def _slot(ro: RepairOrder) -> dict[str, Any]:
+    return {
+        "ro_id": ro.id,
+        "tech_id": ro.tech_id,
+        "bay_id": ro.bay_id,
+        "start": ro.start,
+        "end": ro.end,
+        "resume_at": ro.resume_at,
+    }
 
 
 def _apply_plan(world: World, event: Event, fx: Effects) -> dict[str, Any]:
@@ -366,49 +485,43 @@ def _apply_plan(world: World, event: Event, fx: Effects) -> dict[str, Any]:
     if plan is None:
         raise EventError("unknown plan")
     by = str(event.payload.get("by", "Service manager"))
-    touched = {a.ro_id for a in plan.assignments} | {c.ro_id for c in plan.diff}
-    previous = [
-        {
-            "ro_id": r.id,
-            "tech_id": r.tech_id,
-            "bay_id": r.bay_id,
-            "start": r.start,
-            "end": r.end,
-            "resume_at": r.resume_at,
-        }
-        for i in sorted(touched)
-        if (r := world.repair_orders.get(i)) is not None
-    ]
+    touched = sorted({a.ro_id for a in plan.assignments} | {c.ro_id for c in plan.diff})
+    previous = [_slot(world.repair_orders[i]) for i in touched if i in world.repair_orders]
     try:
         todo = apply_plan(world, plan, event.t, by)
     except PlanError as exc:
         raise EventError(str(exc)) from exc
+    applied = [_slot(world.repair_orders[i]) for i in touched if i in world.repair_orders]
+    # The plan's sourcing choices go through governance like any other pick: block rules still bind,
+    # each one gets its own reversible action, and undoing the plan can cancel them.
+    follow_ups: list[Event] = []
+    source_actions: list[str] = []
     for ro_id, line_id, part_no, option_id in todo:
-        sub = Event(
-            type=EventType.TRANSFER_REQUESTED,
-            store_id=plan.store_id,
-            t=event.t,
-            source="agent",
-            payload={
-                "ro_id": ro_id,
-                "line_id": line_id,
-                "part_no": part_no,
-                "option_id": option_id,
-                "by": f"{by} (via plan)",
-            },
-        )
+        ro = world.repair_orders.get(ro_id)
+        if ro is None:
+            continue
         try:
-            _source(world, sub, fx)
-        except EventError as exc:
+            action, events = human_sourcing(
+                world, ro, line_id, part_no, option_id, f"{by} (via plan)", event.t
+            )
+        except ValueError as exc:
             world.note(ro_id, event.t, "plan", f"Couldn't source as planned: {exc}")
+            continue
+        if not events:
+            world.note(ro_id, event.t, "plan", f"Not sourced as planned: {action.result}")
+            continue
+        source_actions.append(action.id)
+        follow_ups += events
     fx.stores.add(plan.store_id)
-    fx.ros |= touched
+    fx.ros |= set(touched)
     moved = [c for c in plan.diff if c.kind != "source"]
     return {
         "plan_id": plan.id,
         "previous": previous,
+        "applied": applied,
+        "source_actions": source_actions,
         "result": f"Plan applied: {len(moved)} change{'s' if len(moved) != 1 else ''}.",
-        "follow_ups": gov.schedule_messages(world, plan.diff, event.t),
+        "follow_ups": follow_ups + gov.schedule_messages(world, plan.id, plan.diff, event.t),
     }
 
 
@@ -485,47 +598,25 @@ def _apply(world: World, event: Event, fx: Effects) -> dict[str, Any]:
         case EventType.PLAN_APPLIED:
             return _apply_plan(world, event, fx)
         case EventType.ACTION_DECIDED:
-            fx.stores.add(event.store_id)
-            _touch_action(world, str(p.get("action_id", "")), fx)
-            return {"follow_ups": gov.decide_action(world, event, lambda sub: _apply(world, sub, fx))}
+            return {"follow_ups": gov.decide_action(world, event, lambda sub: _apply(world, sub, fx), fx)}
         case EventType.ACTION_UNDONE:
-            gov.undo_action(world, event)
-            fx.stores.add(event.store_id)
-            _touch_action(world, str(p.get("action_id", "")), fx)
+            gov.undo_action(world, event, fx)
         case EventType.CUSTOMER_MESSAGE_SENT:
-            _touch_message(world, str(p.get("message_id", "")), fx)
-            return gov.send_message(world, event)
+            return gov.send_message(world, event, fx)
         case EventType.CUSTOMER_REPLIED:
-            _touch_message(world, str(p.get("message_id", "")), fx)
-            return {"follow_ups": gov.customer_replied(world, event)}
+            gov.customer_replied(world, event, fx)
+        case EventType.AUTHORIZATION_RECORDED:
+            gov.record_authorization(world, event, fx)
         case EventType.COUNT_REQUESTED:
             fx.stores.add(event.store_id)
-            return gov.request_count(world, event)
+            return gov.request_count(world, event, fx)
         case EventType.COUNT_VERIFIED:
-            check = world.shelf_checks.get(str(p.get("check_id", "")))
-            owner = world.repair_orders.get(check.ro_id or "") if check is not None else None
-            if owner is not None:
-                fx.touch(owner)
-            fx.stores.add(event.store_id)
-            return {"follow_ups": gov.count_verified(world, event)}
+            return {"follow_ups": gov.count_verified(world, event, fx)}
         case EventType.POLICY_UPDATED:
-            gov.update_policy(world, event)
-            fx.stores.add(event.store_id)
+            return {"follow_ups": gov.update_policy(world, event, fx)}
         case _:
             fx.stores.add(event.store_id)
     return {}
-
-
-def _touch_message(world: World, message_id: str, fx: Effects) -> None:
-    msg = world.messages.get(message_id)
-    if msg is not None and (ro := world.repair_orders.get(msg.ro_id)) is not None:
-        fx.touch(ro)
-
-
-def _touch_action(world: World, action_id: str, fx: Effects) -> None:
-    action = world.actions.get(action_id)
-    if action is not None and action.ro_id and (ro := world.repair_orders.get(action.ro_id)) is not None:
-        fx.touch(ro)
 
 
 def evaluate_all(world: World, now: Minute) -> None:
@@ -534,17 +625,37 @@ def evaluate_all(world: World, now: Minute) -> None:
 
 
 SELF_AUDITED = {EventType.ACTION_DECIDED, EventType.ACTION_UNDONE, EventType.POLICY_UPDATED}
-MAX_ROUNDS = 4  # autopilot follow-ups settle in one or two rounds; this only bounds a runaway loop
+MAX_ROUNDS = 6  # autopilot follow-ups settle in one or two rounds; this only bounds a runaway loop
 
 
-def _describe(world: World, event: Event) -> str:
+def _event_ro(world: World, event: Event) -> RepairOrder | None:
+    """The repair order an event is about, however the event refers to it."""
     p = event.payload
-    ro = world.repair_orders.get(str(p.get("ro_id", ""))) or (
-        world.ro_by_number(str(p["ro_no"])) if p.get("ro_no") else None
-    )
-    on = f" · RO {ro.number}" if ro else (f" · RO {p['ro']}" if p.get("ro") else "")
+    if p.get("ro_id") and (ro := world.repair_orders.get(str(p["ro_id"]))) is not None:
+        return ro
+    if p.get("ro_no") and (ro := world.ro_by_number(str(p["ro_no"]))) is not None:
+        return ro
+    if p.get("ro") and (ro := world.ro_by_number(str(p["ro"]))) is not None:
+        return ro
+    for key, table in (
+        ("message_id", world.messages),
+        ("check_id", world.shelf_checks),
+        ("action_id", world.actions),
+        ("transfer_id", world.transfers),
+    ):
+        ref = table.get(str(p.get(key, ""))) if p.get(key) else None
+        if ref is not None and getattr(ref, "ro_id", None):
+            return world.repair_orders.get(str(ref.ro_id))
+    return None
+
+
+def _describe(world: World, event: Event, ro: RepairOrder | None) -> str:
+    p = event.payload
+    on = f" · RO {ro.number}" if ro else ""
     what = event.type.value.replace("_", " ").capitalize()
     extra = next((str(p[k]) for k in ("op", "part_no", "inbound_id", "technician_id") if p.get(k)), "")
+    if event.type == EventType.CUSTOMER_REPLIED and (msg := world.messages.get(str(p.get("message_id", "")))):
+        extra = f"“{msg.reply}”" if msg.reply else ""
     return f"{what}{on}{' · ' + extra if extra else ''}"
 
 
@@ -555,41 +666,44 @@ def _audit(world: World, event: Event) -> None:
         event.payload.get("by")
         or {"agent": "PartsPilot", "arc": "Tekion ARC", "sim": "Tekion ARC"}.get(event.source, "Staff")
     )
-    ro_id = str(event.payload["ro_id"]) if event.payload.get("ro_id") else None
+    ro = _event_ro(world, event)
     record(
         world,
         event.t,
         actor,
         f"event.{event.type.value.lower()}",
-        _describe(world, event),
+        _describe(world, event, ro),
         store_id=event.store_id,
-        ro_id=ro_id,
+        ro_id=ro.id if ro else None,
         data=event.payload,
     )
 
 
 @dataclass
 class _Seen:
-    actions: dict[str, tuple[str, str]]
+    actions: dict[str, tuple[object, ...]]
     messages: dict[str, tuple[str, str]]
     checks: dict[str, str]
-    notifications: set[str]
+    notifications: dict[str, bool]
     policies: dict[str, int]
+
+    @staticmethod
+    def action_key(a: Any) -> tuple[object, ...]:
+        return (a.status.value, a.result, a.reversible, a.policy.reason if a.policy else "", a.preview)
 
     @classmethod
     def of(cls, world: World) -> _Seen:
         return cls(
-            actions={a.id: (a.status.value, a.result) for a in world.actions.values()},
+            actions={a.id: cls.action_key(a) for a in world.actions.values()},
             messages={m.id: (m.status, m.body) for m in world.messages.values()},
             checks={c.id: c.status for c in world.shelf_checks.values()},
-            notifications={n.id for n in world.notifications},
+            notifications={n.id: n.read for n in world.notifications},
             policies={k: id(v) for k, v in world.policies.items()},
         )
 
 
-def _settle(world: World, first: list[Event], fx: Effects, strict: Event | None) -> set[str]:
-    """Run events, then let the autopilot react, until nothing new happens. Returns changed RO ids."""
-    changed: set[str] = set()
+def _settle(world: World, first: list[Event], fx: Effects, strict: Event | None, changed: set[str]) -> None:
+    """Run events, then let the autopilot react, until nothing new happens. Collects changed RO ids."""
     pending = list(first)
     for _ in range(MAX_ROUNDS):
         if not pending:
@@ -608,11 +722,29 @@ def _settle(world: World, first: list[Event], fx: Effects, strict: Event | None)
             _audit(world, ev)
             world.publish_event(ev)
             follow += out.get("follow_ups", [])
+        advance_to(world, world.clock.t, fx=fx, force=True)  # whatever just became possible starts now
         for store_id in fx.stores or {first[0].store_id}:
             changed.update(evaluate_store(world, store_id, world.clock.t, fx.checkpoints))
         fx.checkpoints.clear()
         pending = follow + autopilot(world, fx.stores or {first[0].store_id}, world.clock.t)
-    return changed
+    for ev in pending:  # a runaway chain: whatever didn't get to run waits for a person instead
+        action = world.actions.get(str(ev.payload.get("action_id", "")))
+        if (
+            ev.type == EventType.ACTION_DECIDED
+            and action is not None
+            and action.status == ActionStatus.PROPOSED
+        ):
+            action.status = ActionStatus.PENDING_APPROVAL
+            notify(
+                world,
+                action.store_id,
+                world.clock.t,
+                "approval_needed",
+                action.summary,
+                "PartsPilot paused here so a person can check it.",
+                action.ro_id,
+                action.id,
+            )
 
 
 def settle_new_world(world: World, now: Minute) -> None:
@@ -621,16 +753,11 @@ def settle_new_world(world: World, now: Minute) -> None:
     record(world, now, "PartsPilot", "session.started", "Demo day started", data={"seed": world.seed})
     events = autopilot(world, set(world.stores), now)
     if events:
-        _settle(world, events, Effects(stores=set(world.stores)), strict=None)
+        _settle(world, events, Effects(stores=set(world.stores)), strict=None, changed=set())
 
 
-def ingest(world: World, event: Event) -> Event:
-    """Apply one ARC-shaped event (and whatever the autopilot does next); push one live delta."""
-    event.t = max(event.t, world.clock.t)
-    seen = _Seen.of(world)
-    fx = advance_to(world, event.t)
-    changed = _settle(world, [event], fx, strict=event) | fx.ros
-    stores = sorted(fx.stores or {event.store_id})
+def _publish(world: World, seen: _Seen, fx: Effects, changed: set[str], fallback_store: str) -> None:
+    stores = sorted(fx.stores or {fallback_store})
     world.publish(
         WsDelta(
             clock=world.clock.t,
@@ -640,17 +767,48 @@ def ingest(world: World, event: Event) -> Event:
             removed_risks=[i for i in sorted(changed) if i not in world.risks],
             transfers=[world.transfers[i] for i in sorted(fx.transfers) if i in world.transfers],
             inbound=[i for i in world.inbound.values() if i.store_id in stores],
-            actions=[
-                a for a in world.actions.values() if seen.actions.get(a.id) != (a.status.value, a.result)
-            ],
+            actions=[a for a in world.actions.values() if seen.actions.get(a.id) != _Seen.action_key(a)],
             messages=[m for m in world.messages.values() if seen.messages.get(m.id) != (m.status, m.body)],
             shelf_checks=[c for c in world.shelf_checks.values() if seen.checks.get(c.id) != c.status],
-            notifications=[n for n in world.notifications if n.id not in seen.notifications],
+            notifications=[n for n in world.notifications if seen.notifications.get(n.id) != n.read],
             policies=[p for k, p in world.policies.items() if seen.policies.get(k) != id(p)],
             audit_seq=len(world.audit),
         )
     )
+
+
+def ingest(world: World, event: Event, seen: _Seen | None = None) -> Event:
+    """Apply one ARC-shaped event (and whatever the autopilot does next); push one live delta.
+
+    The delta goes out even when the event is refused, so a failed approval still reaches everyone.
+    `seen` lets a caller that prepared actions just before this event include them in the delta.
+    """
+    event.t = max(event.t, world.clock.t)
+    seen = seen or _Seen.of(world)
+    fx = advance_to(world, event.t)
+    changed: set[str] = set()
+    try:
+        _settle(world, [event], fx, strict=event, changed=changed)
+    finally:
+        _publish(world, seen, fx, changed | fx.ros, event.store_id)
     return event
 
 
-__all__ = ["EventError", "advance_to", "evaluate_all", "ingest", "settle_new_world"]
+def snapshot(world: World) -> _Seen:
+    return _Seen.of(world)
+
+
+def publish_changes(world: World, seen: _Seen, store_id: str) -> None:
+    """Push governance changes made outside an event (for example a pick refused by policy)."""
+    _publish(world, seen, Effects(stores={store_id}), set(), store_id)
+
+
+__all__ = [
+    "EventError",
+    "advance_to",
+    "evaluate_all",
+    "ingest",
+    "publish_changes",
+    "settle_new_world",
+    "snapshot",
+]

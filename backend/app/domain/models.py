@@ -122,6 +122,7 @@ class ActionStatus(StrEnum):
     BLOCKED = "blocked"
     UNDONE = "undone"
     EXPIRED = "expired"  # no longer needed: the shortage cleared or someone handled it another way
+    FAILED = "failed"  # approved, but the source or plan was gone by the time it ran
 
 
 class PolicyMode(StrEnum):
@@ -362,6 +363,7 @@ class RepairOrder(Model):
     end: Minute | None = None
     pinned: bool = False
     declined: list[str] = Field(default_factory=list)  # work the customer said no to
+    stall_remaining: Minute | None = None  # minutes of the original work left when the job stalled
     opened_at: Minute | None = None
     booked_at: Minute | None = None
     channel: str = "phone"

@@ -9,16 +9,15 @@ from pydantic import BaseModel, Field
 
 from app.api.deps import Ctx
 from app.domain.base import ApiModel
-from app.domain.events import Event, EventType
 from app.domain.models import Minute, Plan, RepairOrder, Role, ROStatus
-from app.engine.actions import open_action, plan_action
+from app.engine.actions import open_action, plan_action, run_event
 from app.engine.actions import propose as propose_action
 from app.engine.eligibility import bay_fits, bay_types_for, duration_minutes, tech_can_do
 from app.engine.optimizer.cpsat import solve
 from app.engine.optimizer.planner import PlanError, make_plan
 from app.engine.optimizer.problem import Pin, build_problem
 from app.engine.optimizer.run import replan
-from app.sim.handlers import EventError
+from app.sim.handlers import EventError, publish_changes, snapshot
 from app.sim.world import World
 from app.time_fmt import clock
 
@@ -65,9 +64,12 @@ async def propose(store_id: str, body: PlanRequest, ctx: Ctx) -> Plan:
             raise HTTPException(status.HTTP_409_CONFLICT, reason)
     pins = [Pin(**p.model_dump()) for p in body.pins]
     forced = {(f.ro_id, f.line_id, f.part_no): f.option_id for f in body.forced}
+    base_version = w.version  # anything that lands during the solve makes this plan stale, not wrong
     problem, solution = await asyncio.to_thread(replan, w, store_id, w.clock.t, pins, forced)
     try:
-        return make_plan(w, problem, solution)
+        plan = make_plan(w, problem, solution)
+        plan.base_version = base_version
+        return plan
     except PlanError as exc:
         detail = str(exc)
         if body.pins:
@@ -94,24 +96,24 @@ async def apply(plan_id: str, ctx: Ctx) -> Plan:
     _require(ctx, plan.store_id)
     if plan.status != "proposed":
         raise HTTPException(status.HTTP_409_CONFLICT, f"this plan is already {plan.status}")
+    if plan.base_version != w.version:
+        plan.status = "stale"
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "the shop changed since this plan was made; re-plan to get a fresh one"
+        )
+    seen = snapshot(w)
     draft = open_action(w, f"plan:{plan.id}")
     if draft is not None:
-        event = Event(
-            type=EventType.ACTION_DECIDED,
-            store_id=plan.store_id,
-            t=w.clock.t,
-            source="user",
-            payload={"action_id": draft.id, "decision": "approve", "by": ctx.persona.name},
-        )
+        event = run_event(draft, w.clock.t, ctx.persona.name)
     else:
-        events = propose_action(
-            w, plan_action(w, plan, w.clock.t, ctx.persona.name), w.clock.t, ctx.persona.name
-        )
+        action = plan_action(w, plan, w.clock.t, ctx.persona.name)
+        events = propose_action(w, action, w.clock.t, ctx.persona.name)
         if not events:
-            raise HTTPException(status.HTTP_409_CONFLICT, "blocked by this store's policy")
+            publish_changes(w, seen, plan.store_id)
+            raise HTTPException(status.HTTP_409_CONFLICT, action.result or "blocked by this store's policy")
         event = events[0]
     try:
-        ctx.session.arc.ingest(event)
+        ctx.session.arc.ingest(event, seen)
     except EventError as exc:
         raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
     return plan

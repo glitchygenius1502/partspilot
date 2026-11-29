@@ -4,8 +4,8 @@ from fastapi import APIRouter, HTTPException, status
 from pydantic import ValidationError
 
 from app.api.deps import Ctx
-from app.domain.events import Event, EventIn
-from app.domain.models import Bay, Store, Technician
+from app.domain.events import Event, EventIn, EventType
+from app.domain.models import Bay, Role, Store, Technician
 from app.sim.handlers import EventError
 
 router = APIRouter(prefix="/api", tags=["world"])
@@ -35,17 +35,42 @@ async def list_technicians(store_id: str, ctx: Ctx) -> list[Technician]:
     return ctx.session.arc.list_technicians(store_id)
 
 
+# What happens on the shop floor (as Tekion ARC would report it). Decisions — approvals, undo,
+# policy, customer replies, counts, transfer answers, plans — have their own routes with role checks.
+SHOP_EVENTS = {
+    EventType.APPOINTMENT_BOOKED,
+    EventType.WALK_IN,
+    EventType.RO_OPENED,
+    EventType.RO_LINE_ADDED,
+    EventType.JOB_STARTED,
+    EventType.JOB_COMPLETED,
+    EventType.NO_SHOW,
+    EventType.PART_RECEIVED,
+    EventType.VENDOR_ETA_CHANGED,
+    EventType.PICK_SHORT,
+    EventType.TECH_UNAVAILABLE,
+}
+STAFF = {Role.SERVICE_MANAGER, Role.ADVISOR, Role.PARTS_MANAGER, Role.TECHNICIAN}
+
+
 @router.post("/events", response_model=Event, status_code=status.HTTP_202_ACCEPTED)
 async def ingest_event(body: EventIn, ctx: Ctx) -> Event:
-    """ARC-shaped event ingestion. The simulator publishes through this same path."""
+    """ARC-shaped shop-floor events. The simulator publishes through this same path."""
     _store_or_404(ctx, body.store_id)
+    if ctx.persona.role not in STAFF or ctx.persona.store_id != body.store_id:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, f"{ctx.persona.title} can't report events for {body.store_id}"
+        )
+    if body.type not in SHOP_EVENTS:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, f"{body.type.value} has its own endpoint")
     world = ctx.session.world
+    payload = {**body.payload, "by": ctx.persona.name}  # who reported it comes from the session, not the body
     event = Event(
         type=body.type,
         store_id=body.store_id,
         t=body.t if body.t is not None else world.clock.t,
-        payload=body.payload,
-        source=body.source,
+        payload=payload,
+        source="user" if body.source == "agent" else body.source,
     )
     try:
         return ctx.session.arc.ingest(event)

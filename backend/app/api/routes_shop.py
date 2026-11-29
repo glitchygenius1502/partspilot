@@ -54,6 +54,28 @@ async def risks(store_id: str, ctx: Ctx) -> list[RiskItem]:
     return _flagged(ctx, store_id)
 
 
+def customer_view(d: RODetail) -> RODetail:
+    """A customer sees their car, their work and the texts sent to them; nothing internal (costs,
+    other customers' jobs in risk reasons, staff drafts, transfers or upsell guesses)."""
+    return d.model_copy(
+        update={
+            "risk": None,
+            "parts": [],
+            "addons": [],
+            "transfers": [],
+            "orders": [],
+            "actions": [],
+            "shelf_checks": [],
+            "messages": [m for m in d.messages if m.status in ("delivered", "replied")],
+            "timeline": [
+                e
+                for e in d.timeline
+                if e.kind in {"booking", "write_up", "start", "done", "message", "authorization", "parts"}
+            ],
+        }
+    )
+
+
 @router.get("/ros/{ro_id}", response_model=RODetail)
 async def ro_detail(ro_id: str, ctx: Ctx) -> RODetail:
     w = ctx.session.world
@@ -65,7 +87,7 @@ async def ro_detail(ro_id: str, ctx: Ctx) -> RODetail:
     vehicle = w.vehicles[ro.vehicle_vin]
     stored = w.risks.get(ro.id)
     fresh = evaluate_ro(w, ro, w.clock.t, stored.checkpoint if stored else Checkpoint.MONITOR)
-    return RODetail(
+    detail = RODetail(
         ro=ro,
         vehicle=vehicle,
         customer=w.customers[ro.customer_id],
@@ -88,6 +110,7 @@ async def ro_detail(ro_id: str, ctx: Ctx) -> RODetail:
         ),
         shelf_checks=[c for c in w.shelf_checks.values() if c.ro_id == ro.id],
     )
+    return customer_view(detail) if ctx.persona.role == Role.CUSTOMER else detail
 
 
 @router.get("/catalog/op-codes", response_model=list[OpCode])
@@ -102,6 +125,8 @@ async def script(ctx: Ctx) -> list[ScriptStep]:
 
 @router.post("/scenario/script/{step_id}", response_model=ScriptStep)
 async def run_script_step(step_id: str, ctx: Ctx) -> ScriptStep:
+    if ctx.persona.role == Role.CUSTOMER:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "demo moments are played from a staff seat")
     w = ctx.session.world
     step = next((s for s in w.script if s.id == step_id), None)
     if step is None:

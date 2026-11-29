@@ -16,7 +16,7 @@ import type { AuditEntry } from "@/lib/api/types"
 import { useActions, useAudit, useCanDecide, useOwnStore, useTamper } from "@/lib/governance"
 import { useStores } from "@/lib/queries"
 import { fmtClock } from "@/lib/time"
-import { useUi } from "@/lib/ui"
+import { useUi, useViewStoreId } from "@/lib/ui"
 import { cn } from "@/lib/utils"
 
 type Filter = "all" | "decisions" | "events" | "policy"
@@ -29,6 +29,7 @@ const KIND_LABEL: Record<string, string> = {
   "action.undone": "Undone",
   "action.failed": "Couldn't run",
   "action.expired": "No longer needed",
+  "action.blocked": "Blocked by policy",
   "policy.updated": "Policy",
   "session.started": "Start",
 }
@@ -41,7 +42,7 @@ function kindTone(kind: string): "default" | "ok" | "warn" | "danger" | "info" |
   if (kind === "action.auto") return "ai"
   if (kind === "action.approved") return "ok"
   if (kind === "action.proposed") return "info"
-  if (kind === "action.failed") return "danger"
+  if (kind === "action.failed" || kind === "action.blocked") return "danger"
   if (kind === "action.undone" || kind === "action.rejected") return "warn"
   if (kind === "policy.updated") return "brand"
   return "default"
@@ -61,9 +62,10 @@ function matches(e: AuditEntry, f: Filter, q: string) {
 }
 
 export function AuditPage() {
-  const { storeId, persona } = useOwnStore()
+  const { storeId: ownStore, persona } = useOwnStore()
+  const storeId = useViewStoreId()
   const { data: page, isLoading } = useAudit(storeId)
-  const { data: actions } = useActions(storeId)
+  const { data: actions } = useActions(ownStore, storeId === ownStore) // undo lives with your own store
   const { data: stores } = useStores()
   const tamper = useTamper()
   const canDecide = useCanDecide()
@@ -72,19 +74,19 @@ export function AuditPage() {
   const [filter, setFilter] = useState<Filter>("all")
   const [q, setQ] = useState("")
   const [open, setOpen] = useState<number | null>(null)
-  const [tampered, setTampered] = useState<number | null>(null)
   const byAction = useMemo(() => new Map((actions ?? []).map((a) => [a.id, a])), [actions])
   const rows = (page?.entries ?? []).filter((e) => matches(e, filter, q))
   const check = page?.check
   const manager = persona?.role === "service_manager" || persona?.role === "parts_manager"
   const store = stores?.find((s) => s.id === storeId)
 
+  // The server knows whether an entry is edited: the chain says where it breaks.
+  const tampered = check && !check.ok ? check.broken_at : null
   const runTamper = () => {
     const target = tampered ?? page?.entries.find((e) => e.kind.startsWith("action."))?.seq ?? page?.entries[0]?.seq
     if (target == null) return
     tamper.mutate(target, {
       onSuccess: (r) => {
-        setTampered(r.tampered ? r.seq : null)
         if (r.tampered) toast.error(`Entry #${r.seq} was edited`, { description: `The chain breaks at #${r.check.broken_at}. Every later hash no longer matches.` })
         else toast.success("Entry restored", { description: "The chain verifies again." })
       },
@@ -171,10 +173,20 @@ export function AuditPage() {
                     <Fragment key={e.seq}>
                       <tr className={cn("cursor-pointer transition-colors hover:bg-surface-2/60", broken && "bg-danger-soft/50", expanded && "bg-surface-2/40")} onClick={() => setOpen(expanded ? null : e.seq)}>
                         <td className="px-4 py-2.5 font-mono text-fg-3 tabular">
-                          <span className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            aria-expanded={expanded}
+                            aria-controls={`audit-${e.seq}`}
+                            aria-label={`Entry ${e.seq}: ${e.summary}. ${expanded ? "Hide" : "Show"} details`}
+                            onClick={(ev) => {
+                              ev.stopPropagation()
+                              setOpen(expanded ? null : e.seq)
+                            }}
+                            className="flex items-center gap-1 rounded-xs focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                          >
                             <CaretRightIcon className={cn("size-3 transition-transform", expanded && "rotate-90")} />
                             {e.seq}
-                          </span>
+                          </button>
                         </td>
                         <td className="py-2.5 font-mono whitespace-nowrap text-fg-2 tabular">{fmtClock(e.t)}</td>
                         <td className="truncate py-2.5 pr-3">
@@ -192,7 +204,7 @@ export function AuditPage() {
                         <td className={cn("py-2.5 pr-4 text-right font-mono tabular", broken ? "text-danger" : "text-fg-3")}>{short(e.hash)}</td>
                       </tr>
                       {expanded && (
-                        <tr className="bg-surface-2/40">
+                        <tr id={`audit-${e.seq}`} className="bg-surface-2/40">
                           <td />
                           <td colSpan={4} className="pr-4 pb-3">
                             <dl className="grid grid-cols-[120px_1fr] gap-x-3 gap-y-1 font-mono text-2xs text-fg-3">

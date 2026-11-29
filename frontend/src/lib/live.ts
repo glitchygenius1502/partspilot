@@ -37,6 +37,8 @@ let currentToken: string | null = null
 let retry = 0
 let retryTimer: number | undefined
 let heartbeat: number | undefined
+let failedOpens = 0 // consecutive attempts that never opened: past a few, the session is gone
+const MAX_FAILED_OPENS = 4
 
 export function onWorldEvent(listener: EventListener): () => void {
   listeners.add(listener)
@@ -114,7 +116,10 @@ function open() {
       /* ignore malformed frames */
     }
   }
+  let opened = false
   ws.onopen = () => {
+    opened = true
+    failedOpens = 0
     if (retry > 0) for (const l of resyncListeners) l() // we missed events while disconnected
     window.clearInterval(heartbeat)
     heartbeat = window.setInterval(() => ws.readyState === WebSocket.OPEN && ws.send("ping"), HEARTBEAT_MS)
@@ -123,9 +128,12 @@ function open() {
     window.clearInterval(heartbeat)
     if (socket !== ws) return
     socket = null
-    // 1008 = the server rejected the session token; don't hammer it.
-    if (e.code === 1008 || !currentToken) useLive.setState({ status: "closed" })
-    else scheduleReconnect()
+    if (!opened) failedOpens += 1
+    // 1008 = the server rejected the session token; repeated failed handshakes mean the same thing.
+    if (e.code === 1008 || !currentToken || failedOpens >= MAX_FAILED_OPENS) {
+      currentToken = null
+      useLive.setState({ status: "closed" })
+    } else scheduleReconnect()
   }
 }
 
@@ -134,6 +142,7 @@ export function connectLive(token: string) {
   disconnectLive()
   currentToken = token
   retry = 0
+  failedOpens = 0
   useLive.setState({ events: [] })
   open()
 }

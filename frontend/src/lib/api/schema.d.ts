@@ -103,7 +103,7 @@ export interface paths {
         put?: never;
         /**
          * Ingest Event
-         * @description ARC-shaped event ingestion. The simulator publishes through this same path.
+         * @description ARC-shaped shop-floor events. The simulator publishes through this same path.
          */
         post: operations["ingest_event_api_events_post"];
         delete?: never;
@@ -231,6 +231,26 @@ export interface paths {
         get: operations["ro_detail_api_ros__ro_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ros/{ro_id}/lines/{line_id}/authorization": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record Authorization
+         * @description The customer answered outside the text thread; the advisor records it.
+         */
+        post: operations["record_authorization_api_ros__ro_id__lines__line_id__authorization_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -801,7 +821,7 @@ export interface components {
          * ActionStatus
          * @enum {string}
          */
-        ActionStatus: "proposed" | "pending_approval" | "approved" | "executed" | "rejected" | "blocked" | "undone" | "expired";
+        ActionStatus: "proposed" | "pending_approval" | "approved" | "executed" | "rejected" | "blocked" | "undone" | "expired" | "failed";
         /**
          * ActionType
          * @enum {string}
@@ -901,6 +921,17 @@ export interface components {
             entries: components["schemas"]["AuditEntry"][];
             /** Total */
             total: number;
+        };
+        /** AuthorizationIn */
+        AuthorizationIn: {
+            /** Approved */
+            approved: boolean;
+            /**
+             * How
+             * @default by phone
+             * @enum {string}
+             */
+            how: "by phone" | "in person" | "by email";
         };
         /**
          * AutonomyTier
@@ -1118,7 +1149,7 @@ export interface components {
          * EventType
          * @enum {string}
          */
-        EventType: "APPOINTMENT_BOOKED" | "VEHICLE_ARRIVED" | "RO_OPENED" | "RO_LINE_ADDED" | "PART_PICKED" | "PICK_SHORT" | "PART_RECEIVED" | "VENDOR_ETA_CHANGED" | "TECH_UNAVAILABLE" | "WALK_IN" | "NO_SHOW" | "JOB_STARTED" | "JOB_COMPLETED" | "CUSTOMER_REPLIED" | "TRANSFER_DISPATCHED" | "TRANSFER_ARRIVED" | "BACKORDER_NOTICE" | "TRANSFER_REQUESTED" | "TRANSFER_DECIDED" | "PURCHASE_ORDER_PLACED" | "SUPERSEDED_RESERVED" | "PLAN_APPLIED" | "ACTION_DECIDED" | "ACTION_UNDONE" | "CUSTOMER_MESSAGE_SENT" | "COUNT_REQUESTED" | "COUNT_VERIFIED" | "POLICY_UPDATED";
+        EventType: "APPOINTMENT_BOOKED" | "VEHICLE_ARRIVED" | "RO_OPENED" | "RO_LINE_ADDED" | "PART_PICKED" | "PICK_SHORT" | "PART_RECEIVED" | "VENDOR_ETA_CHANGED" | "TECH_UNAVAILABLE" | "WALK_IN" | "NO_SHOW" | "JOB_STARTED" | "JOB_COMPLETED" | "CUSTOMER_REPLIED" | "AUTHORIZATION_RECORDED" | "TRANSFER_DISPATCHED" | "TRANSFER_ARRIVED" | "BACKORDER_NOTICE" | "TRANSFER_REQUESTED" | "TRANSFER_DECIDED" | "PURCHASE_ORDER_PLACED" | "SUPERSEDED_RESERVED" | "PLAN_APPLIED" | "ACTION_DECIDED" | "ACTION_UNDONE" | "CUSTOMER_MESSAGE_SENT" | "COUNT_REQUESTED" | "COUNT_VERIFIED" | "POLICY_UPDATED";
         /** ExecuteIn */
         ExecuteIn: {
             /** Line Id */
@@ -1242,6 +1273,15 @@ export interface components {
             safety_stock: number;
             /** Store Id */
             store_id: string;
+        };
+        /** LineAuthorization */
+        LineAuthorization: {
+            /** Approved */
+            approved: boolean;
+            /** Line Id */
+            line_id: string;
+            /** Ro Id */
+            ro_id: string;
         };
         /** LinePart */
         LinePart: {
@@ -1875,6 +1915,8 @@ export interface components {
             promise_time: number;
             /** Resume At */
             resume_at: number | null;
+            /** Stall Remaining */
+            stall_remaining: number | null;
             /** Stalled At */
             stalled_at: number | null;
             /** Start */
@@ -3091,6 +3133,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RODetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_authorization_api_ros__ro_id__lines__line_id__authorization_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ro_id: string;
+                line_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuthorizationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LineAuthorization"];
                 };
             };
             /** @description Validation Error */

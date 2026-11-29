@@ -80,6 +80,7 @@ class World:
     notifications: list[Notification] = field(default_factory=list)
     shelf_checks: dict[str, ShelfCheck] = field(default_factory=dict)
     audit_originals: dict[int, str] = field(default_factory=dict)  # tamper-test bookkeeping (demo only)
+    flags: set[str] = field(default_factory=set)  # one-time notes already written (keeps timelines quiet)
     script_payloads: dict[str, dict[str, Any]] = field(default_factory=dict)
     version: int = 0  # bumps on every ingested event; plans are only valid for the version they saw
     plans_seq: int = 0
