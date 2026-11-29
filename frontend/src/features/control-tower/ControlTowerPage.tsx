@@ -8,7 +8,9 @@ import { toast } from "sonner"
 import { AiMark } from "@/components/brand/AiMark"
 import { PageHeader } from "@/components/common/PageHeader"
 import { Button } from "@/components/ui/button"
+import { ActionInbox } from "@/features/governance/ActionInbox"
 import { Planning, PlanPanel } from "@/features/plan/PlanPanel"
+import { useActions } from "@/lib/governance"
 import { ApiError } from "@/lib/api/client"
 import { useApplyPlan, useDiscardPlan, useProposePlan } from "@/lib/plan"
 import { useSession } from "@/lib/session"
@@ -37,7 +39,7 @@ function Legend() {
     </span>
   )
   return (
-    <div className="flex items-center gap-4 text-2xs text-fg-3">
+    <div className="hidden items-center gap-4 text-2xs whitespace-nowrap text-fg-3 xl:flex">
       {item("border-border-strong bg-surface-3", "Scheduled")}
       {item("border-brand/50 bg-brand-soft", "In progress")}
       {item("border-danger/60 bg-[repeating-linear-gradient(135deg,var(--danger-soft)_0_3px,transparent_3px_6px)]", "Waiting on parts")}
@@ -62,6 +64,37 @@ function Stat({ label, value, hint, tone }: { label: string; value: string; hint
         </span>
         {hint && <span className="truncate text-2xs text-fg-3">{hint}</span>}
       </span>
+    </div>
+  )
+}
+
+type AsideTab = "inbox" | "techs"
+
+function AsideTabs({ tab, onTab, waiting }: { tab: AsideTab; onTab: (t: AsideTab) => void; waiting: number }) {
+  const item = (id: AsideTab, label: string, count?: number) => (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={tab === id}
+      onClick={() => onTab(id)}
+      className={cn(
+        "relative flex h-9 items-center gap-1.5 px-1 text-2xs font-medium tracking-wide uppercase transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        tab === id ? "text-foreground" : "text-fg-3 hover:text-fg-2"
+      )}
+    >
+      {label}
+      {count ? (
+        <span className="grid min-w-4 place-items-center rounded-full bg-warn px-1 font-mono text-[0.625rem] leading-4 font-semibold text-background tabular">
+          {count}
+        </span>
+      ) : null}
+      {tab === id && <motion.span layoutId="aside-tab" className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-brand" />}
+    </button>
+  )
+  return (
+    <div role="tablist" aria-label="Side panel" className="flex shrink-0 items-center gap-4 border-b border-border px-4">
+      {item("inbox", "Inbox", waiting)}
+      {item("techs", "Technicians")}
     </div>
   )
 }
@@ -128,6 +161,10 @@ export function ControlTowerPage() {
 
   const persona = useSession((s) => s.persona)
   const canPlan = !!persona && persona.store_id === storeId && ["service_manager", "advisor"].includes(persona.role)
+  const hasInbox = !!persona && persona.store_id === storeId && ["service_manager", "advisor", "parts_manager"].includes(persona.role)
+  const { data: actions } = useActions(storeId, hasInbox)
+  const waiting = (actions ?? []).filter((a) => a.status === "pending_approval").length
+  const [tab, setTab] = useState<AsideTab>("inbox")
   const [proposalState, setProposal] = useState<Plan | null>(null)
   const proposal = proposalState?.store_id === storeId ? proposalState : null
   const [pinNote, setPinNote] = useState<string | null>(null)
@@ -327,8 +364,13 @@ export function ControlTowerPage() {
                 <RoPanel roId={selectedId} techs={techMap} onClose={close} />
               </motion.div>
             ) : (
-              <motion.div key="roster" className="flex min-h-0 flex-1 flex-col" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                <TechRoster techs={board?.technicians} ros={ros} clock={clock} loading={isLoading} />
+              <motion.div key="side" className="flex min-h-0 flex-1 flex-col" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                {hasInbox && <AsideTabs tab={tab} onTab={setTab} waiting={waiting} />}
+                {hasInbox && tab === "inbox" ? (
+                  <ActionInbox storeId={storeId} onFocusRo={select} />
+                ) : (
+                  <TechRoster techs={board?.technicians} ros={ros} clock={clock} loading={isLoading} hideHeader={hasInbox} />
+                )}
               </motion.div>
             )}
           </AnimatePresence>

@@ -5,6 +5,7 @@ import { NAV } from "@/app/nav"
 import { PersonaMenu } from "@/app/shell/PersonaMenu"
 import { LogoMark } from "@/components/brand/Logo"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { useActions, useOwnStore } from "@/lib/governance"
 import { useSession } from "@/lib/session"
 import { useTransfers } from "@/lib/sourcing"
 import { useTheme } from "@/lib/theme"
@@ -55,6 +56,16 @@ export function NavRail() {
   const myStore = useSession((s) => s.persona?.store_id ?? "downtown")
   const { data: book } = useTransfers(myStore)
   const waiting = book?.supplying.filter((x) => x.status === "pending_approval").length ?? 0
+  const { staff } = useOwnStore()
+  const { data: actions } = useActions(myStore, staff)
+  const approvals = (actions ?? []).filter((a) => a.status === "pending_approval").length
+  const hintFor = (to: string, hint: string) =>
+    to.endsWith("parts-desk") && waiting
+      ? `${waiting} transfer request(s) waiting on you`
+      : to.endsWith("control-tower") && approvals
+        ? `${approvals} action(s) waiting for approval`
+        : hint
+  const badgeFor = (to: string) => (to.endsWith("parts-desk") ? waiting : to.endsWith("control-tower") ? approvals : undefined)
   const toggle = useTheme((s) => s.toggle)
 
   return (
@@ -71,9 +82,9 @@ export function NavRail() {
             key={item.to}
             to={item.to}
             label={item.label}
-            hint={item.to.endsWith("parts-desk") && waiting ? `${waiting} transfer request(s) waiting on you` : item.hint}
+            hint={hintFor(item.to, item.hint)}
             icon={item.icon}
-            badge={item.to.endsWith("parts-desk") ? waiting : undefined}
+            badge={badgeFor(item.to)}
           />
         ))}
       </div>

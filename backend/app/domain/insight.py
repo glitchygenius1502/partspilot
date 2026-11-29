@@ -7,7 +7,9 @@ from typing import Literal
 
 from pydantic import Field
 
+from app.domain.governance import CustomerMessage, ShelfCheck
 from app.domain.models import (
+    Action,
     Bay,
     Customer,
     Inbound,
@@ -132,6 +134,9 @@ class RODetail(Model):
     timeline: list[TimelineEntry] = Field(default_factory=list)
     transfers: list[TransferRequest] = Field(default_factory=list)
     orders: list[PurchaseOrder] = Field(default_factory=list)
+    actions: list[Action] = Field(default_factory=list)
+    messages: list[CustomerMessage] = Field(default_factory=list)
+    shelf_checks: list[ShelfCheck] = Field(default_factory=list)
 
 
 class TimelineEntry(Model):

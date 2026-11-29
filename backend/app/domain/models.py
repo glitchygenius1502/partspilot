@@ -121,6 +121,7 @@ class ActionStatus(StrEnum):
     REJECTED = "rejected"
     BLOCKED = "blocked"
     UNDONE = "undone"
+    EXPIRED = "expired"  # no longer needed: the shortage cleared or someone handled it another way
 
 
 class PolicyMode(StrEnum):
@@ -335,6 +336,7 @@ class ROLine(Model):
     parts: list[LinePart] = Field(default_factory=list)
     added_mid_repair: bool = False
     added_at: Minute | None = None
+    authorized: bool = True  # customer-pay work found mid-repair waits for the customer's OK
     flat_rate_hours: float
 
 
@@ -359,6 +361,7 @@ class RepairOrder(Model):
     start: Minute | None = None
     end: Minute | None = None
     pinned: bool = False
+    declined: list[str] = Field(default_factory=list)  # work the customer said no to
     opened_at: Minute | None = None
     booked_at: Minute | None = None
     channel: str = "phone"
@@ -434,27 +437,44 @@ class PolicyDecision(Model):
 
 
 class Action(Model):
+    """Anything PartsPilot does to the outside world, governed by store policy."""
+
     id: str
     store_id: str
     type: ActionType
     summary: str
-    payload: dict[str, object] = Field(default_factory=dict)
-    proposed_by: str = "partspilot"
     rationale: str = ""
+    ro_id: str | None = None
+    ro_number: str | None = None
+    cost: float = 0.0
+    distance_mi: float | None = None
+    same_group: bool = True
+    changes: int = 0
+    proposed_by: str = "PartsPilot"
     policy: PolicyDecision | None = None
     status: ActionStatus = ActionStatus.PROPOSED
     created_at: Minute
     decided_by: str | None = None
+    decided_at: Minute | None = None
+    executes: dict[str, object] = Field(default_factory=dict)  # the event to ingest when it runs
+    result: str = ""
     reversible: bool = False
+    undo: dict[str, object] = Field(default_factory=dict)
+    preview: str = ""  # customer texts: the exact words that will be sent
+    preview_lang: str | None = None
+    dedupe_key: str = ""
 
 
 class AuditEntry(Model):
     seq: int
     t: Minute
+    store_id: str | None = None
     actor: str
     kind: str
     summary: str
     rationale: str = ""
+    ro_id: str | None = None
+    action_id: str | None = None
     data_hash: str
     prev_hash: str
     hash: str

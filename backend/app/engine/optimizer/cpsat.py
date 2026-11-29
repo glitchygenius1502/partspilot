@@ -18,11 +18,13 @@ from typing import Any
 
 from ortools.sat.python import cp_model
 
+from app.config import get_settings
 from app.engine.optimizer.problem import POOL, Job, Problem
 
 CENTS = 100
 GRID = 5
 WORKERS = max(4, min(12, (os.cpu_count() or 4) - 2))
+DETERMINISTIC_UNITS_PER_S = 1.0  # single-worker CP-SAT work units per second of budget
 LATE_PER_MIN = {True: 2.50, False: 0.50}  # waiter, drop-off ($/minute late)
 BREACH = {True: 150.0, False: 60.0}  # fixed cost of missing a promise at all
 SWITCH_PENALTY = 45.0  # moving a planned job to another tech or bay
@@ -255,9 +257,14 @@ def solve(p: Problem, time_limit: float = 3.0) -> Solution:
     m.maximize(sum(obj))
 
     solver = cp_model.CpSolver()
-    solver.parameters.max_time_in_seconds = time_limit
-    solver.parameters.num_workers = WORKERS
     solver.parameters.random_seed = 7
+    if get_settings().solver_deterministic:
+        solver.parameters.num_workers = 1
+        solver.parameters.max_deterministic_time = time_limit * DETERMINISTIC_UNITS_PER_S
+        solver.parameters.max_time_in_seconds = time_limit * 20  # a safety net only
+    else:
+        solver.parameters.max_time_in_seconds = time_limit
+        solver.parameters.num_workers = WORKERS
     status = solver.solve(m)
     ms = round((time.perf_counter() - started) * 1000)
     if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):

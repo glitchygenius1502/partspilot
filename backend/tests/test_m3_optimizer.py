@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from app.data.generator import build_world
 from app.domain.events import Event, EventType
-from app.domain.models import ROStatus
+from app.domain.models import ActionType, ROStatus
 from app.engine.eligibility import bay_fits, tech_can_do
 from app.engine.optimizer.cpsat import Solution, fallback, solve
 from app.engine.optimizer.planner import PlanError, make_plan
@@ -75,7 +75,7 @@ def test_booking_replan_is_feasible_and_fills_the_bay3_gap(booked: World) -> Non
     assert bay3, "something should use Bay 3 between 9:30 and 11:00"
     pads = next(k for k in sol.choices if booked.repair_orders[k[0]].number == "4485")
     assert sol.choices[pads].startswith("sister_store:northgate:shuttle")
-    assert sol.lateness_minutes == 0 and sol.churn <= 6  # fewer cores (CI) explore less in 3 s
+    assert sol.lateness_minutes == 0 and sol.churn <= 4  # deterministic solver mode (see conftest)
 
 
 def test_stall_replan_resumes_on_the_pinned_lift_before_the_promise(booked: World) -> None:
@@ -157,6 +157,28 @@ def test_apply_commits_sources_and_rejects_stale_plans(booked: World) -> None:
 
 def test_applied_resume_restarts_the_job_when_parts_arrive(booked: World) -> None:
     step(booked, "water-pump")
+    ask = next(
+        a for a in booked.actions.values() if a.type == ActionType.CUSTOMER_MSG and a.ro_number == "4460"
+    )
+    t = booked.clock.t
+    ingest(
+        booked,
+        Event(
+            type=EventType.ACTION_DECIDED,
+            store_id="downtown",
+            t=t,
+            payload={"action_id": ask.id, "decision": "approve", "by": "Sam Patel"},
+        ),
+    )
+    ingest(
+        booked,
+        Event(
+            type=EventType.CUSTOMER_REPLIED,
+            store_id="downtown",
+            t=t,
+            payload={"message_id": next(iter(booked.messages)), "option": 0},
+        ),
+    )
     p = build_problem(booked, "downtown", booked.clock.t)
     plan = make_plan(booked, p, solve(p))
     ingest(

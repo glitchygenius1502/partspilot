@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException, status
 from app.api.deps import Ctx
 from app.domain.events import Event, EventType
 from app.domain.insight import Board, Checkpoint, RiskItem, RODetail, ScriptStep
-from app.domain.models import OpCode, RiskLevel, Store
+from app.domain.models import OpCode, RiskLevel, Role, Store
 from app.engine.addons import likely_addons
 from app.engine.detector import evaluate_ro
 from app.sim.handlers import EventError
@@ -18,6 +18,8 @@ _LEVEL_ORDER = {RiskLevel.RED: 0, RiskLevel.AMBER: 1, RiskLevel.GREEN: 2}
 
 
 def _store(ctx: Ctx, store_id: str) -> Store:
+    if ctx.persona.role == Role.CUSTOMER:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "customers see their own repair order only")
     store = ctx.session.world.stores.get(store_id)
     if store is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"unknown store '{store_id}'")
@@ -58,6 +60,8 @@ async def ro_detail(ro_id: str, ctx: Ctx) -> RODetail:
     ro = w.repair_orders.get(ro_id)
     if ro is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"unknown repair order '{ro_id}'")
+    if ctx.persona.role == Role.CUSTOMER and ctx.persona.ro_number != ro.number:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "that repair order isn't yours")
     vehicle = w.vehicles[ro.vehicle_vin]
     stored = w.risks.get(ro.id)
     fresh = evaluate_ro(w, ro, w.clock.t, stored.checkpoint if stored else Checkpoint.MONITOR)
@@ -73,6 +77,16 @@ async def ro_detail(ro_id: str, ctx: Ctx) -> RODetail:
         orders=sorted(
             (p for p in w.purchase_orders.values() if p.ro_id == ro.id), key=lambda p: p.created_at
         ),
+        actions=sorted(
+            (a for a in w.actions.values() if a.ro_id == ro.id),
+            key=lambda a: (a.created_at, a.id),
+            reverse=True,
+        ),
+        messages=sorted(
+            (m for m in w.messages.values() if m.ro_id == ro.id and m.status != "discarded"),
+            key=lambda m: (m.sent_at or m.created_at, m.id),
+        ),
+        shelf_checks=[c for c in w.shelf_checks.values() if c.ro_id == ro.id],
     )
 
 

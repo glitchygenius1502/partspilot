@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Kbd } from "@/components/ui/kbd"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { Notifications } from "@/app/shell/Notifications"
 import { useLive, type LiveStatus } from "@/lib/live"
 import { useStores } from "@/lib/queries"
 import { fmtClock } from "@/lib/time"
@@ -109,6 +110,7 @@ export function TopBar() {
         <SimClock />
       </div>
       <LiveIndicator />
+      <Notifications />
       <button
         type="button"
         onClick={() => setCommandOpen(true)}

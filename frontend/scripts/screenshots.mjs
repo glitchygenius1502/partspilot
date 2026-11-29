@@ -10,6 +10,19 @@ const WIDTHS = (process.env.PP_WIDTHS ?? "1440,1024,390").split(",").map(Number)
 const THEMES = (process.env.PP_THEMES ?? "dark,light").split(",")
 const filter = process.argv[2] ?? ""
 
+async function signIn(page) {
+  await page.goto(`${BASE}/start`)
+  await page.getByRole("list", { name: "Personas" }).getByRole("button").first().click()
+  await page.waitForURL("**/app/control-tower")
+  await page.getByRole("grid", { name: "Bay timeline" }).getByRole("row").nth(3).waitFor()
+}
+
+async function moment(page, label) {
+  await page.getByRole("button", { name: "Demo moments" }).click()
+  await page.getByRole("menuitem", { name: label }).click()
+  await page.waitForTimeout(450)
+}
+
 const SCREENS = [
   { name: "start", run: async (page) => { await page.goto(`${BASE}/start`); await page.getByRole("list", { name: "Personas" }).getByRole("button").nth(4).waitFor(); await page.waitForTimeout(700) } },
   { name: "control-tower", run: async (page) => {
@@ -129,6 +142,71 @@ const SCREENS = [
       await page.screenshot({ path: path.join(OUT, "ct-drag-after-dark-1440.png") })
       await page.getByText("Proposed plan").waitFor({ timeout: 20000 })
       await page.mouse.move(0, 0)
+      await page.waitForTimeout(900)
+    } },
+  { name: "gov-inbox", run: async (page) => {
+      await signIn(page)
+      await moment(page, /Online booking/)
+      await page.getByRole("tab", { name: /Inbox/ }).click()
+      await page.getByRole("button", { name: "Approve request" }).first().waitFor()
+      await page.mouse.move(0, 0)
+      await page.waitForTimeout(700)
+    } },
+  { name: "gov-text", run: async (page) => {
+      await signIn(page)
+      await moment(page, /Online booking/)
+      await moment(page, /water pump/)
+      await page.getByText(/Stalled · waiting on water pump/).first().click()
+      await page.getByRole("button", { name: "Send text" }).waitFor()
+      await page.mouse.move(0, 0)
+      await page.waitForTimeout(700)
+    } },
+  { name: "gov-thread", run: async (page) => {
+      await signIn(page)
+      await moment(page, /water pump/)
+      await page.getByText(/Stalled · waiting on water pump/).first().click()
+      await page.getByRole("button", { name: "Send text" }).click()
+      await page.getByText(/Waiting for Elena's reply/).waitFor()
+      await page.waitForTimeout(400)
+      await page.getByRole("button", { name: /1\s*Approve/ }).click()
+      await page.getByText("Customer approved", { exact: true }).waitFor()
+      await page.getByText("Customer texts").scrollIntoViewIfNeeded()
+      await page.mouse.move(0, 0)
+      await page.waitForTimeout(700)
+    } },
+  { name: "gov-notify", run: async (page) => {
+      await signIn(page)
+      await moment(page, /Online booking/)
+      await moment(page, /water pump/)
+      await page.getByRole("button", { name: /Notifications/ }).click()
+      await page.getByText("Mark all read").waitFor()
+      await page.waitForTimeout(500)
+    } },
+  { name: "policies", run: async (page) => {
+      await signIn(page)
+      await page.goto(`${BASE}/app/policies`)
+      await page.getByRole("radio", { name: /Assist/ }).waitFor()
+      await page.getByRole("radio", { name: /Auto/ }).click()
+      await page.getByText("Unsaved changes").waitFor()
+      await page.waitForTimeout(700)
+    } },
+  { name: "audit", run: async (page) => {
+      await signIn(page)
+      await moment(page, /Online booking/)
+      await page.getByRole("tab", { name: /Inbox/ }).click()
+      await page.getByRole("button", { name: "Approve request" }).first().click()
+      await page.waitForTimeout(500)
+      await page.getByRole("link", { name: "Audit" }).click()
+      await page.getByText("Chain intact").waitFor()
+      await page.waitForTimeout(500)
+    } },
+  { name: "audit-tamper", run: async (page) => {
+      await signIn(page)
+      await moment(page, /Online booking/)
+      await page.getByRole("link", { name: "Audit" }).click()
+      await page.getByText("Chain intact").waitFor()
+      await page.getByRole("button", { name: "Tamper test" }).click()
+      await page.getByText(/Chain broken at entry/).waitFor()
       await page.waitForTimeout(900)
     } },
   { name: "lab", full: true, widths: [1440], run: async (page) => { await page.goto(`${BASE}/lab`); await page.waitForTimeout(400) } },

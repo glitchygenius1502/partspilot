@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import random
 from dataclasses import dataclass, field
+from typing import Any
 
 from app.data.catalog import IMMOBILIZING_OPS, OP_CODES
 from app.data.ro_factory import ROSpec, ro_from_spec
@@ -25,6 +26,8 @@ from app.domain.models import (
 )
 from app.domain.sourcing import SourceOption
 from app.domain.ws import WsDelta
+from app.engine.actions import autopilot
+from app.engine.audit import record
 from app.engine.detector import OPEN_STATUSES, evaluate_store
 from app.engine.eligibility import duration_minutes
 from app.engine.fitment import bom_for
@@ -39,6 +42,7 @@ from app.engine.optimizer.planner import PlanError, apply_plan
 from app.engine.ordering import OrderError, place_order, use_superseded
 from app.engine.reservations import issue_line_parts, release_ro, reserve_ro, reserved_for_line
 from app.engine.sourcing import find_sources, in_flight
+from app.sim import governance_handlers as gov
 from app.sim.world import World
 from app.time_fmt import clock
 
@@ -77,6 +81,23 @@ def _parts_ready(world: World, ro: RepairOrder) -> bool:
             if reserved_for_line(world, ro.id, line.id, lp.part_no) < lp.qty:
                 return False
     return True
+
+
+def _authorized(world: World, ro: RepairOrder, t: Minute, fx: Effects) -> bool:
+    """Customer-pay work found mid-repair can't go ahead until the customer says yes."""
+    pending = [ln for ln in ro.lines if not ln.authorized]
+    if not pending:
+        return True
+    timeline = world.timelines.get(ro.id, [])
+    if not any(e.kind == "authorization_wait" for e in timeline):
+        world.note(
+            ro.id,
+            t,
+            "authorization_wait",
+            f"Parts are here, waiting for the customer to approve the {pending[0].description.lower()}.",
+        )
+        fx.touch(ro)
+    return False
 
 
 def _start_job(world: World, ro: RepairOrder, t: Minute, fx: Effects) -> None:
@@ -134,6 +155,7 @@ def advance_to(world: World, t: Minute, emit: bool = True, fx: Effects | None = 
             and ro.resume_at is not None
             and ro.resume_at <= t
             and _parts_ready(world, ro)
+            and _authorized(world, ro, ro.resume_at, fx)
         ):
             issue_line_parts(world, ro)
             ro.status = ROStatus.IN_PROGRESS
@@ -284,15 +306,17 @@ def _option(world: World, event: Event) -> tuple[RepairOrder, str, SourceOption]
     return ro, line_id, option
 
 
-def _source(world: World, event: Event, fx: Effects) -> None:
+def _source(world: World, event: Event, fx: Effects) -> dict[str, Any]:
     by = str(event.payload.get("by", "PartsPilot"))
     ro, line_id, option = _option(world, event)
     busy = in_flight(world, ro.id, line_id)
     if busy is not None:
         raise EventError(f"already being sourced. {busy}")
+    created: dict[str, Any] = {}
     try:
         if option.method == "superseded":
             use_superseded(world, ro, event.t, by)
+            created["result"] = "Reserved the superseded part on the shelf."
         elif option.method in ("shuttle", "hot_shot", "courier"):
             xfer = request_transfer(world, ro, line_id, option, event.t, by)
             fx.transfers.add(xfer.id)
@@ -304,11 +328,18 @@ def _source(world: World, event: Event, fx: Effects) -> None:
                 f"{by} requested {xfer.qty_requested} × {xfer.part_no} from "
                 f"{world.stores[xfer.from_store].short_name}: {xfer.status.value}.",
             )
+            created["transfer_id"] = xfer.id
+            created["result"] = (
+                xfer.messages[-1].text if xfer.messages else f"Requested from {option.source_name}."
+            )
         else:
-            place_order(world, ro, line_id, option, event.t, by)
+            po = place_order(world, ro, line_id, option, event.t, by)
+            created["po_id"] = po.id
+            created["result"] = f"Ordered from {po.vendor_name}."
     except (NegotiationError, OrderError) as exc:
         raise EventError(str(exc)) from exc
     fx.touch(ro, Checkpoint.MONITOR)
+    return created
 
 
 def _decide(world: World, event: Event, fx: Effects) -> None:
@@ -330,11 +361,24 @@ def _decide(world: World, event: Event, fx: Effects) -> None:
     fx.touch(world.repair_orders[xfer.ro_id])
 
 
-def _apply_plan(world: World, event: Event, fx: Effects) -> None:
+def _apply_plan(world: World, event: Event, fx: Effects) -> dict[str, Any]:
     plan = world.plans.get(str(event.payload.get("plan_id", "")))
     if plan is None:
         raise EventError("unknown plan")
     by = str(event.payload.get("by", "Service manager"))
+    touched = {a.ro_id for a in plan.assignments} | {c.ro_id for c in plan.diff}
+    previous = [
+        {
+            "ro_id": r.id,
+            "tech_id": r.tech_id,
+            "bay_id": r.bay_id,
+            "start": r.start,
+            "end": r.end,
+            "resume_at": r.resume_at,
+        }
+        for i in sorted(touched)
+        if (r := world.repair_orders.get(i)) is not None
+    ]
     try:
         todo = apply_plan(world, plan, event.t, by)
     except PlanError as exc:
@@ -358,10 +402,18 @@ def _apply_plan(world: World, event: Event, fx: Effects) -> None:
         except EventError as exc:
             world.note(ro_id, event.t, "plan", f"Couldn't source as planned: {exc}")
     fx.stores.add(plan.store_id)
-    fx.ros |= {a.ro_id for a in plan.assignments} | {c.ro_id for c in plan.diff}
+    fx.ros |= touched
+    moved = [c for c in plan.diff if c.kind != "source"]
+    return {
+        "plan_id": plan.id,
+        "previous": previous,
+        "result": f"Plan applied: {len(moved)} change{'s' if len(moved) != 1 else ''}.",
+        "follow_ups": gov.schedule_messages(world, plan.diff, event.t),
+    }
 
 
-def _apply(world: World, event: Event, fx: Effects) -> None:
+def _apply(world: World, event: Event, fx: Effects) -> dict[str, Any]:
+    """Apply one event. Returns what it created (for undo) and any follow-up events to run."""
     p = event.payload
     match event.type:
         case EventType.APPOINTMENT_BOOKED | EventType.WALK_IN:
@@ -427,13 +479,53 @@ def _apply(world: World, event: Event, fx: Effects) -> None:
             tech.available = False
             fx.stores.add(tech.store_id)
         case EventType.TRANSFER_REQUESTED | EventType.PURCHASE_ORDER_PLACED | EventType.SUPERSEDED_RESERVED:
-            _source(world, event, fx)
+            return _source(world, event, fx)
         case EventType.TRANSFER_DECIDED:
             _decide(world, event, fx)
         case EventType.PLAN_APPLIED:
-            _apply_plan(world, event, fx)
+            return _apply_plan(world, event, fx)
+        case EventType.ACTION_DECIDED:
+            fx.stores.add(event.store_id)
+            _touch_action(world, str(p.get("action_id", "")), fx)
+            return {"follow_ups": gov.decide_action(world, event, lambda sub: _apply(world, sub, fx))}
+        case EventType.ACTION_UNDONE:
+            gov.undo_action(world, event)
+            fx.stores.add(event.store_id)
+            _touch_action(world, str(p.get("action_id", "")), fx)
+        case EventType.CUSTOMER_MESSAGE_SENT:
+            _touch_message(world, str(p.get("message_id", "")), fx)
+            return gov.send_message(world, event)
+        case EventType.CUSTOMER_REPLIED:
+            _touch_message(world, str(p.get("message_id", "")), fx)
+            return {"follow_ups": gov.customer_replied(world, event)}
+        case EventType.COUNT_REQUESTED:
+            fx.stores.add(event.store_id)
+            return gov.request_count(world, event)
+        case EventType.COUNT_VERIFIED:
+            check = world.shelf_checks.get(str(p.get("check_id", "")))
+            owner = world.repair_orders.get(check.ro_id or "") if check is not None else None
+            if owner is not None:
+                fx.touch(owner)
+            fx.stores.add(event.store_id)
+            return {"follow_ups": gov.count_verified(world, event)}
+        case EventType.POLICY_UPDATED:
+            gov.update_policy(world, event)
+            fx.stores.add(event.store_id)
         case _:
             fx.stores.add(event.store_id)
+    return {}
+
+
+def _touch_message(world: World, message_id: str, fx: Effects) -> None:
+    msg = world.messages.get(message_id)
+    if msg is not None and (ro := world.repair_orders.get(msg.ro_id)) is not None:
+        fx.touch(ro)
+
+
+def _touch_action(world: World, action_id: str, fx: Effects) -> None:
+    action = world.actions.get(action_id)
+    if action is not None and action.ro_id and (ro := world.repair_orders.get(action.ro_id)) is not None:
+        fx.touch(ro)
 
 
 def evaluate_all(world: World, now: Minute) -> None:
@@ -441,33 +533,124 @@ def evaluate_all(world: World, now: Minute) -> None:
         evaluate_store(world, store_id, now)
 
 
+SELF_AUDITED = {EventType.ACTION_DECIDED, EventType.ACTION_UNDONE, EventType.POLICY_UPDATED}
+MAX_ROUNDS = 4  # autopilot follow-ups settle in one or two rounds; this only bounds a runaway loop
+
+
+def _describe(world: World, event: Event) -> str:
+    p = event.payload
+    ro = world.repair_orders.get(str(p.get("ro_id", ""))) or (
+        world.ro_by_number(str(p["ro_no"])) if p.get("ro_no") else None
+    )
+    on = f" · RO {ro.number}" if ro else (f" · RO {p['ro']}" if p.get("ro") else "")
+    what = event.type.value.replace("_", " ").capitalize()
+    extra = next((str(p[k]) for k in ("op", "part_no", "inbound_id", "technician_id") if p.get(k)), "")
+    return f"{what}{on}{' · ' + extra if extra else ''}"
+
+
+def _audit(world: World, event: Event) -> None:
+    if event.type in SELF_AUDITED:
+        return
+    actor = str(
+        event.payload.get("by")
+        or {"agent": "PartsPilot", "arc": "Tekion ARC", "sim": "Tekion ARC"}.get(event.source, "Staff")
+    )
+    ro_id = str(event.payload["ro_id"]) if event.payload.get("ro_id") else None
+    record(
+        world,
+        event.t,
+        actor,
+        f"event.{event.type.value.lower()}",
+        _describe(world, event),
+        store_id=event.store_id,
+        ro_id=ro_id,
+        data=event.payload,
+    )
+
+
+@dataclass
+class _Seen:
+    actions: dict[str, tuple[str, str]]
+    messages: dict[str, tuple[str, str]]
+    checks: dict[str, str]
+    notifications: set[str]
+    policies: dict[str, int]
+
+    @classmethod
+    def of(cls, world: World) -> _Seen:
+        return cls(
+            actions={a.id: (a.status.value, a.result) for a in world.actions.values()},
+            messages={m.id: (m.status, m.body) for m in world.messages.values()},
+            checks={c.id: c.status for c in world.shelf_checks.values()},
+            notifications={n.id for n in world.notifications},
+            policies={k: id(v) for k, v in world.policies.items()},
+        )
+
+
+def _settle(world: World, first: list[Event], fx: Effects, strict: Event | None) -> set[str]:
+    """Run events, then let the autopilot react, until nothing new happens. Returns changed RO ids."""
+    changed: set[str] = set()
+    pending = list(first)
+    for _ in range(MAX_ROUNDS):
+        if not pending:
+            break
+        follow: list[Event] = []
+        for ev in pending:
+            ev.t = max(ev.t, world.clock.t)
+            try:
+                out = _apply(world, ev, fx)
+            except (EventError, gov.GovernanceError, PlanError, ValueError) as exc:
+                if ev is strict:
+                    raise EventError(str(exc)) from exc
+                continue  # an autopilot step that no longer applies; its action already says why
+            world.version += 1
+            world.events.append(ev)
+            _audit(world, ev)
+            world.publish_event(ev)
+            follow += out.get("follow_ups", [])
+        for store_id in fx.stores or {first[0].store_id}:
+            changed.update(evaluate_store(world, store_id, world.clock.t, fx.checkpoints))
+        fx.checkpoints.clear()
+        pending = follow + autopilot(world, fx.stores or {first[0].store_id}, world.clock.t)
+    return changed
+
+
+def settle_new_world(world: World, now: Minute) -> None:
+    """First look at a freshly built shop: evaluate everything and let the autopilot draft its work."""
+    evaluate_all(world, now)
+    record(world, now, "PartsPilot", "session.started", "Demo day started", data={"seed": world.seed})
+    events = autopilot(world, set(world.stores), now)
+    if events:
+        _settle(world, events, Effects(stores=set(world.stores)), strict=None)
+
+
 def ingest(world: World, event: Event) -> Event:
-    """Apply one ARC-shaped event and push a single live delta to every viewer of this world."""
+    """Apply one ARC-shaped event (and whatever the autopilot does next); push one live delta."""
     event.t = max(event.t, world.clock.t)
+    seen = _Seen.of(world)
     fx = advance_to(world, event.t)
-    _apply(world, event, fx)
-    world.version += 1
-    world.events.append(event)
-    world.publish_event(event)
-    changed: set[str] = set(fx.ros)
-    for store_id in fx.stores or {event.store_id}:
-        changed.update(evaluate_store(world, store_id, world.clock.t, fx.checkpoints))
-    ros = [world.repair_orders[i] for i in sorted(changed) if i in world.repair_orders]
-    risks = [world.risks[i] for i in sorted(changed) if i in world.risks]
-    transfers = [world.transfers[i] for i in sorted(fx.transfers) if i in world.transfers]
+    changed = _settle(world, [event], fx, strict=event) | fx.ros
     stores = sorted(fx.stores or {event.store_id})
     world.publish(
         WsDelta(
             clock=world.clock.t,
             store_ids=stores,
-            repair_orders=ros,
-            risks=risks,
+            repair_orders=[world.repair_orders[i] for i in sorted(changed) if i in world.repair_orders],
+            risks=[world.risks[i] for i in sorted(changed) if i in world.risks],
             removed_risks=[i for i in sorted(changed) if i not in world.risks],
-            transfers=transfers,
+            transfers=[world.transfers[i] for i in sorted(fx.transfers) if i in world.transfers],
             inbound=[i for i in world.inbound.values() if i.store_id in stores],
+            actions=[
+                a for a in world.actions.values() if seen.actions.get(a.id) != (a.status.value, a.result)
+            ],
+            messages=[m for m in world.messages.values() if seen.messages.get(m.id) != (m.status, m.body)],
+            shelf_checks=[c for c in world.shelf_checks.values() if seen.checks.get(c.id) != c.status],
+            notifications=[n for n in world.notifications if n.id not in seen.notifications],
+            policies=[p for k, p in world.policies.items() if seen.policies.get(k) != id(p)],
+            audit_seq=len(world.audit),
         )
     )
     return event
 
 
-__all__ = ["EventError", "advance_to", "evaluate_all", "ingest"]
+__all__ = ["EventError", "advance_to", "evaluate_all", "ingest", "settle_new_world"]

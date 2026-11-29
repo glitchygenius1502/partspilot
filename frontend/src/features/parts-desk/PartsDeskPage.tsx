@@ -10,7 +10,9 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { CountTask } from "@/features/governance/CountTask"
 import { AgentConversation } from "@/features/sourcing/AgentConversation"
+import { useShelfChecks } from "@/lib/governance"
 import { ApiError } from "@/lib/api/client"
 import type { TransferRequest } from "@/lib/api/types"
 import { useStores } from "@/lib/queries"
@@ -164,6 +166,9 @@ export function PartsDeskPage() {
   const names = useMemo(() => Object.fromEntries((stores ?? []).map((s) => [s.id, s.short_name])), [stores])
   const store = stores?.find((s) => s.id === storeId)
   const canDecide = !!persona && persona.store_id === storeId && ["parts_manager", "service_manager"].includes(persona.role)
+  const ownStore = !!persona && persona.store_id === storeId && ["parts_manager", "service_manager", "advisor"].includes(persona.role)
+  const { data: checks } = useShelfChecks(storeId, ownStore)
+  const openChecks = (checks ?? []).filter((c) => c.status === "open")
 
   const supplying = book?.supplying ?? []
   const receiving = book?.receiving ?? []
@@ -180,6 +185,7 @@ export function PartsDeskPage() {
         <Kpi label="Going out" value={outbound.length} tone="info" />
         <Kpi label="Coming in" value={inbound.length} tone="info" />
         <Kpi label="Vendor orders today" value={orders?.length ?? 0} />
+        {ownStore && <Kpi label="Bins to count" value={openChecks.length} tone="warn" />}
       </div>
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-5 overflow-auto p-5">
         <section aria-label="Requests from other stores" className="min-w-0">
@@ -199,6 +205,19 @@ export function PartsDeskPage() {
           </ul>
         </section>
         <div className="min-w-0 space-y-5">
+          {ownStore && (checks ?? []).length > 0 && (
+            <section className="rounded-lg border border-border bg-surface" aria-label="Shelf counts">
+              <header className="flex items-center justify-between border-b border-border px-4 py-2.5">
+                <span className="text-2xs font-medium tracking-wide text-fg-3 uppercase">Shelf counts</span>
+                <span className="text-2xs text-fg-3">The system's count is stale; a quick look avoids a surprise at the bay</span>
+              </header>
+              <div className="space-y-2 p-3">
+                {(checks ?? []).slice(0, 6).map((c) => (
+                  <CountTask key={c.id} check={c} canCount={ownStore} showRo />
+                ))}
+              </div>
+            </section>
+          )}
           <NetworkLookup key={storeId} storeId={storeId} suggestions={suggestions} />
           <section className="rounded-lg border border-border bg-surface">
             <header className="border-b border-border px-4 py-2.5 text-2xs font-medium tracking-wide text-fg-3 uppercase">Our requests and orders</header>

@@ -1,6 +1,8 @@
 import {
+  ChatCircleTextIcon,
   ClockCounterClockwiseIcon,
   HandshakeIcon,
+  ListChecksIcon,
   TruckIcon,
   ClockIcon,
   LockSimpleIcon,
@@ -19,9 +21,14 @@ import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { PartCheck, RODetail, Technician } from "@/lib/api/types"
+import { useCanDecide } from "@/lib/governance"
 import { useStores } from "@/lib/queries"
 import { useSession } from "@/lib/session"
 import { useRoDetail } from "@/lib/shop"
+import { AiMark } from "@/components/brand/AiMark"
+import { ActionCard, ActionRow } from "@/features/governance/ActionCard"
+import { CountTask } from "@/features/governance/CountTask"
+import { MessageThread } from "@/features/governance/MessageThread"
 import { AgentConversation } from "@/features/sourcing/AgentConversation"
 import { SourcingPanel } from "@/features/sourcing/SourcingPanel"
 import { fmtClock, fmtDuration, fmtRange, usd, usd2 } from "@/lib/time"
@@ -164,6 +171,7 @@ export function RoPanel({
   const { data: d, isLoading, isError } = useRoDetail(roId)
   const persona = useSession((s) => s.persona)
   const { data: stores } = useStores()
+  const canDecide = useCanDecide()
   const storeNames = Object.fromEntries((stores ?? []).map((s) => [s.id, s.short_name]))
 
   useEffect(() => {
@@ -194,6 +202,9 @@ export function RoPanel({
   const hasShort = d.parts.some((p) => p.coverage === "short")
   const canAct =
     !!persona && persona.store_id === d.ro.store_id && ["service_manager", "advisor", "parts_manager"].includes(persona.role)
+  const pendingActions = d.actions.filter((a) => a.status === "pending_approval")
+  const decidedActions = d.actions.filter((a) => a.status !== "pending_approval" && a.status !== "proposed")
+  const sentTexts = d.messages.filter((m) => m.status === "delivered" || m.status === "replied")
   return (
     <div className="flex min-h-0 flex-1 flex-col" aria-label={`Repair order ${d.ro.number}`}>
       <Header d={d} tech={d.ro.tech_id ? techs.get(d.ro.tech_id) : undefined} onClose={onClose} />
@@ -239,6 +250,39 @@ export function RoPanel({
           </section>
         )}
 
+        {(pendingActions.length > 0 || decidedActions.length > 0) && (
+          <Section title="PartsPilot actions" icon={<AiMark />} aside={pendingActions.length ? <span className="text-warn">{pendingActions.length} waiting</span> : undefined}>
+            <div className="space-y-3">
+              {pendingActions.map((a) => (
+                <ActionCard key={a.id} action={a} canDecide={canDecide(a)} />
+              ))}
+            </div>
+            {decidedActions.length > 0 && (
+              <ul className={cn("divide-y divide-border", pendingActions.length > 0 && "mt-2")}>
+                {decidedActions.map((a) => (
+                  <ActionRow key={a.id} action={a} canUndo={canDecide(a)} compact />
+                ))}
+              </ul>
+            )}
+          </Section>
+        )}
+
+        {sentTexts.length > 0 && (
+          <Section title="Customer texts" icon={<ChatCircleTextIcon />}>
+            <MessageThread roId={d.ro.id} messages={d.messages} canSimulate={canAct} />
+          </Section>
+        )}
+
+        {d.shelf_checks.length > 0 && (
+          <Section title="Shelf counts" icon={<ListChecksIcon />}>
+            <div className="space-y-2">
+              {d.shelf_checks.map((c) => (
+                <CountTask key={c.id} check={c} canCount={canAct} />
+              ))}
+            </div>
+          </Section>
+        )}
+
         {hasShort && (
           <Section
             title="Sourcing"
@@ -282,7 +326,13 @@ export function RoPanel({
                     <span className="ml-auto font-mono text-2xs text-fg-3 tabular">{line.flat_rate_hours.toFixed(1)} h</span>
                   </div>
                   {line.added_mid_repair && (
-                    <div className="mt-1 text-2xs text-warn">Found on the lift at {fmtClock(line.added_at ?? 0)}</div>
+                    <div className="mt-1 flex items-center gap-2 text-2xs text-warn">
+                      Found on the lift at {fmtClock(line.added_at ?? 0)}
+                      {!line.authorized && <Badge variant="warn">Waiting for the customer's OK</Badge>}
+                      {line.authorized && d.messages.some((m) => m.line_id === line.id && m.reply_index === 0) && (
+                        <Badge variant="ok">Customer approved</Badge>
+                      )}
+                    </div>
                   )}
                   {checks.length > 0 ? (
                     <ul className="mt-1 divide-y divide-border">
@@ -296,6 +346,11 @@ export function RoPanel({
                 </div>
               )
             })}
+            {d.ro.declined.length > 0 && (
+              <p className="text-xs text-fg-3">
+                Declined by the customer: <span className="text-fg-2">{d.ro.declined.join(", ")}</span>
+              </p>
+            )}
           </div>
         </Section>
 

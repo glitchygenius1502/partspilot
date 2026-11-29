@@ -42,6 +42,9 @@ class Settings(BaseSettings):
     )
     live_model: str = Field(default="gemini-3.8-live", alias="PP_LIVE_MODEL")
     llm_attempt_timeout_s: float = Field(default=8.0, alias="PP_LLM_ATTEMPT_TIMEOUT_S")
+    # Reproducible re-plans (tests, CI, recorded demos): one search worker and a work budget
+    # instead of a wall-clock one, so every machine finds the same plan.
+    solver_deterministic: bool = Field(default=False, alias="PP_SOLVER_DETERMINISTIC")
 
     @field_validator("cors_origins", "llm_models", mode="before")
     @classmethod

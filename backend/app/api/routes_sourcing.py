@@ -11,8 +11,9 @@ from app.api.deps import Ctx
 from app.domain.base import ApiModel
 from app.domain.events import Event, EventType
 from app.domain.insight import Checkpoint
-from app.domain.models import Role
+from app.domain.models import Action, ActionStatus, RepairOrder, Role
 from app.domain.sourcing import NetworkAvailability, PurchaseOrder, SourcingResult, TransferRequest
+from app.engine.actions import open_action, payload_of, propose, sourcing_action
 from app.engine.atp import on_hand
 from app.engine.detector import evaluate_ro
 from app.engine.fitment import interchangeable
@@ -56,50 +57,74 @@ class ExecuteOut(ApiModel):
     kind: Literal["transfer", "order", "reserved"]
     transfer: TransferRequest | None = None
     purchase_order: PurchaseOrder | None = None
+    action: Action | None = None
     message: str
 
 
 @router.post("/ros/{ro_id}/sources/execute", response_model=ExecuteOut)
 async def execute_source(ro_id: str, body: ExecuteIn, ctx: Ctx) -> ExecuteOut:
+    """A person picks a source. Transfers and orders become actions they approved with this click,
+    so policy still applies (block rules) and the audit log and undo work the same as for drafts."""
     w = ctx.session.world
     ro = w.repair_orders.get(ro_id)
     if ro is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "unknown repair order")
     _require(ctx, SOURCING_ROLES, ro.store_id, "source parts")
+    if not any(ln.id == body.line_id and any(p.part_no == body.part_no for p in ln.parts) for ln in ro.lines):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "unknown line or part on this repair order")
     method = body.option_id.split(":")[2] if body.option_id.count(":") >= 3 else ""
-    kind = (
-        EventType.SUPERSEDED_RESERVED
-        if method == "superseded"
-        else EventType.TRANSFER_REQUESTED
-        if method in ("shuttle", "hot_shot", "courier")
-        else EventType.PURCHASE_ORDER_PLACED
-    )
-    before_x, before_po = set(w.transfers), set(w.purchase_orders)
-    event = Event(
-        type=kind,
-        store_id=ro.store_id,
-        t=w.clock.t,
-        source="user",
-        payload={
-            "ro_id": ro.id,
-            "line_id": body.line_id,
-            "part_no": body.part_no,
-            "option_id": body.option_id,
-            "by": ctx.persona.name,
-        },
-    )
     try:
+        if method == "superseded":
+            ctx.session.arc.ingest(
+                Event(
+                    type=EventType.SUPERSEDED_RESERVED,
+                    store_id=ro.store_id,
+                    t=w.clock.t,
+                    source="user",
+                    payload={**body.model_dump(), "ro_id": ro.id, "by": ctx.persona.name},
+                )
+            )
+            return ExecuteOut(kind="reserved", message="Reserved superseded stock.")
+        event = _human_sourcing_event(ctx, ro, body)
         ctx.session.arc.ingest(event)
     except EventError as exc:
         raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
-    new_x = next((w.transfers[i] for i in w.transfers if i not in before_x), None)
-    new_po = next((w.purchase_orders[i] for i in w.purchase_orders if i not in before_po), None)
-    if new_x is not None:
-        last = new_x.messages[-1].text if new_x.messages else ""
-        return ExecuteOut(kind="transfer", transfer=new_x, message=last)
-    if new_po is not None:
-        return ExecuteOut(kind="order", purchase_order=new_po, message=f"Ordered from {new_po.vendor_name}.")
-    return ExecuteOut(kind="reserved", message="Reserved superseded stock.")
+    action = w.actions[str(event.payload["action_id"])]
+    if action.status != ActionStatus.EXECUTED:
+        raise HTTPException(status.HTTP_409_CONFLICT, action.result or "couldn't run that")
+    xfer = w.transfers.get(str(action.undo.get("transfer_id", "")))
+    if xfer is not None:
+        last = xfer.messages[-1].text if xfer.messages else action.result
+        return ExecuteOut(kind="transfer", transfer=xfer, action=action, message=last)
+    po = w.purchase_orders.get(str(action.undo.get("po_id", "")))
+    return ExecuteOut(kind="order", purchase_order=po, action=action, message=action.result)
+
+
+def _human_sourcing_event(ctx: Ctx, ro: RepairOrder, body: ExecuteIn) -> Event:
+    w = ctx.session.world
+    t = w.clock.t
+    action = sourcing_action(
+        w, ro, body.line_id, body.part_no, t, option_id=body.option_id, by=ctx.persona.name
+    )
+    if action is None:
+        raise EventError("that source is no longer available; refresh the options")
+    draft = open_action(w, action.dedupe_key)
+    if draft is not None and payload_of(draft).get("option_id") == body.option_id:
+        # The person picked exactly what PartsPilot drafted: approve the draft rather than duplicate it.
+        return Event(
+            type=EventType.ACTION_DECIDED,
+            store_id=ro.store_id,
+            t=t,
+            source="user",
+            payload={"action_id": draft.id, "decision": "approve", "by": ctx.persona.name},
+        )
+    if draft is not None:
+        draft.status, draft.decided_by, draft.decided_at = ActionStatus.EXPIRED, ctx.persona.name, t
+        draft.result = f"Replaced: {ctx.persona.name} chose {action.summary.split(' for ')[0].lower()}."
+    events = propose(w, action, t, human=ctx.persona.name)
+    if not events:
+        raise EventError(action.result or (action.policy.reason if action.policy else "blocked by policy"))
+    return events[0]
 
 
 class TransferBook(ApiModel):

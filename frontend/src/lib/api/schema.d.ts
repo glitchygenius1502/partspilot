@@ -4,6 +4,77 @@
  */
 
 export interface paths {
+    "/api/actions/{action_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide Action */
+        post: operations["decide_action_api_actions__action_id__decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/actions/{action_id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Undo Action */
+        post: operations["undo_action_api_actions__action_id__undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Audit Log */
+        get: operations["audit_log_api_audit_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/audit/{seq}/tamper": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tamper
+         * @description Demo control: quietly edit one entry (or put it back) to show the chain catches it.
+         */
+        post: operations["tamper_api_audit__seq__tamper_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/catalog/op-codes": {
         parameters: {
             query?: never;
@@ -58,6 +129,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/messages/{message_id}/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reply
+         * @description The customer's reply. Store staff can also play the customer's side from the SMS preview.
+         */
+        post: operations["reply_api_messages__message_id__reply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/network/parts/{part_no}": {
         parameters: {
             query?: never;
@@ -101,7 +192,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Apply */
+        /**
+         * Apply
+         * @description Applying is a schedule-commit action the person approved with this click (undo-able).
+         */
         post: operations["apply_api_plans__plan_id__apply_post"];
         delete?: never;
         options?: never;
@@ -143,6 +237,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ros/{ro_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ro Messages */
+        get: operations["ro_messages_api_ros__ro_id__messages_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ros/{ro_id}/sources": {
         parameters: {
             query?: never;
@@ -169,7 +280,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Execute Source */
+        /**
+         * Execute Source
+         * @description A person picks a source. Transfers and orders become actions they approved with this click,
+         *     so policy still applies (block rules) and the audit log and undo work the same as for drafts.
+         */
         post: operations["execute_source_api_ros__ro_id__sources_execute_post"];
         delete?: never;
         options?: never;
@@ -302,6 +417,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shelf-checks/{check_id}/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Count */
+        post: operations["count_api_shelf_checks__check_id__count_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stores": {
         parameters: {
             query?: never;
@@ -311,6 +443,23 @@ export interface paths {
         };
         /** List Stores */
         get: operations["list_stores_api_stores_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stores/{store_id}/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Actions */
+        get: operations["list_actions_api_stores__store_id__actions_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -347,6 +496,40 @@ export interface paths {
         get: operations["board_api_stores__store_id__board_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stores/{store_id}/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Notifications */
+        get: operations["notifications_api_stores__store_id__notifications_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stores/{store_id}/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark Read */
+        post: operations["mark_read_api_stores__store_id__notifications_read_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -404,6 +587,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stores/{store_id}/policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Policy */
+        get: operations["get_policy_api_stores__store_id__policy_get"];
+        /** Put Policy */
+        put: operations["put_policy_api_stores__store_id__policy_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stores/{store_id}/policy/trial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Trial
+         * @description Try a draft policy on a made-up action before saving it. Changes nothing.
+         */
+        post: operations["trial_api_stores__store_id__policy_trial_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stores/{store_id}/risks": {
         parameters: {
             query?: never;
@@ -413,6 +634,23 @@ export interface paths {
         };
         /** Risks */
         get: operations["risks_api_stores__store_id__risks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stores/{store_id}/shelf-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Shelf Checks */
+        get: operations["shelf_checks_api_stores__store_id__shelf_checks_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -476,22 +714,51 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** Action */
+        /**
+         * Action
+         * @description Anything PartsPilot does to the outside world, governed by store policy.
+         */
         Action: {
+            /**
+             * Changes
+             * @default 0
+             */
+            changes: number;
+            /**
+             * Cost
+             * @default 0
+             */
+            cost: number;
             /** Created At */
             created_at: number;
+            /** Decided At */
+            decided_at: number | null;
             /** Decided By */
             decided_by: string | null;
-            /** Id */
-            id: string;
-            /** Payload */
-            payload: {
+            /**
+             * Dedupe Key
+             * @default
+             */
+            dedupe_key: string;
+            /** Distance Mi */
+            distance_mi: number | null;
+            /** Executes */
+            executes: {
                 [key: string]: unknown;
             };
+            /** Id */
+            id: string;
             policy: components["schemas"]["PolicyDecision"] | null;
             /**
+             * Preview
+             * @default
+             */
+            preview: string;
+            /** Preview Lang */
+            preview_lang: string | null;
+            /**
              * Proposed By
-             * @default partspilot
+             * @default PartsPilot
              */
             proposed_by: string;
             /**
@@ -500,10 +767,24 @@ export interface components {
              */
             rationale: string;
             /**
+             * Result
+             * @default
+             */
+            result: string;
+            /**
              * Reversible
              * @default false
              */
             reversible: boolean;
+            /** Ro Id */
+            ro_id: string | null;
+            /** Ro Number */
+            ro_number: string | null;
+            /**
+             * Same Group
+             * @default true
+             */
+            same_group: boolean;
             /** @default proposed */
             status: components["schemas"]["ActionStatus"];
             /** Store Id */
@@ -511,12 +792,16 @@ export interface components {
             /** Summary */
             summary: string;
             type: components["schemas"]["ActionType"];
+            /** Undo */
+            undo: {
+                [key: string]: unknown;
+            };
         };
         /**
          * ActionStatus
          * @enum {string}
          */
-        ActionStatus: "proposed" | "pending_approval" | "approved" | "executed" | "rejected" | "blocked" | "undone";
+        ActionStatus: "proposed" | "pending_approval" | "approved" | "executed" | "rejected" | "blocked" | "undone" | "expired";
         /**
          * ActionType
          * @enum {string}
@@ -581,6 +866,8 @@ export interface components {
         };
         /** AuditEntry */
         AuditEntry: {
+            /** Action Id */
+            action_id: string | null;
             /** Actor */
             actor: string;
             /** Data Hash */
@@ -596,12 +883,24 @@ export interface components {
              * @default
              */
             rationale: string;
+            /** Ro Id */
+            ro_id: string | null;
             /** Seq */
             seq: number;
+            /** Store Id */
+            store_id: string | null;
             /** Summary */
             summary: string;
             /** T */
             t: number;
+        };
+        /** AuditPage */
+        AuditPage: {
+            check: components["schemas"]["ChainCheck"];
+            /** Entries */
+            entries: components["schemas"]["AuditEntry"][];
+            /** Total */
+            total: number;
         };
         /**
          * AutonomyTier
@@ -656,11 +955,27 @@ export interface components {
          * @enum {string}
          */
         Cert: "ev" | "alignment" | "diesel";
+        /** ChainCheck */
+        ChainCheck: {
+            /** Broken At */
+            broken_at: number | null;
+            /** Entries */
+            entries: number;
+            /** Head */
+            head: string;
+            /** Ok */
+            ok: boolean;
+        };
         /**
          * Checkpoint
          * @enum {string}
          */
         Checkpoint: "booking" | "write_up" | "monitor" | "stall";
+        /** CountIn */
+        CountIn: {
+            /** Found */
+            found: number;
+        };
         /**
          * Customer
          * @description What engines and the LLM may see. Contact details live in CustomerContact only.
@@ -685,6 +1000,65 @@ export interface components {
              * @default false
              */
             loaner_eligible: boolean;
+        };
+        /** CustomerMessage */
+        CustomerMessage: {
+            /** Body */
+            body: string;
+            /** Created At */
+            created_at: number;
+            /** Customer Id */
+            customer_id: string;
+            /** Edited By */
+            edited_by: string | null;
+            /** First Name */
+            first_name: string;
+            /** Id */
+            id: string;
+            intent: components["schemas"]["MessageIntent"];
+            /** Language */
+            language: string;
+            /** Line Id */
+            line_id: string | null;
+            /** Options */
+            options: string[];
+            /** Replied At */
+            replied_at: number | null;
+            /** Reply */
+            reply: string | null;
+            /** Reply Index */
+            reply_index: number | null;
+            /** Ro Id */
+            ro_id: string;
+            /** Ro Number */
+            ro_number: string;
+            /** Sent At */
+            sent_at: number | null;
+            /** Sent By */
+            sent_by: string | null;
+            /**
+             * Status
+             * @default draft
+             * @enum {string}
+             */
+            status: "draft" | "delivered" | "replied" | "discarded";
+            /** Store Id */
+            store_id: string;
+        };
+        /** DecideIn */
+        DecideIn: {
+            /** Body */
+            body?: string | null;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approve" | "reject";
+            /**
+             * Note
+             * @default
+             */
+            note: string;
         };
         /** DecisionIn */
         DecisionIn: {
@@ -744,7 +1118,7 @@ export interface components {
          * EventType
          * @enum {string}
          */
-        EventType: "APPOINTMENT_BOOKED" | "VEHICLE_ARRIVED" | "RO_OPENED" | "RO_LINE_ADDED" | "PART_PICKED" | "PICK_SHORT" | "PART_RECEIVED" | "VENDOR_ETA_CHANGED" | "TECH_UNAVAILABLE" | "WALK_IN" | "NO_SHOW" | "JOB_STARTED" | "JOB_COMPLETED" | "CUSTOMER_REPLIED" | "TRANSFER_DISPATCHED" | "TRANSFER_ARRIVED" | "BACKORDER_NOTICE" | "TRANSFER_REQUESTED" | "TRANSFER_DECIDED" | "PURCHASE_ORDER_PLACED" | "SUPERSEDED_RESERVED" | "PLAN_APPLIED";
+        EventType: "APPOINTMENT_BOOKED" | "VEHICLE_ARRIVED" | "RO_OPENED" | "RO_LINE_ADDED" | "PART_PICKED" | "PICK_SHORT" | "PART_RECEIVED" | "VENDOR_ETA_CHANGED" | "TECH_UNAVAILABLE" | "WALK_IN" | "NO_SHOW" | "JOB_STARTED" | "JOB_COMPLETED" | "CUSTOMER_REPLIED" | "TRANSFER_DISPATCHED" | "TRANSFER_ARRIVED" | "BACKORDER_NOTICE" | "TRANSFER_REQUESTED" | "TRANSFER_DECIDED" | "PURCHASE_ORDER_PLACED" | "SUPERSEDED_RESERVED" | "PLAN_APPLIED" | "ACTION_DECIDED" | "ACTION_UNDONE" | "CUSTOMER_MESSAGE_SENT" | "COUNT_REQUESTED" | "COUNT_VERIFIED" | "POLICY_UPDATED";
         /** ExecuteIn */
         ExecuteIn: {
             /** Line Id */
@@ -756,6 +1130,7 @@ export interface components {
         };
         /** ExecuteOut */
         ExecuteOut: {
+            action: components["schemas"]["Action"] | null;
             /**
              * Kind
              * @enum {string}
@@ -899,6 +1274,11 @@ export interface components {
          * @enum {string}
          */
         LineStatus: "pending" | "in_progress" | "waiting_on_parts" | "done";
+        /**
+         * MessageIntent
+         * @enum {string}
+         */
+        MessageIntent: "additional_work" | "delay" | "schedule_change" | "back_on_track" | "ready";
         /** NetworkAvailability */
         NetworkAvailability: {
             /** Distance Mi */
@@ -923,6 +1303,36 @@ export interface components {
          * @enum {string}
          */
         NetworkVisibility: "private" | "group" | "network";
+        /** Notification */
+        Notification: {
+            /** Action Id */
+            action_id: string | null;
+            /**
+             * Body
+             * @default
+             */
+            body: string;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "approval_needed" | "auto_action" | "transfer" | "arrival" | "stall" | "customer" | "info";
+            /**
+             * Read
+             * @default false
+             */
+            read: boolean;
+            /** Ro Id */
+            ro_id: string | null;
+            /** Store Id */
+            store_id: string;
+            /** T */
+            t: number;
+            /** Title */
+            title: string;
+        };
         /** ObjectiveBreakdown */
         ObjectiveBreakdown: {
             /**
@@ -1106,6 +1516,8 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+            /** Ro Number */
+            ro_number: string | null;
             role: components["schemas"]["Role"];
             /** Store Id */
             store_id: string;
@@ -1231,11 +1643,79 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** PolicyIn */
+        PolicyIn: {
+            /** Rules */
+            rules: components["schemas"]["PolicyRule-Input"][];
+            tier: components["schemas"]["AutonomyTier"];
+        };
         /**
          * PolicyMode
          * @enum {string}
          */
         PolicyMode: "auto" | "approve" | "block";
+        /**
+         * PolicyRule
+         * @description First matching rule wins; anything unmatched falls back to the tier default.
+         */
+        "PolicyRule-Input": {
+            action_type: components["schemas"]["ActionType"];
+            /**
+             * Group Only
+             * @default false
+             */
+            group_only: boolean;
+            /** Id */
+            id: string;
+            /** Max Changes */
+            max_changes?: number | null;
+            /** Max Cost */
+            max_cost?: number | null;
+            /** Max Distance Mi */
+            max_distance_mi?: number | null;
+            mode: components["schemas"]["PolicyMode"];
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /**
+         * PolicyRule
+         * @description First matching rule wins; anything unmatched falls back to the tier default.
+         */
+        "PolicyRule-Output": {
+            action_type: components["schemas"]["ActionType"];
+            /**
+             * Group Only
+             * @default false
+             */
+            group_only: boolean;
+            /** Id */
+            id: string;
+            /** Max Changes */
+            max_changes: number | null;
+            /** Max Cost */
+            max_cost: number | null;
+            /** Max Distance Mi */
+            max_distance_mi: number | null;
+            mode: components["schemas"]["PolicyMode"];
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /** PolicyView */
+        PolicyView: {
+            /** Can Edit */
+            can_edit: boolean;
+            /** Defaults */
+            defaults: components["schemas"]["PolicyRule-Output"][];
+            policy: components["schemas"]["StorePolicy"];
+            /** Tiers */
+            tiers: components["schemas"]["TierInfo"][];
+        };
         /** PurchaseOrder */
         PurchaseOrder: {
             /** Created At */
@@ -1274,15 +1754,21 @@ export interface components {
         };
         /** RODetail */
         RODetail: {
+            /** Actions */
+            actions: components["schemas"]["Action"][];
             /** Addons */
             addons: components["schemas"]["AddonGuess"][];
             customer: components["schemas"]["Customer"];
+            /** Messages */
+            messages: components["schemas"]["CustomerMessage"][];
             /** Orders */
             orders: components["schemas"]["PurchaseOrder"][];
             /** Parts */
             parts: components["schemas"]["PartCheck"][];
             risk: components["schemas"]["RiskItem"] | null;
             ro: components["schemas"]["RepairOrder"];
+            /** Shelf Checks */
+            shelf_checks: components["schemas"]["ShelfCheck"][];
             /** Timeline */
             timeline: components["schemas"]["TimelineEntry"][];
             /** Transfers */
@@ -1298,6 +1784,11 @@ export interface components {
              * @default false
              */
             added_mid_repair: boolean;
+            /**
+             * Authorized
+             * @default true
+             */
+            authorized: boolean;
             /** Description */
             description: string;
             /** Flat Rate Hours */
@@ -1316,6 +1807,16 @@ export interface components {
          * @enum {string}
          */
         ROStatus: "scheduled" | "checked_in" | "in_progress" | "waiting_on_parts" | "done" | "cancelled" | "no_show";
+        /** ReadIn */
+        ReadIn: {
+            /**
+             * All
+             * @default false
+             */
+            all: boolean;
+            /** Ids */
+            ids?: string[];
+        };
         /** RepairOrder */
         RepairOrder: {
             /**
@@ -1341,6 +1842,8 @@ export interface components {
              * @default
              */
             customer_label: string;
+            /** Declined */
+            declined: string[];
             /** End */
             end: number | null;
             /** Id */
@@ -1394,6 +1897,11 @@ export interface components {
              * @default false
              */
             waiter: boolean;
+        };
+        /** ReplyIn */
+        ReplyIn: {
+            /** Option */
+            option: number;
         };
         /** Reservation */
         Reservation: {
@@ -1605,6 +2113,42 @@ export interface components {
             /** Store Id */
             store_id: string;
         };
+        /**
+         * ShelfCheck
+         * @description A count task for the parts counter: PartsPilot can't see the shelf, people can.
+         */
+        ShelfCheck: {
+            /** Bin */
+            bin: string;
+            /** Description */
+            description: string;
+            /** Done At */
+            done_at: number | null;
+            /** Done By */
+            done_by: string | null;
+            /** Expected */
+            expected: number;
+            /** Found */
+            found: number | null;
+            /** Id */
+            id: string;
+            /** Part No */
+            part_no: string;
+            /** Requested At */
+            requested_at: number;
+            /** Ro Id */
+            ro_id: string | null;
+            /** Ro Number */
+            ro_number: string | null;
+            /**
+             * Status
+             * @default open
+             * @enum {string}
+             */
+            status: "open" | "done";
+            /** Store Id */
+            store_id: string;
+        };
         /** Shift */
         Shift: {
             /** Breaks */
@@ -1774,6 +2318,32 @@ export interface components {
             /** @default group */
             visibility: components["schemas"]["NetworkVisibility"];
         };
+        /** StorePolicy */
+        StorePolicy: {
+            /** Rules */
+            rules: components["schemas"]["PolicyRule-Output"][];
+            /** Store Id */
+            store_id: string;
+            tier: components["schemas"]["AutonomyTier"];
+            /**
+             * Updated At
+             * @default 0
+             */
+            updated_at: number;
+            /**
+             * Updated By
+             * @default default
+             */
+            updated_by: string;
+        };
+        /** TamperOut */
+        TamperOut: {
+            check: components["schemas"]["ChainCheck"];
+            /** Seq */
+            seq: number;
+            /** Tampered */
+            tampered: boolean;
+        };
         /**
          * TechLevel
          * @enum {string}
@@ -1805,6 +2375,14 @@ export interface components {
             shift: components["schemas"]["Shift"];
             /** Store Id */
             store_id: string;
+        };
+        /** TierInfo */
+        TierInfo: {
+            /** Label */
+            label: string;
+            /** Summary */
+            summary: string;
+            tier: components["schemas"]["AutonomyTier"];
         };
         /** TimelineEntry */
         TimelineEntry: {
@@ -1888,6 +2466,32 @@ export interface components {
          * @enum {string}
          */
         TransferStatus: "requested" | "pending_approval" | "approved" | "dispatched" | "arrived" | "declined" | "cancelled";
+        /** TrialAction */
+        TrialAction: {
+            /**
+             * Changes
+             * @default 0
+             */
+            changes: number;
+            /**
+             * Cost
+             * @default 0
+             */
+            cost: number;
+            /** Distance Mi */
+            distance_mi?: number | null;
+            /**
+             * Same Group
+             * @default true
+             */
+            same_group: boolean;
+            type: components["schemas"]["ActionType"];
+        };
+        /** TrialIn */
+        TrialIn: {
+            action: components["schemas"]["TrialAction"];
+            policy: components["schemas"]["PolicyIn"];
+        };
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -2022,6 +2626,13 @@ export interface components {
          * @description Everything that changed because of one event: merge into the client's cached board.
          */
         WsDelta: {
+            /** Actions */
+            actions: components["schemas"]["Action"][];
+            /**
+             * Audit Seq
+             * @default 0
+             */
+            audit_seq: number;
             /** Clock */
             clock: number;
             /** Inbound */
@@ -2032,12 +2643,20 @@ export interface components {
              * @constant
              */
             kind: "delta";
+            /** Messages */
+            messages: components["schemas"]["CustomerMessage"][];
+            /** Notifications */
+            notifications: components["schemas"]["Notification"][];
+            /** Policies */
+            policies: components["schemas"]["StorePolicy"][];
             /** Removed Risks */
             removed_risks: string[];
             /** Repair Orders */
             repair_orders: components["schemas"]["RepairOrder"][];
             /** Risks */
             risks: components["schemas"]["RiskItem"][];
+            /** Shelf Checks */
+            shelf_checks: components["schemas"]["ShelfCheck"][];
             /** Store Ids */
             store_ids: string[];
             /** Transfers */
@@ -2101,6 +2720,136 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    decide_action_api_actions__action_id__decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                action_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Action"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    undo_action_api_actions__action_id__undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                action_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Action"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    audit_log_api_audit_get: {
+        parameters: {
+            query?: {
+                store_id?: string | null;
+                ro_id?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tamper_api_audit__seq__tamper_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                seq: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TamperOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     op_codes_api_catalog_op_codes_get: {
         parameters: {
             query?: never;
@@ -2170,6 +2919,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Health"];
+                };
+            };
+        };
+    };
+    reply_api_messages__message_id__reply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerMessage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -2307,6 +3091,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RODetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ro_messages_api_ros__ro_id__messages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ro_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerMessage"][];
                 };
             };
             /** @description Validation Error */
@@ -2578,6 +3393,41 @@ export interface operations {
             };
         };
     };
+    count_api_shelf_checks__check_id__count_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                check_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CountIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShelfCheck"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_stores_api_stores_get: {
         parameters: {
             query?: never;
@@ -2594,6 +3444,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Store"][];
+                };
+            };
+        };
+    };
+    list_actions_api_stores__store_id__actions_get: {
+        parameters: {
+            query?: {
+                state?: "open" | "all";
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                store_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Action"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -2647,6 +3531,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Board"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    notifications_api_stores__store_id__notifications_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                store_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notification"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_read_api_stores__store_id__notifications_read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                store_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": number;
                 };
             };
             /** @description Validation Error */
@@ -2757,6 +3709,107 @@ export interface operations {
             };
         };
     };
+    get_policy_api_stores__store_id__policy_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                store_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicyView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_policy_api_stores__store_id__policy_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                store_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PolicyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicyView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trial_api_stores__store_id__policy_trial_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                store_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrialIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicyDecision"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     risks_api_stores__store_id__risks_get: {
         parameters: {
             query?: never;
@@ -2775,6 +3828,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RiskItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    shelf_checks_api_stores__store_id__shelf_checks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                store_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShelfCheck"][];
                 };
             };
             /** @description Validation Error */

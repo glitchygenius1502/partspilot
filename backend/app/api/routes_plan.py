@@ -11,6 +11,8 @@ from app.api.deps import Ctx
 from app.domain.base import ApiModel
 from app.domain.events import Event, EventType
 from app.domain.models import Minute, Plan, RepairOrder, Role, ROStatus
+from app.engine.actions import open_action, plan_action
+from app.engine.actions import propose as propose_action
 from app.engine.eligibility import bay_fits, bay_types_for, duration_minutes, tech_can_do
 from app.engine.optimizer.cpsat import solve
 from app.engine.optimizer.planner import PlanError, make_plan
@@ -84,21 +86,32 @@ async def latest(store_id: str, ctx: Ctx) -> Plan | None:
 
 @router.post("/plans/{plan_id}/apply", response_model=Plan)
 async def apply(plan_id: str, ctx: Ctx) -> Plan:
+    """Applying is a schedule-commit action the person approved with this click (undo-able)."""
     w = ctx.session.world
     plan = w.plans.get(plan_id)
     if plan is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "unknown plan")
     _require(ctx, plan.store_id)
-    try:
-        ctx.session.arc.ingest(
-            Event(
-                type=EventType.PLAN_APPLIED,
-                store_id=plan.store_id,
-                t=w.clock.t,
-                source="user",
-                payload={"plan_id": plan.id, "by": ctx.persona.name},
-            )
+    if plan.status != "proposed":
+        raise HTTPException(status.HTTP_409_CONFLICT, f"this plan is already {plan.status}")
+    draft = open_action(w, f"plan:{plan.id}")
+    if draft is not None:
+        event = Event(
+            type=EventType.ACTION_DECIDED,
+            store_id=plan.store_id,
+            t=w.clock.t,
+            source="user",
+            payload={"action_id": draft.id, "decision": "approve", "by": ctx.persona.name},
         )
+    else:
+        events = propose_action(
+            w, plan_action(w, plan, w.clock.t, ctx.persona.name), w.clock.t, ctx.persona.name
+        )
+        if not events:
+            raise HTTPException(status.HTTP_409_CONFLICT, "blocked by this store's policy")
+        event = events[0]
+    try:
+        ctx.session.arc.ingest(event)
     except EventError as exc:
         raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
     return plan

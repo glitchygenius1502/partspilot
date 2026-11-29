@@ -294,6 +294,13 @@ Event types: `APPOINTMENT_BOOKED`, `VEHICLE_ARRIVED`, `RO_OPENED`, `RO_LINE_ADDE
 - The autonomy tier sets the default mode per action type; rules override it. Every decision returns `{mode, matched_rule, reason}`, shown on the card ("Needs approval: cost $212 > $150 auto limit").
 - **Audit:** append-only. `hash = sha256(prev_hash + canonical_json(entry))`. A "verify chain" button in the UI checks it. Reversible actions (schedule commit, a transfer not yet dispatched) have an **Undo**.
 
+**As built (M4).**
+- Rules live per store as typed `PolicyRule`s (edited on the Policies page, saved as a `POLICY_UPDATED` event), not YAML. First match wins; "block" rules bind people too; a person's own click counts as approval. Assist runs only shelf counts on its own; customer texts wait for a person unless an Auto-tier rule allows them. A "Try it" panel evaluates a draft policy against a made-up action without saving.
+- Every action carries the event it would run. Auto and human approvals both go through one `ACTION_DECIDED` event; `ingest` then lets the autopilot react in bounded rounds, so detection → draft → approval → execution → re-detection is one pipeline.
+- Human clicks (choosing a source, applying a plan) become actions too: an open draft for the same thing is approved rather than duplicated. Drafts expire when their reason goes away. A rejected or undone source is never proposed again for that job; the next-best one is.
+- Customer-pay work found mid-repair waits for the customer's reply (texts in English, Spanish or Hindi); a decline removes the line and cancels its transfers and orders. Stale shelf counts become count tasks; a short count becomes a real shortage.
+- The audit page has a tamper test: it edits one entry in the sandbox and shows the chain break at that entry.
+
 ### 5.6 KPI definitions (state these the same way everywhere)
 - **Idle bay-hours:** bay open AND a compatible tech available AND no job in progress, during operating hours.
 - **Recovered labor gross profit:** Δ billable (flagged) hours × effective labor rate ($182, NADA 2025) × labor GP% (70%).
@@ -562,7 +569,7 @@ World generator → ATP/detector → sourcing → CP-SAT → policy/executor →
 |---|---|
 | LLM latency, outage, or quota exhausted | Fast agent model; streaming; rate limits; billing enabled on the Gemini key before submission; deterministic fallback mode |
 | Voice path fails (Live API, mic permissions, browser) | Fallback chain: Gemini Live → Web Speech → typed chat; whisper fallback (P2); demo in Chrome/Edge |
-| Solver timeout or weak host | 3 s limit + best-so-far + greedy fallback; problem size kept bounded. Plan quality scales with cores: deploy the backend on ≥ 4 vCPU (2-core CI runners make slightly busier plans) |
+| Solver timeout or weak host | 3 s limit + best-so-far + greedy fallback; problem size kept bounded. Plan quality scales with cores: deploy the backend on ≥ 4 vCPU. Tests and CI set `PP_SOLVER_DETERMINISTIC=1` (one worker, fixed work budget) so every machine produces the same plan |
 | Free-tier cold starts / sleeping backend | One always-on instance (paid tier or keep-alive) during judging |
 | Judges collide on the shared link | Per-session worlds (F05) |
 | Synthetic-data skepticism | Documented generator rules, seeds, sensitivity table (impact at $120 / $182 / $220 rates) |

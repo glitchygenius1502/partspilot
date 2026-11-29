@@ -20,6 +20,7 @@ from app.data.catalog import OP_CODES, PART_CLASSES, PLATFORMS, VENDORS, build_p
 from app.data.ro_factory import ROSpec, _Strict, ro_from_spec
 from app.domain.insight import ScriptStep
 from app.domain.models import (
+    AutonomyTier,
     Inbound,
     InboundStatus,
     Interval,
@@ -29,8 +30,9 @@ from app.domain.models import (
     SourceKind,
 )
 from app.engine.greedy import greedy_schedule
+from app.engine.policy import default_policy
 from app.engine.reservations import reserve_ro
-from app.sim.handlers import advance_to, evaluate_all
+from app.sim.handlers import advance_to, settle_new_world
 from app.sim.world import World
 from app.time_fmt import parse_clock
 
@@ -377,6 +379,10 @@ def build_world(scenario: str = "demo_day", seed: int = 42) -> World:
     world.bays = {b.id: b.model_copy(deep=True) for b in seed_static.BAYS}
     world.technicians = {t.id: t.model_copy(deep=True) for t in seed_static.TECHNICIANS}
     world.share_policies = {p.store_id: p.model_copy(deep=True) for p in seed_static.SHARE_POLICIES}
+    world.policies = {
+        s.id: default_policy(s.id, AutonomyTier.ASSIST if s.is_main else AutonomyTier.ADVISE)
+        for s in world.stores.values()
+    }
     world.op_codes = {k: v.model_copy(deep=True) for k, v in OP_CODES.items()}
     world.vendors = {k: v.model_copy(deep=True) for k, v in VENDORS.items()}
     world.parts = build_parts()
@@ -409,6 +415,6 @@ def build_world(scenario: str = "demo_day", seed: int = 42) -> World:
             reserve_ro(world, ro, ro.opened_at or 0)
     advance_to(world, start, emit=False)
     world.clock.t = start
-    evaluate_all(world, start)
-    world.events.clear()
+    settle_new_world(world, start)
+    world.events.clear()  # the morning state (including the autopilot's first pass) is the replay baseline
     return world

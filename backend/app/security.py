@@ -28,6 +28,7 @@ class Persona(ApiModel):
     role: Role
     store_id: str
     technician_id: str | None = None
+    ro_number: str | None = None  # the customer's own repair order
     description: str
 
 
@@ -73,6 +74,7 @@ PERSONAS: dict[str, Persona] = {
             title="Customer",
             role=Role.CUSTOMER,
             store_id="downtown",
+            ro_number="4460",
             description="Opens the repair status link from a text message.",
         ),
     ]

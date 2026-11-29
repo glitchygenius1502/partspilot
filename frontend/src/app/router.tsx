@@ -1,9 +1,7 @@
 import {
   ChartLineUpIcon,
   DeviceMobileIcon,
-  FingerprintIcon,
   MapTrifoldIcon,
-  ShieldCheckIcon,
   WrenchIcon,
 } from "@phosphor-icons/react"
 import { createBrowserRouter, Navigate } from "react-router"
@@ -51,15 +49,11 @@ export const router = createBrowserRouter([
       },
       {
         path: "policies",
-        element: (
-          <PlannedView title="Policies" icon={ShieldCheckIcon} summary="Autonomy tiers and the guardrails that decide what runs on its own." />
-        ),
+        lazy: () => import("@/features/policies/PoliciesPage").then((m) => ({ Component: m.PoliciesPage })),
       },
       {
         path: "audit",
-        element: (
-          <PlannedView title="Audit" icon={FingerprintIcon} summary="A tamper-evident log of every recommendation and action, with its reasoning." />
-        ),
+        lazy: () => import("@/features/audit/AuditPage").then((m) => ({ Component: m.AuditPage })),
       },
     ],
   },

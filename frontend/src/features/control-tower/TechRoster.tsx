@@ -52,18 +52,22 @@ export function TechRoster({
   ros,
   clock,
   loading,
+  hideHeader = false,
 }: {
   techs: Technician[] | undefined
   ros: RepairOrder[]
   clock: number
   loading: boolean
+  hideHeader?: boolean
 }) {
   return (
     <section className="flex min-h-0 flex-1 flex-col" aria-label="Technicians">
-      <div className="flex h-9 shrink-0 items-center justify-between border-b border-border px-4">
-        <span className="text-2xs font-medium tracking-wide text-fg-3 uppercase">Technicians</span>
-        <span className="text-2xs text-fg-3">Select a job for details</span>
-      </div>
+      {!hideHeader && (
+        <div className="flex h-9 shrink-0 items-center justify-between border-b border-border px-4">
+          <span className="text-2xs font-medium tracking-wide text-fg-3 uppercase">Technicians</span>
+          <span className="text-2xs text-fg-3">Select a job for details</span>
+        </div>
+      )}
       <ul className="min-h-0 flex-1 overflow-auto">
         {loading &&
           Array.from({ length: 6 }, (_, i) => (

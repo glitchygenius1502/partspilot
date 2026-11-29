@@ -37,7 +37,7 @@ export function AiAttribution({ children = "PartsPilot", className }: { children
   return (
     <span
       className={cn(
-        "ring-ai inline-flex h-5 items-center gap-1 rounded-sm px-1.5 text-2xs font-medium text-foreground",
+        "ring-ai inline-flex h-5 items-center gap-1 rounded-sm px-1.5 text-2xs font-medium whitespace-nowrap text-foreground",
         className
       )}
     >

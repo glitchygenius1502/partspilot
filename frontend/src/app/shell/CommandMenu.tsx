@@ -13,6 +13,8 @@ import {
   CommandSeparator,
   CommandShortcut,
 } from "@/components/ui/command"
+import { ACTION_TYPE } from "@/features/governance/labels"
+import { useActions, useOwnStore } from "@/lib/governance"
 import { disconnectLive } from "@/lib/live"
 import { useStores } from "@/lib/queries"
 import { useSession } from "@/lib/session"
@@ -32,6 +34,9 @@ export function CommandMenu() {
   const storeId = useViewStoreId()
   const { data: board } = useBoard(storeId)
   const ros = (board?.repair_orders ?? []).filter((r) => !["done", "cancelled", "no_show"].includes(r.status))
+  const own = useOwnStore()
+  const { data: actions } = useActions(own.storeId, own.staff)
+  const pending = (actions ?? []).filter((a) => a.status === "pending_approval")
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -68,6 +73,29 @@ export function CommandMenu() {
             Design lab
           </CommandItem>
         </CommandGroup>
+        {pending.length > 0 && (
+          <>
+            <CommandSeparator />
+            <CommandGroup heading="Waiting for approval">
+              {pending.map((a) => {
+                const ActionIcon = ACTION_TYPE[a.type].icon
+                return (
+                  <CommandItem
+                    key={a.id}
+                    value={`approve ${a.summary} ${a.ro_number ?? ""}`}
+                    onSelect={run(() => {
+                      setViewStore(a.store_id)
+                      navigate(a.ro_id ? `/app/control-tower?ro=${a.ro_id}` : "/app/control-tower")
+                    })}
+                  >
+                    <ActionIcon />
+                    <span className="truncate">{a.summary}</span>
+                  </CommandItem>
+                )
+              })}
+            </CommandGroup>
+          </>
+        )}
         {ros.length > 0 && (
           <>
             <CommandSeparator />

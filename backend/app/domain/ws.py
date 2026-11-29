@@ -8,8 +8,9 @@ from pydantic import Field
 
 from app.domain.base import ApiModel
 from app.domain.events import Event
+from app.domain.governance import CustomerMessage, Notification, ShelfCheck, StorePolicy
 from app.domain.insight import RiskItem
-from app.domain.models import Inbound, Minute, RepairOrder, Role
+from app.domain.models import Action, Inbound, Minute, RepairOrder, Role
 from app.domain.sourcing import TransferRequest
 
 
@@ -49,6 +50,12 @@ class WsDelta(ApiModel):
     removed_risks: list[str]
     transfers: list[TransferRequest]
     inbound: list[Inbound]
+    actions: list[Action] = Field(default_factory=list)
+    messages: list[CustomerMessage] = Field(default_factory=list)
+    shelf_checks: list[ShelfCheck] = Field(default_factory=list)
+    notifications: list[Notification] = Field(default_factory=list)
+    policies: list[StorePolicy] = Field(default_factory=list)
+    audit_seq: int = 0
 
 
 class WsResync(ApiModel):

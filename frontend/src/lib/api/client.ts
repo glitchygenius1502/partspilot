@@ -35,6 +35,7 @@ async function request<T>(method: string, path: string, body?: Body, token?: str
     try {
       const data = (await res.json()) as { detail?: unknown }
       if (typeof data.detail === "string") detail = data.detail
+      else if (Array.isArray(data.detail)) detail = "Some values aren't valid. Check the highlighted fields."
     } catch {
       /* non-JSON error body */
     }
@@ -47,5 +48,6 @@ async function request<T>(method: string, path: string, body?: Body, token?: str
 export const api = {
   get: <T>(path: string) => request<T>("GET", path),
   post: <T>(path: string, body?: Body) => request<T>("POST", path, body ?? {}),
+  put: <T>(path: string, body: Body) => request<T>("PUT", path, body),
   postAnon: <T>(path: string, body?: Body) => request<T>("POST", path, body ?? {}, null),
 }

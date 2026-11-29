@@ -3,10 +3,32 @@
     "schemas": {
       "Action": {
         "additionalProperties": false,
+        "description": "Anything PartsPilot does to the outside world, governed by store policy.",
         "properties": {
+          "changes": {
+            "default": 0,
+            "title": "Changes",
+            "type": "integer"
+          },
+          "cost": {
+            "default": 0.0,
+            "title": "Cost",
+            "type": "number"
+          },
           "created_at": {
             "title": "Created At",
             "type": "integer"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
           },
           "decided_by": {
             "anyOf": [
@@ -19,14 +41,30 @@
             ],
             "title": "Decided By"
           },
+          "dedupe_key": {
+            "default": "",
+            "title": "Dedupe Key",
+            "type": "string"
+          },
+          "distance_mi": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance Mi"
+          },
+          "executes": {
+            "additionalProperties": true,
+            "title": "Executes",
+            "type": "object"
+          },
           "id": {
             "title": "Id",
             "type": "string"
-          },
-          "payload": {
-            "additionalProperties": true,
-            "title": "Payload",
-            "type": "object"
           },
           "policy": {
             "anyOf": [
@@ -38,8 +76,24 @@
               }
             ]
           },
+          "preview": {
+            "default": "",
+            "title": "Preview",
+            "type": "string"
+          },
+          "preview_lang": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview Lang"
+          },
           "proposed_by": {
-            "default": "partspilot",
+            "default": "PartsPilot",
             "title": "Proposed By",
             "type": "string"
           },
@@ -48,9 +102,41 @@
             "title": "Rationale",
             "type": "string"
           },
+          "result": {
+            "default": "",
+            "title": "Result",
+            "type": "string"
+          },
           "reversible": {
             "default": false,
             "title": "Reversible",
+            "type": "boolean"
+          },
+          "ro_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ro Id"
+          },
+          "ro_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ro Number"
+          },
+          "same_group": {
+            "default": true,
+            "title": "Same Group",
             "type": "boolean"
           },
           "status": {
@@ -67,6 +153,11 @@
           },
           "type": {
             "$ref": "#/components/schemas/ActionType"
+          },
+          "undo": {
+            "additionalProperties": true,
+            "title": "Undo",
+            "type": "object"
           }
         },
         "required": [
@@ -74,14 +165,26 @@
           "store_id",
           "type",
           "summary",
-          "payload",
-          "proposed_by",
           "rationale",
+          "ro_id",
+          "ro_number",
+          "cost",
+          "distance_mi",
+          "same_group",
+          "changes",
+          "proposed_by",
           "policy",
           "status",
           "created_at",
           "decided_by",
-          "reversible"
+          "decided_at",
+          "executes",
+          "result",
+          "reversible",
+          "undo",
+          "preview",
+          "preview_lang",
+          "dedupe_key"
         ],
         "title": "Action",
         "type": "object"
@@ -94,7 +197,8 @@
           "executed",
           "rejected",
           "blocked",
-          "undone"
+          "undone",
+          "expired"
         ],
         "title": "ActionStatus",
         "type": "string"
@@ -262,6 +366,17 @@
       "AuditEntry": {
         "additionalProperties": false,
         "properties": {
+          "action_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action Id"
+          },
           "actor": {
             "title": "Actor",
             "type": "string"
@@ -287,9 +402,31 @@
             "title": "Rationale",
             "type": "string"
           },
+          "ro_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ro Id"
+          },
           "seq": {
             "title": "Seq",
             "type": "integer"
+          },
+          "store_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Store Id"
           },
           "summary": {
             "title": "Summary",
@@ -303,15 +440,43 @@
         "required": [
           "seq",
           "t",
+          "store_id",
           "actor",
           "kind",
           "summary",
           "rationale",
+          "ro_id",
+          "action_id",
           "data_hash",
           "prev_hash",
           "hash"
         ],
         "title": "AuditEntry",
+        "type": "object"
+      },
+      "AuditPage": {
+        "properties": {
+          "check": {
+            "$ref": "#/components/schemas/ChainCheck"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/AuditEntry"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "entries",
+          "total",
+          "check"
+        ],
+        "title": "AuditPage",
         "type": "object"
       },
       "AutonomyTier": {
@@ -456,6 +621,42 @@
         "title": "Cert",
         "type": "string"
       },
+      "ChainCheck": {
+        "additionalProperties": false,
+        "properties": {
+          "broken_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Broken At"
+          },
+          "entries": {
+            "title": "Entries",
+            "type": "integer"
+          },
+          "head": {
+            "title": "Head",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "entries",
+          "broken_at",
+          "head"
+        ],
+        "title": "ChainCheck",
+        "type": "object"
+      },
       "Checkpoint": {
         "enum": [
           "booking",
@@ -465,6 +666,21 @@
         ],
         "title": "Checkpoint",
         "type": "string"
+      },
+      "CountIn": {
+        "properties": {
+          "found": {
+            "maximum": 9999.0,
+            "minimum": 0.0,
+            "title": "Found",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "found"
+        ],
+        "title": "CountIn",
+        "type": "object"
       },
       "Customer": {
         "additionalProperties": false,
@@ -502,6 +718,203 @@
           "loaner_eligible"
         ],
         "title": "Customer",
+        "type": "object"
+      },
+      "CustomerMessage": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "integer"
+          },
+          "customer_id": {
+            "title": "Customer Id",
+            "type": "string"
+          },
+          "edited_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edited By"
+          },
+          "first_name": {
+            "title": "First Name",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "intent": {
+            "$ref": "#/components/schemas/MessageIntent"
+          },
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "line_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line Id"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "replied_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replied At"
+          },
+          "reply": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reply"
+          },
+          "reply_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reply Index"
+          },
+          "ro_id": {
+            "title": "Ro Id",
+            "type": "string"
+          },
+          "ro_number": {
+            "title": "Ro Number",
+            "type": "string"
+          },
+          "sent_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "sent_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent By"
+          },
+          "status": {
+            "default": "draft",
+            "enum": [
+              "draft",
+              "delivered",
+              "replied",
+              "discarded"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "store_id": {
+            "title": "Store Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "store_id",
+          "ro_id",
+          "ro_number",
+          "customer_id",
+          "first_name",
+          "language",
+          "intent",
+          "body",
+          "options",
+          "status",
+          "line_id",
+          "created_at",
+          "edited_by",
+          "sent_at",
+          "sent_by",
+          "reply",
+          "reply_index",
+          "replied_at"
+        ],
+        "title": "CustomerMessage",
+        "type": "object"
+      },
+      "DecideIn": {
+        "properties": {
+          "body": {
+            "anyOf": [
+              {
+                "maxLength": 640,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body"
+          },
+          "decision": {
+            "enum": [
+              "approve",
+              "reject"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 280,
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "title": "DecideIn",
         "type": "object"
       },
       "DecisionIn": {
@@ -641,7 +1054,13 @@
           "TRANSFER_DECIDED",
           "PURCHASE_ORDER_PLACED",
           "SUPERSEDED_RESERVED",
-          "PLAN_APPLIED"
+          "PLAN_APPLIED",
+          "ACTION_DECIDED",
+          "ACTION_UNDONE",
+          "CUSTOMER_MESSAGE_SENT",
+          "COUNT_REQUESTED",
+          "COUNT_VERIFIED",
+          "POLICY_UPDATED"
         ],
         "title": "EventType",
         "type": "string"
@@ -671,6 +1090,16 @@
       },
       "ExecuteOut": {
         "properties": {
+          "action": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Action"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "kind": {
             "enum": [
               "transfer",
@@ -709,6 +1138,7 @@
           "kind",
           "transfer",
           "purchase_order",
+          "action",
           "message"
         ],
         "title": "ExecuteOut",
@@ -1044,6 +1474,17 @@
         "title": "LineStatus",
         "type": "string"
       },
+      "MessageIntent": {
+        "enum": [
+          "additional_work",
+          "delay",
+          "schedule_change",
+          "back_on_track",
+          "ready"
+        ],
+        "title": "MessageIntent",
+        "type": "string"
+      },
       "NetworkAvailability": {
         "additionalProperties": false,
         "properties": {
@@ -1101,6 +1542,85 @@
         ],
         "title": "NetworkVisibility",
         "type": "string"
+      },
+      "Notification": {
+        "additionalProperties": false,
+        "properties": {
+          "action_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action Id"
+          },
+          "body": {
+            "default": "",
+            "title": "Body",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "approval_needed",
+              "auto_action",
+              "transfer",
+              "arrival",
+              "stall",
+              "customer",
+              "info"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "read": {
+            "default": false,
+            "title": "Read",
+            "type": "boolean"
+          },
+          "ro_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ro Id"
+          },
+          "store_id": {
+            "title": "Store Id",
+            "type": "string"
+          },
+          "t": {
+            "title": "T",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "store_id",
+          "t",
+          "kind",
+          "title",
+          "body",
+          "ro_id",
+          "action_id",
+          "read"
+        ],
+        "title": "Notification",
+        "type": "object"
       },
       "ObjectiveBreakdown": {
         "additionalProperties": false,
@@ -1510,6 +2030,17 @@
             "title": "Name",
             "type": "string"
           },
+          "ro_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ro Number"
+          },
           "role": {
             "$ref": "#/components/schemas/Role"
           },
@@ -1540,6 +2071,7 @@
           "role",
           "store_id",
           "technician_id",
+          "ro_number",
           "description"
         ],
         "title": "Persona",
@@ -1861,6 +2393,27 @@
         "title": "PolicyDecision",
         "type": "object"
       },
+      "PolicyIn": {
+        "properties": {
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyRule-Input"
+            },
+            "maxItems": 24,
+            "title": "Rules",
+            "type": "array"
+          },
+          "tier": {
+            "$ref": "#/components/schemas/AutonomyTier"
+          }
+        },
+        "required": [
+          "tier",
+          "rules"
+        ],
+        "title": "PolicyIn",
+        "type": "object"
+      },
       "PolicyMode": {
         "enum": [
           "auto",
@@ -1869,6 +2422,176 @@
         ],
         "title": "PolicyMode",
         "type": "string"
+      },
+      "PolicyRule-Input": {
+        "additionalProperties": false,
+        "description": "First matching rule wins; anything unmatched falls back to the tier default.",
+        "properties": {
+          "action_type": {
+            "$ref": "#/components/schemas/ActionType"
+          },
+          "group_only": {
+            "default": false,
+            "title": "Group Only",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "max_changes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Changes"
+          },
+          "max_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Cost"
+          },
+          "max_distance_mi": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Distance Mi"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/PolicyMode"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "action_type",
+          "mode"
+        ],
+        "title": "PolicyRule",
+        "type": "object"
+      },
+      "PolicyRule-Output": {
+        "additionalProperties": false,
+        "description": "First matching rule wins; anything unmatched falls back to the tier default.",
+        "properties": {
+          "action_type": {
+            "$ref": "#/components/schemas/ActionType"
+          },
+          "group_only": {
+            "default": false,
+            "title": "Group Only",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "max_changes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Changes"
+          },
+          "max_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Cost"
+          },
+          "max_distance_mi": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Distance Mi"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/PolicyMode"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "action_type",
+          "mode",
+          "max_cost",
+          "max_distance_mi",
+          "group_only",
+          "max_changes",
+          "note"
+        ],
+        "title": "PolicyRule",
+        "type": "object"
+      },
+      "PolicyView": {
+        "properties": {
+          "can_edit": {
+            "title": "Can Edit",
+            "type": "boolean"
+          },
+          "defaults": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyRule-Output"
+            },
+            "title": "Defaults",
+            "type": "array"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/StorePolicy"
+          },
+          "tiers": {
+            "items": {
+              "$ref": "#/components/schemas/TierInfo"
+            },
+            "title": "Tiers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "policy",
+          "tiers",
+          "defaults",
+          "can_edit"
+        ],
+        "title": "PolicyView",
+        "type": "object"
       },
       "PurchaseOrder": {
         "additionalProperties": false,
@@ -1983,6 +2706,13 @@
       "RODetail": {
         "additionalProperties": false,
         "properties": {
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/Action"
+            },
+            "title": "Actions",
+            "type": "array"
+          },
           "addons": {
             "items": {
               "$ref": "#/components/schemas/AddonGuess"
@@ -1992,6 +2722,13 @@
           },
           "customer": {
             "$ref": "#/components/schemas/Customer"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/CustomerMessage"
+            },
+            "title": "Messages",
+            "type": "array"
           },
           "orders": {
             "items": {
@@ -2020,6 +2757,13 @@
           "ro": {
             "$ref": "#/components/schemas/RepairOrder"
           },
+          "shelf_checks": {
+            "items": {
+              "$ref": "#/components/schemas/ShelfCheck"
+            },
+            "title": "Shelf Checks",
+            "type": "array"
+          },
           "timeline": {
             "items": {
               "$ref": "#/components/schemas/TimelineEntry"
@@ -2047,7 +2791,10 @@
           "addons",
           "timeline",
           "transfers",
-          "orders"
+          "orders",
+          "actions",
+          "messages",
+          "shelf_checks"
         ],
         "title": "RODetail",
         "type": "object"
@@ -2069,6 +2816,11 @@
           "added_mid_repair": {
             "default": false,
             "title": "Added Mid Repair",
+            "type": "boolean"
+          },
+          "authorized": {
+            "default": true,
+            "title": "Authorized",
             "type": "boolean"
           },
           "description": {
@@ -2107,6 +2859,7 @@
           "parts",
           "added_mid_repair",
           "added_at",
+          "authorized",
           "flat_rate_hours"
         ],
         "title": "ROLine",
@@ -2124,6 +2877,25 @@
         ],
         "title": "ROStatus",
         "type": "string"
+      },
+      "ReadIn": {
+        "properties": {
+          "all": {
+            "default": false,
+            "title": "All",
+            "type": "boolean"
+          },
+          "ids": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 300,
+            "title": "Ids",
+            "type": "array"
+          }
+        },
+        "title": "ReadIn",
+        "type": "object"
       },
       "RepairOrder": {
         "additionalProperties": false,
@@ -2172,6 +2944,13 @@
             "default": "",
             "title": "Customer Label",
             "type": "string"
+          },
+          "declined": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Declined",
+            "type": "array"
           },
           "end": {
             "anyOf": [
@@ -2321,6 +3100,7 @@
           "start",
           "end",
           "pinned",
+          "declined",
           "opened_at",
           "booked_at",
           "channel",
@@ -2329,6 +3109,21 @@
           "resume_at"
         ],
         "title": "RepairOrder",
+        "type": "object"
+      },
+      "ReplyIn": {
+        "properties": {
+          "option": {
+            "maximum": 5.0,
+            "minimum": 0.0,
+            "title": "Option",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "option"
+        ],
+        "title": "ReplyIn",
         "type": "object"
       },
       "Reservation": {
@@ -2860,6 +3655,121 @@
         "title": "SharePolicy",
         "type": "object"
       },
+      "ShelfCheck": {
+        "additionalProperties": false,
+        "description": "A count task for the parts counter: PartsPilot can't see the shelf, people can.",
+        "properties": {
+          "bin": {
+            "title": "Bin",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "done_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Done At"
+          },
+          "done_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Done By"
+          },
+          "expected": {
+            "title": "Expected",
+            "type": "integer"
+          },
+          "found": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Found"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "part_no": {
+            "title": "Part No",
+            "type": "string"
+          },
+          "requested_at": {
+            "title": "Requested At",
+            "type": "integer"
+          },
+          "ro_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ro Id"
+          },
+          "ro_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ro Number"
+          },
+          "status": {
+            "default": "open",
+            "enum": [
+              "open",
+              "done"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "store_id": {
+            "title": "Store Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "store_id",
+          "part_no",
+          "description",
+          "bin",
+          "expected",
+          "ro_id",
+          "ro_number",
+          "status",
+          "requested_at",
+          "found",
+          "done_at",
+          "done_by"
+        ],
+        "title": "ShelfCheck",
+        "type": "object"
+      },
       "Shift": {
         "additionalProperties": false,
         "properties": {
@@ -3258,6 +4168,66 @@
         "title": "Store",
         "type": "object"
       },
+      "StorePolicy": {
+        "additionalProperties": false,
+        "properties": {
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyRule-Output"
+            },
+            "title": "Rules",
+            "type": "array"
+          },
+          "store_id": {
+            "title": "Store Id",
+            "type": "string"
+          },
+          "tier": {
+            "$ref": "#/components/schemas/AutonomyTier"
+          },
+          "updated_at": {
+            "default": 0,
+            "title": "Updated At",
+            "type": "integer"
+          },
+          "updated_by": {
+            "default": "default",
+            "title": "Updated By",
+            "type": "string"
+          }
+        },
+        "required": [
+          "store_id",
+          "tier",
+          "rules",
+          "updated_by",
+          "updated_at"
+        ],
+        "title": "StorePolicy",
+        "type": "object"
+      },
+      "TamperOut": {
+        "properties": {
+          "check": {
+            "$ref": "#/components/schemas/ChainCheck"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "tampered": {
+            "title": "Tampered",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "seq",
+          "tampered",
+          "check"
+        ],
+        "title": "TamperOut",
+        "type": "object"
+      },
       "TechLevel": {
         "enum": [
           "A",
@@ -3337,6 +4307,28 @@
           "available"
         ],
         "title": "Technician",
+        "type": "object"
+      },
+      "TierInfo": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "tier": {
+            "$ref": "#/components/schemas/AutonomyTier"
+          }
+        },
+        "required": [
+          "tier",
+          "label",
+          "summary"
+        ],
+        "title": "TierInfo",
         "type": "object"
       },
       "TimelineEntry": {
@@ -3570,6 +4562,66 @@
         ],
         "title": "TransferStatus",
         "type": "string"
+      },
+      "TrialAction": {
+        "properties": {
+          "changes": {
+            "default": 0,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Changes",
+            "type": "integer"
+          },
+          "cost": {
+            "default": 0,
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Cost",
+            "type": "number"
+          },
+          "distance_mi": {
+            "anyOf": [
+              {
+                "maximum": 2000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance Mi"
+          },
+          "same_group": {
+            "default": true,
+            "title": "Same Group",
+            "type": "boolean"
+          },
+          "type": {
+            "$ref": "#/components/schemas/ActionType"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "TrialAction",
+        "type": "object"
+      },
+      "TrialIn": {
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/TrialAction"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/PolicyIn"
+          }
+        },
+        "required": [
+          "policy",
+          "action"
+        ],
+        "title": "TrialIn",
+        "type": "object"
       },
       "ValidationError": {
         "properties": {
@@ -3886,6 +4938,18 @@
       "WsDelta": {
         "description": "Everything that changed because of one event: merge into the client's cached board.",
         "properties": {
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/Action"
+            },
+            "title": "Actions",
+            "type": "array"
+          },
+          "audit_seq": {
+            "default": 0,
+            "title": "Audit Seq",
+            "type": "integer"
+          },
           "clock": {
             "title": "Clock",
             "type": "integer"
@@ -3902,6 +4966,27 @@
             "default": "delta",
             "title": "Kind",
             "type": "string"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/CustomerMessage"
+            },
+            "title": "Messages",
+            "type": "array"
+          },
+          "notifications": {
+            "items": {
+              "$ref": "#/components/schemas/Notification"
+            },
+            "title": "Notifications",
+            "type": "array"
+          },
+          "policies": {
+            "items": {
+              "$ref": "#/components/schemas/StorePolicy"
+            },
+            "title": "Policies",
+            "type": "array"
           },
           "removed_risks": {
             "items": {
@@ -3922,6 +5007,13 @@
               "$ref": "#/components/schemas/RiskItem"
             },
             "title": "Risks",
+            "type": "array"
+          },
+          "shelf_checks": {
+            "items": {
+              "$ref": "#/components/schemas/ShelfCheck"
+            },
+            "title": "Shelf Checks",
             "type": "array"
           },
           "store_ids": {
@@ -3947,7 +5039,13 @@
           "risks",
           "removed_risks",
           "transfers",
-          "inbound"
+          "inbound",
+          "actions",
+          "messages",
+          "shelf_checks",
+          "notifications",
+          "policies",
+          "audit_seq"
         ],
         "title": "WsDelta",
         "type": "object"
@@ -4056,6 +5154,240 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/actions/{action_id}/decision": {
+      "post": {
+        "operationId": "decide_action_api_actions__action_id__decision_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "action_id",
+            "required": true,
+            "schema": {
+              "title": "Action Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Action"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Decide Action",
+        "tags": [
+          "governance"
+        ]
+      }
+    },
+    "/api/actions/{action_id}/undo": {
+      "post": {
+        "operationId": "undo_action_api_actions__action_id__undo_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "action_id",
+            "required": true,
+            "schema": {
+              "title": "Action Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Action"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Undo Action",
+        "tags": [
+          "governance"
+        ]
+      }
+    },
+    "/api/audit": {
+      "get": {
+        "operationId": "audit_log_api_audit_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "store_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Store Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ro_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ro Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "maximum": 1000,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Audit Log",
+        "tags": [
+          "governance"
+        ]
+      }
+    },
+    "/api/audit/{seq}/tamper": {
+      "post": {
+        "description": "Demo control: quietly edit one entry (or put it back) to show the chain catches it.",
+        "operationId": "tamper_api_audit__seq__tamper_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "seq",
+            "required": true,
+            "schema": {
+              "title": "Seq",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TamperOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Tamper",
+        "tags": [
+          "governance"
+        ]
+      }
+    },
     "/api/catalog/op-codes": {
       "get": {
         "operationId": "op_codes_api_catalog_op_codes_get",
@@ -4154,6 +5486,64 @@
         ]
       }
     },
+    "/api/messages/{message_id}/reply": {
+      "post": {
+        "description": "The customer's reply. Store staff can also play the customer's side from the SMS preview.",
+        "operationId": "reply_api_messages__message_id__reply_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "message_id",
+            "required": true,
+            "schema": {
+              "title": "Message Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerMessage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Reply",
+        "tags": [
+          "governance"
+        ]
+      }
+    },
     "/api/network/parts/{part_no}": {
       "get": {
         "operationId": "network_parts_api_network_parts__part_no__get",
@@ -4248,6 +5638,7 @@
     },
     "/api/plans/{plan_id}/apply": {
       "post": {
+        "description": "Applying is a schedule-commit action the person approved with this click (undo-able).",
         "operationId": "apply_api_plans__plan_id__apply_post",
         "parameters": [
           {
@@ -4387,6 +5778,57 @@
         ]
       }
     },
+    "/api/ros/{ro_id}/messages": {
+      "get": {
+        "operationId": "ro_messages_api_ros__ro_id__messages_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ro_id",
+            "required": true,
+            "schema": {
+              "title": "Ro Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CustomerMessage"
+                  },
+                  "title": "Response Ro Messages Api Ros  Ro Id  Messages Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Ro Messages",
+        "tags": [
+          "governance"
+        ]
+      }
+    },
     "/api/ros/{ro_id}/sources": {
       "get": {
         "operationId": "ro_sources_api_ros__ro_id__sources_get",
@@ -4440,6 +5882,7 @@
     },
     "/api/ros/{ro_id}/sources/execute": {
       "post": {
+        "description": "A person picks a source. Transfers and orders become actions they approved with this click,\nso policy still applies (block rules) and the audit log and undo work the same as for drafts.",
         "operationId": "execute_source_api_ros__ro_id__sources_execute_post",
         "parameters": [
           {
@@ -4765,6 +6208,63 @@
         ]
       }
     },
+    "/api/shelf-checks/{check_id}/count": {
+      "post": {
+        "operationId": "count_api_shelf_checks__check_id__count_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "check_id",
+            "required": true,
+            "schema": {
+              "title": "Check Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CountIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShelfCheck"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Count",
+        "tags": [
+          "governance"
+        ]
+      }
+    },
     "/api/stores": {
       "get": {
         "operationId": "list_stores_api_stores_get",
@@ -4792,6 +6292,83 @@
         "summary": "List Stores",
         "tags": [
           "world"
+        ]
+      }
+    },
+    "/api/stores/{store_id}/actions": {
+      "get": {
+        "operationId": "list_actions_api_stores__store_id__actions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "store_id",
+            "required": true,
+            "schema": {
+              "title": "Store Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "enum": [
+                "open",
+                "all"
+              ],
+              "title": "State",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Action"
+                  },
+                  "title": "Response List Actions Api Stores  Store Id  Actions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Actions",
+        "tags": [
+          "governance"
         ]
       }
     },
@@ -4890,6 +6467,127 @@
         "summary": "Board",
         "tags": [
           "shop"
+        ]
+      }
+    },
+    "/api/stores/{store_id}/notifications": {
+      "get": {
+        "operationId": "notifications_api_stores__store_id__notifications_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "store_id",
+            "required": true,
+            "schema": {
+              "title": "Store Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 300,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Notification"
+                  },
+                  "title": "Response Notifications Api Stores  Store Id  Notifications Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Notifications",
+        "tags": [
+          "governance"
+        ]
+      }
+    },
+    "/api/stores/{store_id}/notifications/read": {
+      "post": {
+        "operationId": "mark_read_api_stores__store_id__notifications_read_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "store_id",
+            "required": true,
+            "schema": {
+              "title": "Store Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Mark Read Api Stores  Store Id  Notifications Read Post",
+                  "type": "integer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Mark Read",
+        "tags": [
+          "governance"
         ]
       }
     },
@@ -5056,6 +6754,166 @@
         ]
       }
     },
+    "/api/stores/{store_id}/policy": {
+      "get": {
+        "operationId": "get_policy_api_stores__store_id__policy_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "store_id",
+            "required": true,
+            "schema": {
+              "title": "Store Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Policy",
+        "tags": [
+          "governance"
+        ]
+      },
+      "put": {
+        "operationId": "put_policy_api_stores__store_id__policy_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "store_id",
+            "required": true,
+            "schema": {
+              "title": "Store Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PolicyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Put Policy",
+        "tags": [
+          "governance"
+        ]
+      }
+    },
+    "/api/stores/{store_id}/policy/trial": {
+      "post": {
+        "description": "Try a draft policy on a made-up action before saving it. Changes nothing.",
+        "operationId": "trial_api_stores__store_id__policy_trial_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "store_id",
+            "required": true,
+            "schema": {
+              "title": "Store Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrialIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyDecision"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Trial",
+        "tags": [
+          "governance"
+        ]
+      }
+    },
     "/api/stores/{store_id}/risks": {
       "get": {
         "operationId": "risks_api_stores__store_id__risks_get",
@@ -5104,6 +6962,57 @@
         "summary": "Risks",
         "tags": [
           "shop"
+        ]
+      }
+    },
+    "/api/stores/{store_id}/shelf-checks": {
+      "get": {
+        "operationId": "shelf_checks_api_stores__store_id__shelf_checks_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "store_id",
+            "required": true,
+            "schema": {
+              "title": "Store Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ShelfCheck"
+                  },
+                  "title": "Response Shelf Checks Api Stores  Store Id  Shelf Checks Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Shelf Checks",
+        "tags": [
+          "governance"
         ]
       }
     },

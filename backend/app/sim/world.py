@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from app.domain.events import Event
+from app.domain.governance import CustomerMessage, Notification, ShelfCheck, StorePolicy
 from app.domain.insight import RiskItem, ScriptStep, TimelineEntry
 from app.domain.models import (
     Action,
@@ -74,6 +75,11 @@ class World:
     transfers: dict[str, TransferRequest] = field(default_factory=dict)
     purchase_orders: dict[str, PurchaseOrder] = field(default_factory=dict)
     share_policies: dict[str, SharePolicy] = field(default_factory=dict)
+    policies: dict[str, StorePolicy] = field(default_factory=dict)
+    messages: dict[str, CustomerMessage] = field(default_factory=dict)
+    notifications: list[Notification] = field(default_factory=list)
+    shelf_checks: dict[str, ShelfCheck] = field(default_factory=dict)
+    audit_originals: dict[int, str] = field(default_factory=dict)  # tamper-test bookkeeping (demo only)
     script_payloads: dict[str, dict[str, Any]] = field(default_factory=dict)
     version: int = 0  # bumps on every ingested event; plans are only valid for the version they saw
     plans_seq: int = 0

@@ -1,6 +1,10 @@
 from __future__ import annotations
 
+import os
 from collections.abc import Iterator
+
+# Same plan on every machine: CI runners have fewer cores than a laptop.
+os.environ.setdefault("PP_SOLVER_DETERMINISTIC", "1")
 
 import pytest
 from fastapi.testclient import TestClient

@@ -7,6 +7,7 @@ import { NavRail } from "@/app/shell/NavRail"
 import { TopBar } from "@/app/shell/TopBar"
 import { connectLive, disconnectLive, onDelta, onResync } from "@/lib/live"
 import { isSessionLive, useSession } from "@/lib/session"
+import { applyGovernanceDelta } from "@/lib/governance"
 import { applyDelta } from "@/lib/shop"
 import { applyTransferDelta } from "@/lib/sourcing"
 
@@ -34,6 +35,7 @@ function useLiveConnection() {
         const sid = useSession.getState().sessionId
         applyDelta(qc, sid, delta)
         applyTransferDelta(qc, sid, delta)
+        applyGovernanceDelta(qc, sid, delta)
       }),
     [qc]
   )

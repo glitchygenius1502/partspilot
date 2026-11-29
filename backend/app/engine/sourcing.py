@@ -98,7 +98,12 @@ def in_flight(world: World, ro_id: str, line_id: str) -> str | None:
             return f"Transfer from {store}: {state}."
     for po in world.purchase_orders.values():
         inbound = world.inbound.get(po.inbound_id)
-        if po.ro_id == ro_id and po.line_id == line_id and inbound and inbound.status != "received":
+        if (
+            po.ro_id == ro_id
+            and po.line_id == line_id
+            and inbound
+            and inbound.status in ("ordered", "in_transit")
+        ):
             return f"Ordered from {po.vendor_name}: ETA {clock(inbound.eta_p50)}."
     return None
 

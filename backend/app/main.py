@@ -9,7 +9,16 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
-from app.api import routes_meta, routes_plan, routes_sessions, routes_shop, routes_sourcing, routes_world, ws
+from app.api import (
+    routes_governance,
+    routes_meta,
+    routes_plan,
+    routes_sessions,
+    routes_shop,
+    routes_sourcing,
+    routes_world,
+    ws,
+)
 from app.config import get_settings
 from app.sessions import SessionManager
 
@@ -44,6 +53,7 @@ def create_app() -> FastAPI:
         routes_shop.router,
         routes_sourcing.router,
         routes_plan.router,
+        routes_governance.router,
         ws.router,
     ):
         app.include_router(router)
