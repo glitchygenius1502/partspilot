@@ -1,4 +1,4 @@
-import { ArrowRightIcon, LockSimpleIcon, MagnifyingGlassIcon, PackageIcon, TruckIcon } from "@phosphor-icons/react"
+import { ArrowRightIcon, LeafIcon, LockSimpleIcon, MagnifyingGlassIcon, PackageIcon, TruckIcon } from "@phosphor-icons/react"
 import { useQuery } from "@tanstack/react-query"
 import { useMemo, useState } from "react"
 import { useSearchParams } from "react-router"
@@ -360,6 +360,36 @@ export function NetworkPage() {
                   ))}
                 </tbody>
               </table>
+            </section>
+          )}
+
+          {map && map.consolidation.trips > 0 && (
+            <section>
+              <h2 className="mb-2 flex items-center gap-1.5 text-2xs font-medium tracking-wide text-fg-3 uppercase">
+                <LeafIcon className="size-4" /> Trips today
+              </h2>
+              <p className="text-sm text-foreground">
+                {map.consolidation.trips} trip{map.consolidation.trips === 1 ? "" : "s"} carry {map.consolidation.transfers} transfer
+                {map.consolidation.transfers === 1 ? "" : "s"} · {map.consolidation.miles.toFixed(0)} mi
+              </p>
+              <p className="mt-0.5 text-xs text-fg-3">
+                {map.consolidation.miles_saved > 0
+                  ? `Riding together saved ${map.consolidation.miles_saved.toFixed(0)} mi and ${map.consolidation.co2_kg_saved.toFixed(1)} kg of CO₂ versus a trip each.`
+                  : "Transfers on the same route and run share one trip; none have doubled up yet today."}
+              </p>
+              <ul className="mt-2 space-y-1">
+                {map.trips.map((tr) => (
+                  <li key={`${tr.from_store}-${tr.to_store}-${tr.dispatch_at}`} className="flex items-center gap-1.5 text-xs text-fg-2">
+                    <span className="font-mono text-fg-3 tabular">{fmtClock(tr.dispatch_at)}</span>
+                    {map.stores.find((x) => x.id === tr.from_store)?.short_name}
+                    <ArrowRightIcon className="size-3 text-fg-3" />
+                    {map.stores.find((x) => x.id === tr.to_store)?.short_name}
+                    <span className="ml-auto text-fg-3">
+                      {tr.method.replace("_", " ")} · RO {tr.ro_numbers.join(", ")}
+                    </span>
+                  </li>
+                ))}
+              </ul>
             </section>
           )}
 

@@ -26,6 +26,7 @@ from app.engine.fitment import interchangeable
 from app.engine.logistics import road_miles
 from app.engine.sourcing import find_sources, shareable, visible_to
 from app.sim.handlers import EventError, publish_changes, snapshot
+from app.sim.world import World
 
 router = APIRouter(prefix="/api", tags=["sourcing"])
 
@@ -251,11 +252,33 @@ class ShortPart(ApiModel):
     store_id: str
 
 
+class Trip(ApiModel):
+    """Transfers on the same route and run travel together (one driver, one set of miles)."""
+
+    from_store: str
+    to_store: str
+    method: str
+    dispatch_at: Minute
+    transfer_ids: list[str]
+    ro_numbers: list[str]
+    miles: float
+
+
+class Consolidation(ApiModel):
+    transfers: int
+    trips: int
+    miles: float
+    miles_saved: float
+    co2_kg_saved: float  # at 0.404 kg CO2 per mile (EPA, average passenger vehicle)
+
+
 class NetworkMap(ApiModel):
     clock: Minute
     stores: list[MapStore]
     transfers: list[MapTransfer]
     short: list[ShortPart]
+    trips: list[Trip]
+    consolidation: Consolidation
 
 
 LIVE = {
@@ -337,9 +360,55 @@ async def network_map(ctx: Ctx) -> NetworkMap:
                         store_id=risk.store_id,
                     )
                 )
+    trips = consolidate(w, [x for x in w.transfers.values() if x.from_store in group or x.to_store in group])
+    moved = sum(len(tr.transfer_ids) for tr in trips)
+    solo = sum(tr.miles * len(tr.transfer_ids) for tr in trips)
+    driven = sum(tr.miles for tr in trips)
     return NetworkMap(
         clock=t,
         stores=stores,
         transfers=sorted(transfers, key=lambda x: x.ready_p50),
         short=short[:8],
+        trips=trips,
+        consolidation=Consolidation(
+            transfers=moved,
+            trips=len(trips),
+            miles=round(driven, 1),
+            miles_saved=round(solo - driven, 1),
+            co2_kg_saved=round((solo - driven) * CO2_KG_PER_MILE, 1),
+        ),
     )
+
+
+CO2_KG_PER_MILE = 0.404
+RIDE_TOGETHER_MIN = 30  # a hot shot or courier leaving within this window takes both
+
+
+def consolidate(w: World, xs: list[TransferRequest]) -> list[Trip]:
+    """Today's transfers that are going (or went) out, grouped into the trips that carry them: the
+    same shuttle run, or hot shots on the same route leaving within half an hour of each other."""
+    moving = sorted(
+        (x for x in xs if x.status in (*LIVE, TransferStatus.ARRIVED)),
+        key=lambda x: (x.from_store, x.to_store, x.dispatch_at),
+    )
+    trips: list[Trip] = []
+    for x in moving:
+        last = trips[-1] if trips else None
+        same_route = last is not None and (last.from_store, last.to_store) == (x.from_store, x.to_store)
+        window = 0 if x.method == "shuttle" else RIDE_TOGETHER_MIN
+        if last is not None and same_route and abs(x.dispatch_at - last.dispatch_at) <= window:
+            last.transfer_ids.append(x.id)
+            last.ro_numbers.append(x.ro_number)
+            continue
+        trips.append(
+            Trip(
+                from_store=x.from_store,
+                to_store=x.to_store,
+                method=x.method,
+                dispatch_at=x.dispatch_at,
+                transfer_ids=[x.id],
+                ro_numbers=[x.ro_number],
+                miles=road_miles(w.stores[x.from_store], w.stores[x.to_store]),
+            )
+        )
+    return trips

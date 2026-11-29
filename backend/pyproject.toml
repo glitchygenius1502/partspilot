@@ -10,6 +10,7 @@ dependencies = [
     "fastapi>=0.165.0",
     "google-genai>=3.6.1",
     "joblib>=1.6.0",
+    "mcp>=1.12",
     "numpy>=2.5.5",
     "orjson>=3.13.0",
     "ortools>=9.15.6755",

@@ -1,4 +1,4 @@
-import { Navigate, Outlet, useLocation } from "react-router"
+import { Outlet } from "react-router"
 
 import { CommandMenu } from "@/app/shell/CommandMenu"
 import { AgentDock } from "@/features/agent/AgentDock"
@@ -7,17 +7,7 @@ import { cn } from "@/lib/utils"
 import { NavRail } from "@/app/shell/NavRail"
 import { TopBar } from "@/app/shell/TopBar"
 import { useLiveConnection } from "@/lib/liveConnection"
-import { isSessionLive, useSession } from "@/lib/session"
-
-/** Gate for every in-app route: no sandbox session, back to the persona picker. */
-export function RequireSession({ children }: { children: React.ReactNode }) {
-  const session = useSession()
-  const location = useLocation()
-  if (!isSessionLive(session)) {
-    return <Navigate to="/start" replace state={{ from: location.pathname }} />
-  }
-  return <>{children}</>
-}
+export { RequireSession } from "@/app/shell/RequireSession"
 
 export function AppShell() {
   useLiveConnection()

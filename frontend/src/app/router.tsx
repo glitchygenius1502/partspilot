@@ -1,19 +1,23 @@
 import { createBrowserRouter, Navigate, Outlet } from "react-router"
 
-import { AppShell, RequireSession } from "@/app/shell/AppShell"
-import { StartPage } from "@/features/start/StartPage"
+import { RequireSession } from "@/app/shell/RequireSession"
+
+// Every screen loads on demand: the landing page and the persona picker don't pay for the app.
 
 export const router = createBrowserRouter([
-  { path: "/", element: <Navigate to="/start" replace /> },
-  { path: "/start", element: <StartPage /> },
+  { path: "/", lazy: () => import("@/features/landing/LandingPage").then((m) => ({ Component: m.LandingPage })) },
+  { path: "/start", lazy: () => import("@/features/start/StartPage").then((m) => ({ Component: m.StartPage })) },
   { path: "/lab", lazy: () => import("@/features/lab/LabPage").then((m) => ({ Component: m.LabPage })) },
   {
     path: "/app",
-    element: (
-      <RequireSession>
-        <AppShell />
-      </RequireSession>
-    ),
+    lazy: () =>
+      import("@/app/shell/AppShell").then((m) => ({
+        Component: () => (
+          <RequireSession>
+            <m.AppShell />
+          </RequireSession>
+        ),
+      })),
     children: [
       { index: true, element: <Navigate to="control-tower" replace /> },
       {

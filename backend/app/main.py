@@ -16,6 +16,7 @@ from app.api import (
     routes_insights,
     routes_meta,
     routes_plan,
+    routes_public,
     routes_sessions,
     routes_shop,
     routes_sim,
@@ -27,6 +28,7 @@ from app.api import (
     ws,
 )
 from app.config import get_settings
+from app.mcp_server import build as build_mcp
 from app.sessions import SessionManager
 
 
@@ -36,7 +38,8 @@ def create_app() -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.sessions.start()
-        yield
+        async with mcp.session_manager.run():
+            yield
         await app.state.sessions.stop()
 
     app = FastAPI(
@@ -46,6 +49,7 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
     app.state.sessions = SessionManager(settings.session_ttl_minutes, settings.max_sessions)
+    mcp, mcp_app = build_mcp(app.state.sessions)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
@@ -55,6 +59,7 @@ def create_app() -> FastAPI:
     )
     for router in (
         routes_meta.router,
+        routes_public.router,
         routes_sessions.router,
         routes_world.router,
         routes_shop.router,
@@ -71,6 +76,7 @@ def create_app() -> FastAPI:
         ws.router,
     ):
         app.include_router(router)
+    app.mount("/mcp", mcp_app)  # PartsPilot's tools for other agents (app.mcp_server)
     return app
 
 

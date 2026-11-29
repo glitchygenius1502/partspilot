@@ -374,6 +374,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public Summary */
+        get: operations["public_summary_api_public_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ros/{ro_id}": {
         parameters: {
             query?: never;
@@ -1383,6 +1400,13 @@ export interface components {
          * @enum {string}
          */
         BayType: "general" | "express" | "alignment" | "ev_hv";
+        /** BeforeAfter */
+        BeforeAfter: {
+            /** After */
+            after: number;
+            /** Before */
+            before: number;
+        };
         /** Board */
         Board: {
             /** Bays */
@@ -1530,6 +1554,19 @@ export interface components {
             ro_id: string;
             /** Ro Number */
             ro_number: string;
+        };
+        /** Consolidation */
+        Consolidation: {
+            /** Co2 Kg Saved */
+            co2_kg_saved: number;
+            /** Miles */
+            miles: number;
+            /** Miles Saved */
+            miles_saved: number;
+            /** Transfers */
+            transfers: number;
+            /** Trips */
+            trips: number;
         };
         /** CountIn */
         CountIn: {
@@ -2201,12 +2238,15 @@ export interface components {
         NetworkMap: {
             /** Clock */
             clock: number;
+            consolidation: components["schemas"]["Consolidation"];
             /** Short */
             short: components["schemas"]["ShortPart"][];
             /** Stores */
             stores: components["schemas"]["MapStore"][];
             /** Transfers */
             transfers: components["schemas"]["MapTransfer"][];
+            /** Trips */
+            trips: components["schemas"]["Trip"][];
         };
         /**
          * NetworkVisibility
@@ -2642,6 +2682,28 @@ export interface components {
             /** Tiers */
             tiers: components["schemas"]["TierInfo"][];
         };
+        /** PublicSummary */
+        PublicSummary: {
+            addon_brier: components["schemas"]["BeforeAfter"];
+            /** Agent Cases */
+            agent_cases: number;
+            /** Agent Languages */
+            agent_languages: number;
+            /** Agent Tool Accuracy */
+            agent_tool_accuracy: number;
+            /** Caught Early */
+            caught_early: number;
+            /** Days */
+            days: number;
+            /** Days Won */
+            days_won: number;
+            gp_per_day: components["schemas"]["Range"];
+            gp_per_year: components["schemas"]["Range"];
+            idle_hours_per_day: components["schemas"]["BeforeAfter"];
+            minutes_to_source: components["schemas"]["BeforeAfter"];
+            promises_kept: components["schemas"]["BeforeAfter"];
+            stalls_per_day: components["schemas"]["BeforeAfter"];
+        };
         /** PurchaseOrder */
         PurchaseOrder: {
             /** Created At */
@@ -2733,6 +2795,15 @@ export interface components {
          * @enum {string}
          */
         ROStatus: "scheduled" | "checked_in" | "in_progress" | "waiting_on_parts" | "done" | "cancelled" | "no_show";
+        /** Range */
+        Range: {
+            /** Hi */
+            hi: number;
+            /** Lo */
+            lo: number;
+            /** Mean */
+            mean: number;
+        };
         /** ReadIn */
         ReadIn: {
             /**
@@ -3768,6 +3839,26 @@ export interface components {
             action: components["schemas"]["TrialAction"];
             policy: components["schemas"]["PolicyIn"];
         };
+        /**
+         * Trip
+         * @description Transfers on the same route and run travel together (one driver, one set of miles).
+         */
+        Trip: {
+            /** Dispatch At */
+            dispatch_at: number;
+            /** From Store */
+            from_store: string;
+            /** Method */
+            method: string;
+            /** Miles */
+            miles: number;
+            /** Ro Numbers */
+            ro_numbers: string[];
+            /** To Store */
+            to_store: string;
+            /** Transfer Ids */
+            transfer_ids: string[];
+        };
         /** TurnDone */
         TurnDone: {
             /** Model */
@@ -4698,6 +4789,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    public_summary_api_public_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicSummary"];
                 };
             };
         };

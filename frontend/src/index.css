@@ -339,3 +339,16 @@
     stroke-dashoffset: -24;
   }
 }
+
+/* The boot splash in index.html (before the app's JavaScript has loaded). */
+.boot {
+  display: flex;
+  min-height: 100dvh;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  background: var(--background);
+  color: var(--foreground);
+  font: 600 1.05rem/1 var(--font-sans, system-ui), system-ui, sans-serif;
+  letter-spacing: -0.01em;
+}

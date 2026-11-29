@@ -103,3 +103,26 @@ def test_insights_are_honest_and_scoped(client: TestClient) -> None:
     assert abs(sum(s["share"] for s in res["sources"]) - 1) < 0.01
     if res["model"]:
         assert res["model"]["brier_learned"] < res["model"]["brier_rule"]
+
+
+def test_transfers_on_the_same_run_ride_together() -> None:
+    from app.api.routes_sourcing import CO2_KG_PER_MILE, consolidate
+    from app.domain.sourcing import TransferRequest, TransferStatus
+
+    w = build_world()
+
+    def x(i: int, frm: str, at: int, method: str = "shuttle") -> TransferRequest:
+        return TransferRequest(
+            id=f"x{i}", from_store=frm, to_store="downtown", part_no="p", description="d", qty_requested=1,
+            qty=1, ro_id="r", ro_number=f"44{i}", line_id="l", method=method,
+            status=TransferStatus.DISPATCHED, unit_cost=1, freight=0, dispatch_at=at, ready_p50=at + 30,
+            ready_p80=at + 40, created_at=at - 10,
+        )  # fmt: skip
+
+    trips = consolidate(
+        w, [x(1, "northgate", 570), x(2, "northgate", 570), x(3, "westside", 600, "hot_shot"),
+            x(4, "westside", 620, "hot_shot"), x(5, "westside", 700, "hot_shot"), x(6, "northgate", 750)],
+    )  # fmt: skip
+    assert [len(t.transfer_ids) for t in trips] == [2, 1, 2, 1]  # same run together; a later run alone
+    saved = sum(t.miles * (len(t.transfer_ids) - 1) for t in trips)
+    assert saved > 0 and round(saved * CO2_KG_PER_MILE, 1) > 0

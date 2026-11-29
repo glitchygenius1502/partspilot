@@ -41,12 +41,14 @@ class Settings(BaseSettings):
         default=["gemini-4-hydrogen", "gemini-3.5-flash-lite"], alias="PP_LLM_MODELS"
     )
     live_model: str = Field(default="gemini-3.8-live", alias="PP_LIVE_MODEL")
+    # Extra host[:port] values the MCP endpoint answers to (DNS-rebinding protection), e.g. a deploy domain.
+    mcp_hosts: Annotated[list[str], NoDecode] = Field(default_factory=list, alias="PP_MCP_HOSTS")
     llm_attempt_timeout_s: float = Field(default=8.0, alias="PP_LLM_ATTEMPT_TIMEOUT_S")
     # Reproducible re-plans (tests, CI, recorded demos): one search worker and a work budget
     # instead of a wall-clock one, so every machine finds the same plan.
     solver_deterministic: bool = Field(default=False, alias="PP_SOLVER_DETERMINISTIC")
 
-    @field_validator("cors_origins", "llm_models", mode="before")
+    @field_validator("cors_origins", "llm_models", "mcp_hosts", mode="before")
     @classmethod
     def _split_csv(cls, value: Any) -> Any:
         if isinstance(value, str):

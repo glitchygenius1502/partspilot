@@ -820,6 +820,24 @@
         "title": "BayType",
         "type": "string"
       },
+      "BeforeAfter": {
+        "properties": {
+          "after": {
+            "title": "After",
+            "type": "number"
+          },
+          "before": {
+            "title": "Before",
+            "type": "number"
+          }
+        },
+        "required": [
+          "before",
+          "after"
+        ],
+        "title": "BeforeAfter",
+        "type": "object"
+      },
       "Board": {
         "additionalProperties": false,
         "properties": {
@@ -1236,6 +1254,39 @@
           "parts"
         ],
         "title": "ConfirmLineCard",
+        "type": "object"
+      },
+      "Consolidation": {
+        "properties": {
+          "co2_kg_saved": {
+            "title": "Co2 Kg Saved",
+            "type": "number"
+          },
+          "miles": {
+            "title": "Miles",
+            "type": "number"
+          },
+          "miles_saved": {
+            "title": "Miles Saved",
+            "type": "number"
+          },
+          "transfers": {
+            "title": "Transfers",
+            "type": "integer"
+          },
+          "trips": {
+            "title": "Trips",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "transfers",
+          "trips",
+          "miles",
+          "miles_saved",
+          "co2_kg_saved"
+        ],
+        "title": "Consolidation",
         "type": "object"
       },
       "CountIn": {
@@ -3013,6 +3064,9 @@
             "title": "Clock",
             "type": "integer"
           },
+          "consolidation": {
+            "$ref": "#/components/schemas/Consolidation"
+          },
           "short": {
             "items": {
               "$ref": "#/components/schemas/ShortPart"
@@ -3033,13 +3087,22 @@
             },
             "title": "Transfers",
             "type": "array"
+          },
+          "trips": {
+            "items": {
+              "$ref": "#/components/schemas/Trip"
+            },
+            "title": "Trips",
+            "type": "array"
           }
         },
         "required": [
           "clock",
           "stores",
           "transfers",
-          "short"
+          "short",
+          "trips",
+          "consolidation"
         ],
         "title": "NetworkMap",
         "type": "object"
@@ -4138,6 +4201,72 @@
         "title": "PolicyView",
         "type": "object"
       },
+      "PublicSummary": {
+        "properties": {
+          "addon_brier": {
+            "$ref": "#/components/schemas/BeforeAfter"
+          },
+          "agent_cases": {
+            "title": "Agent Cases",
+            "type": "integer"
+          },
+          "agent_languages": {
+            "title": "Agent Languages",
+            "type": "integer"
+          },
+          "agent_tool_accuracy": {
+            "title": "Agent Tool Accuracy",
+            "type": "number"
+          },
+          "caught_early": {
+            "title": "Caught Early",
+            "type": "number"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "days_won": {
+            "title": "Days Won",
+            "type": "integer"
+          },
+          "gp_per_day": {
+            "$ref": "#/components/schemas/Range"
+          },
+          "gp_per_year": {
+            "$ref": "#/components/schemas/Range"
+          },
+          "idle_hours_per_day": {
+            "$ref": "#/components/schemas/BeforeAfter"
+          },
+          "minutes_to_source": {
+            "$ref": "#/components/schemas/BeforeAfter"
+          },
+          "promises_kept": {
+            "$ref": "#/components/schemas/BeforeAfter"
+          },
+          "stalls_per_day": {
+            "$ref": "#/components/schemas/BeforeAfter"
+          }
+        },
+        "required": [
+          "days",
+          "gp_per_day",
+          "gp_per_year",
+          "promises_kept",
+          "stalls_per_day",
+          "minutes_to_source",
+          "idle_hours_per_day",
+          "caught_early",
+          "days_won",
+          "agent_cases",
+          "agent_tool_accuracy",
+          "agent_languages",
+          "addon_brier"
+        ],
+        "title": "PublicSummary",
+        "type": "object"
+      },
       "PurchaseOrder": {
         "additionalProperties": false,
         "properties": {
@@ -4422,6 +4551,29 @@
         ],
         "title": "ROStatus",
         "type": "string"
+      },
+      "Range": {
+        "properties": {
+          "hi": {
+            "title": "Hi",
+            "type": "number"
+          },
+          "lo": {
+            "title": "Lo",
+            "type": "number"
+          },
+          "mean": {
+            "title": "Mean",
+            "type": "number"
+          }
+        },
+        "required": [
+          "mean",
+          "lo",
+          "hi"
+        ],
+        "title": "Range",
+        "type": "object"
       },
       "ReadIn": {
         "properties": {
@@ -7295,6 +7447,56 @@
         "title": "TrialIn",
         "type": "object"
       },
+      "Trip": {
+        "description": "Transfers on the same route and run travel together (one driver, one set of miles).",
+        "properties": {
+          "dispatch_at": {
+            "title": "Dispatch At",
+            "type": "integer"
+          },
+          "from_store": {
+            "title": "From Store",
+            "type": "string"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "miles": {
+            "title": "Miles",
+            "type": "number"
+          },
+          "ro_numbers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Ro Numbers",
+            "type": "array"
+          },
+          "to_store": {
+            "title": "To Store",
+            "type": "string"
+          },
+          "transfer_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Transfer Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "from_store",
+          "to_store",
+          "method",
+          "dispatch_at",
+          "transfer_ids",
+          "ro_numbers",
+          "miles"
+        ],
+        "title": "Trip",
+        "type": "object"
+      },
       "TurnDone": {
         "properties": {
           "model": {
@@ -9021,6 +9223,27 @@
         "summary": "Discard",
         "tags": [
           "plan"
+        ]
+      }
+    },
+    "/api/public/summary": {
+      "get": {
+        "operationId": "public_summary_api_public_summary_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Public Summary",
+        "tags": [
+          "public"
         ]
       }
     },

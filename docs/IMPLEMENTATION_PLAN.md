@@ -454,6 +454,22 @@ Design language and quality bar: see §8A.
   - **Where the rates show.** RO panels show the learned rates. The simulator's "physics" still uses the rules, so learning doesn't change the world it learns from.
   - **Insights page** (`/app/insights`): parts that keep running short, with a suggested minimum stock and its value; aging stock to move to a store that needs it or return before the OEM window closes; a shortage heatmap; how shortages got solved before (vs with PartsPilot); and the learned rates with 95% intervals.
   - **How values are stated.** Each stall is valued at the labor gross profit on the line it stopped, never more than the $91 an average stall cost in the Monte Carlo. Values are labeled "up to".
+### 8.2 As built (M9: platform)
+- **MCP server** (`app/mcp_server.py`, mounted at `/mcp/`; Streamable HTTP, stateless, JSON responses):
+  - **Tools.** The agent's 14 tools; `navigate` is left out because it only moves the screen. Argument schemas are generated from the same Pydantic models, and every call runs through the chat's `call()`: authorized as the seat behind the token, with output scrubbed of customer identity.
+  - **Auth.** The bearer token is a PartsPilot session token, checked by the SDK's own token-verifier middleware. Missing, invalid, expired or customer tokens get a 401.
+  - **Prepared items.** They come back as plain summaries with what has to happen next ("A person approves or rejects it in PartsPilot's inbox"). Nothing executes over MCP.
+  - **DNS-rebinding protection.** Only our hosts are allowed.
+  - **In the app.** The seat menu has "Connect another agent (MCP)": the endpoint, this session's token (masked by default) and ready-to-paste Claude Code / JSON config.
+  - Exit check: an external client can list at-risk ROs and propose a plan.
+- **Trip consolidation** (F24). Transfers on the same route and run (the same shuttle, or hot shots within 30 minutes of each other) count as one trip. The Network page shows trips, miles, and miles and CO₂ saved (0.404 kg/mile, EPA average).
+- **Landing page** (`/`):
+  - the story in one scroll;
+  - a before/after mini bay board;
+  - measured results from a public, aggregate-only endpoint (`GET /api/public/summary`: no session data, cacheable);
+  - how it works, the five seats, the agent's guardrails, the architecture, and "Launch the live demo".
+  - Lighthouse (production build, mobile throttling): performance 91–92, accessibility 100, best practices 100, SEO 100. Every screen lazy-loads, vendor UI code is no longer one shared chunk, and a small boot splash paints before the JavaScript.
+
 - **Not built in M8:**
   - vision part ID (F56);
   - Twilio SMS (F77);

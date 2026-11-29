@@ -1,9 +1,11 @@
-import { ArrowsLeftRightIcon, CheckIcon, SignOutIcon } from "@phosphor-icons/react"
+import { ArrowsLeftRightIcon, CheckIcon, PlugsConnectedIcon, SignOutIcon } from "@phosphor-icons/react"
 import { useQueryClient } from "@tanstack/react-query"
+import { useState } from "react"
 import { useNavigate } from "react-router"
 import { toast } from "sonner"
 
 import { homeFor } from "@/app/nav"
+import { ConnectAgent } from "@/app/shell/ConnectAgent"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -42,6 +44,7 @@ export function PersonaMenu() {
   const { data: personas } = usePersonas()
   const navigate = useNavigate()
   const qc = useQueryClient()
+  const [connect, setConnect] = useState(false)
 
   if (!persona) return null
 
@@ -66,42 +69,50 @@ export function PersonaMenu() {
   }
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        aria-label={`Signed in as ${persona.name}. Switch seat`}
-        className="mt-1 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <PersonaAvatar persona={persona} />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent side="right" align="end" sideOffset={10} className="w-72">
-        <DropdownMenuLabel className="flex items-center gap-2.5 py-2">
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          aria-label={`Signed in as ${persona.name}. Switch seat`}
+          className="mt-1 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
           <PersonaAvatar persona={persona} />
-          <div className="min-w-0">
-            <div className="truncate text-sm font-medium text-foreground">{persona.name}</div>
-            <div className="truncate text-xs font-normal text-fg-3">{persona.title}</div>
-          </div>
-        </DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <DropdownMenuGroup>
-          <DropdownMenuLabel className="flex items-center gap-1.5 text-2xs font-medium tracking-wide text-fg-3 uppercase">
-            <ArrowsLeftRightIcon className="size-3" /> Switch seat (same day)
+        </DropdownMenuTrigger>
+        <DropdownMenuContent side="right" align="end" sideOffset={10} className="w-72">
+          <DropdownMenuLabel className="flex items-center gap-2.5 py-2">
+            <PersonaAvatar persona={persona} />
+            <div className="min-w-0">
+              <div className="truncate text-sm font-medium text-foreground">{persona.name}</div>
+              <div className="truncate text-xs font-normal text-fg-3">{persona.title}</div>
+            </div>
           </DropdownMenuLabel>
-          {personas?.map((p) => (
-            <DropdownMenuItem key={p.id} onSelect={() => p.id !== persona.id && switchTo(p)}>
-              <PersonaAvatar persona={p} size="sm" />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate">{p.name}</span>
-                <span className="block truncate text-xs text-fg-3">{p.title}</span>
-              </span>
-              {p.id === persona.id && <CheckIcon className="text-brand-ink" />}
+          <DropdownMenuSeparator />
+          <DropdownMenuGroup>
+            <DropdownMenuLabel className="flex items-center gap-1.5 text-2xs font-medium tracking-wide text-fg-3 uppercase">
+              <ArrowsLeftRightIcon className="size-3" /> Switch seat (same day)
+            </DropdownMenuLabel>
+            {personas?.map((p) => (
+              <DropdownMenuItem key={p.id} onSelect={() => p.id !== persona.id && switchTo(p)}>
+                <PersonaAvatar persona={p} size="sm" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate">{p.name}</span>
+                  <span className="block truncate text-xs text-fg-3">{p.title}</span>
+                </span>
+                {p.id === persona.id && <CheckIcon className="text-brand-ink" />}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuGroup>
+          <DropdownMenuSeparator />
+          {persona.role !== "customer" && (
+            <DropdownMenuItem onSelect={() => setConnect(true)}>
+              <PlugsConnectedIcon /> Connect another agent (MCP)
             </DropdownMenuItem>
-          ))}
-        </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={endSession}>
-          <SignOutIcon /> End session and start over
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+          )}
+          <DropdownMenuItem onSelect={endSession}>
+            <SignOutIcon /> End session and start over
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <ConnectAgent open={connect} onOpenChange={setConnect} />
+    </>
   )
 }

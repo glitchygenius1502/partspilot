@@ -17,7 +17,8 @@
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- Painted before any JavaScript arrives; React replaces it on first render. -->
+    <div id="root"><div class="boot" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28"><rect x="0.75" y="0.75" width="22.5" height="22.5" rx="6.5" fill="var(--brand)"/></svg><span>PartsPilot</span></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -1,7 +1,7 @@
 /** Friendly aliases over the generated OpenAPI types (src/lib/api/schema.d.ts; run `npm run gen:api`). */
 import type { components } from "./schema"
 
-type S = components["schemas"]
+export type S = components["schemas"]
 
 export type Store = S["Store"]
 export type Bay = S["Bay"]

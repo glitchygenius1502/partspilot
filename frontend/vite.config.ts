@@ -15,9 +15,17 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       "/api": { target: "http://127.0.0.1:8000", changeOrigin: false, ws: true },
+      "/mcp": { target: "http://127.0.0.1:8000", changeOrigin: false },
     },
   },
-  preview: { host: "127.0.0.1", port: 4173 },
+  preview: {
+    host: "127.0.0.1",
+    port: 4173,
+    proxy: {
+      "/api": { target: "http://127.0.0.1:8000", changeOrigin: false, ws: true },
+      "/mcp": { target: "http://127.0.0.1:8000", changeOrigin: false },
+    },
+  },
   build: {
     rolldownOptions: {
       output: {
@@ -25,7 +33,9 @@ export default defineConfig({
         codeSplitting: {
           groups: [
             { name: "react", test: /node_modules[\\/](react|react-dom|scheduler|react-router)[\\/]/ },
-            { name: "ui", test: /node_modules[\\/](radix-ui|@radix-ui|cmdk|sonner|motion|framer-motion|motion-dom|motion-utils)[\\/]/ },
+            { name: "motion", test: /node_modules[\\/](motion|framer-motion|motion-dom|motion-utils)[\\/]/ },
+            { name: "cmdk", test: /node_modules[\\/]cmdk[\\/]/ },
+            { name: "sonner", test: /node_modules[\\/]sonner[\\/]/ },
             { name: "data", test: /node_modules[\\/](@tanstack|zustand)[\\/]/ },
           ],
         },
