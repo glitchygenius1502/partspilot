@@ -17,6 +17,7 @@ export interface RunningTool {
 
 export interface ChatTurn {
   id: string
+  via: "text" | "voice"
   user: string
   reply: string
   tools: RunningTool[]
@@ -65,6 +66,7 @@ export const useAgent = create<AgentState>((set, get) => ({
         : {
             turns: records.map((r) => ({
               id: r.id,
+              via: r.via ?? "text",
               user: r.user,
               reply: r.reply,
               tools: r.tools.map((t) => ({ id: t.id, name: t.name, label: t.name, trace: t })),
@@ -79,12 +81,18 @@ export const useAgent = create<AgentState>((set, get) => ({
     ),
 }))
 
-function patch(id: string, fn: (t: ChatTurn) => ChatTurn) {
+export function patchTurn(id: string, fn: (t: ChatTurn) => ChatTurn) {
   useAgent.setState((s) => ({ turns: s.turns.map((t) => (t.id === id ? fn(t) : t)) }))
 }
 
-/** Send one question and stream the answer in. `onCard` lets the caller act on cards (navigation). */
-export async function ask(text: string, view: Screen, onCard: (card: AgentCard) => void): Promise<void> {
+/** Send one question and stream the answer in. `onCard` lets the caller act on cards (navigation).
+ *  `via: "voice"` marks words from the browser's own speech recognition (the voice fallback). */
+export async function ask(
+  text: string,
+  view: Screen,
+  onCard: (card: AgentCard) => void,
+  via: "text" | "voice" = "text"
+): Promise<ChatTurn | undefined> {
   const token = useSession.getState().token
   if (!token || useAgent.getState().busy) return
   const local = `local-${Date.now()}`
@@ -94,14 +102,14 @@ export async function ask(text: string, view: Screen, onCard: (card: AgentCard) 
     controller,
     turns: [
       ...s.turns,
-      { id: local, user: text, reply: "", tools: [], cards: [], status: "streaming", model: null, offline: false, ms: 0, notice: "" },
+      { id: local, via, user: text, reply: "", tools: [], cards: [], status: "streaming", model: null, offline: false, ms: 0, notice: "" },
     ],
   }))
   try {
     const res = await fetch("/api/agent/turn", {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/x-ndjson", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ text, view }),
+      body: JSON.stringify({ text, view, via }),
       signal: controller.signal,
     })
     if (res.status === 401) useSession.getState().clear("Your demo session expired. Pick a seat to start a fresh day.")
@@ -128,12 +136,12 @@ export async function ask(text: string, view: Screen, onCard: (card: AgentCard) 
         nl = buffer.indexOf("\n")
         if (!line) continue
         const event = JSON.parse(line) as AgentEvent
-        apply(local, event, onCard)
+        applyEvent(local, event, onCard)
       }
     }
   } catch (e) {
     const aborted = e instanceof DOMException && e.name === "AbortError"
-    patch(local, (t) => ({
+    patchTurn(local, (t) => ({
       ...t,
       status: aborted ? "done" : "error",
       notice: aborted ? "Stopped." : e instanceof ApiError ? e.detail : "Couldn't reach PartsPilot.",
@@ -141,28 +149,30 @@ export async function ask(text: string, view: Screen, onCard: (card: AgentCard) 
   } finally {
     useAgent.setState({ busy: false, controller: null })
   }
+  return useAgent.getState().turns.find((t) => t.id === local)
 }
 
-function apply(id: string, event: AgentEvent, onCard: (card: AgentCard) => void) {
+/** Fold one streamed event into a turn (chat and voice share this). */
+export function applyEvent(id: string, event: AgentEvent, onCard: (card: AgentCard) => void) {
   switch (event.type) {
     case "text":
-      patch(id, (t) => ({ ...t, reply: t.reply + event.delta }))
+      patchTurn(id, (t) => ({ ...t, reply: t.reply + event.delta }))
       break
     case "tool_start":
-      patch(id, (t) => ({ ...t, tools: [...t.tools, { id: event.id, name: event.name, label: event.label }] }))
+      patchTurn(id, (t) => ({ ...t, tools: [...t.tools, { id: event.id, name: event.name, label: event.label }] }))
       break
     case "tool_end":
-      patch(id, (t) => ({ ...t, tools: t.tools.map((x) => (x.id === event.trace.id ? { ...x, trace: event.trace } : x)) }))
+      patchTurn(id, (t) => ({ ...t, tools: t.tools.map((x) => (x.id === event.trace.id ? { ...x, trace: event.trace } : x)) }))
       break
     case "card":
-      patch(id, (t) => ({ ...t, cards: [...t.cards, event.card] }))
+      patchTurn(id, (t) => ({ ...t, cards: [...t.cards, event.card] }))
       onCard(event.card)
       break
     case "done":
-      patch(id, (t) => ({ ...t, status: "done", model: event.model, offline: event.offline, ms: event.ms, notice: event.notice }))
+      patchTurn(id, (t) => ({ ...t, status: "done", model: event.model, offline: event.offline, ms: event.ms, notice: event.notice }))
       break
     case "error":
-      patch(id, (t) => ({ ...t, status: "error", notice: event.message }))
+      patchTurn(id, (t) => ({ ...t, status: "error", notice: event.message }))
       break
   }
 }

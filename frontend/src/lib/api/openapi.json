@@ -379,6 +379,22 @@
           "turns_left": {
             "title": "Turns Left",
             "type": "integer"
+          },
+          "voice_live": {
+            "default": false,
+            "title": "Voice Live",
+            "type": "boolean"
+          },
+          "voice_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice Model"
           }
         },
         "required": [
@@ -386,9 +402,53 @@
           "models",
           "healthy_models",
           "turns_left",
-          "suggestions"
+          "suggestions",
+          "voice_live",
+          "voice_model"
         ],
         "title": "AgentStatus",
+        "type": "object"
+      },
+      "ArmedNotice": {
+        "description": "Something is waiting for a spoken \"confirm\" or \"cancel\" (it can still be clicked).",
+        "properties": {
+          "kind": {
+            "enum": [
+              "action",
+              "plan",
+              "line"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "ref": {
+            "title": "Ref",
+            "type": "string"
+          },
+          "store_id": {
+            "default": "",
+            "title": "Store Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "armed",
+            "default": "armed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "kind",
+          "ref",
+          "label",
+          "store_id"
+        ],
+        "title": "ArmedNotice",
         "type": "object"
       },
       "Assignment": {
@@ -1307,6 +1367,52 @@
         "title": "DecideIn",
         "type": "object"
       },
+      "Decided": {
+        "description": "The outcome of a spoken answer.",
+        "properties": {
+          "kind": {
+            "enum": [
+              "action",
+              "plan",
+              "line"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "done",
+              "cancelled",
+              "failed"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "ref": {
+            "title": "Ref",
+            "type": "string"
+          },
+          "type": {
+            "const": "decided",
+            "default": "decided",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "kind",
+          "ref",
+          "outcome",
+          "message"
+        ],
+        "title": "Decided",
+        "type": "object"
+      },
       "DecisionIn": {
         "properties": {
           "decision": {
@@ -1327,6 +1433,21 @@
           "decision"
         ],
         "title": "DecisionIn",
+        "type": "object"
+      },
+      "Disarmed": {
+        "properties": {
+          "type": {
+            "const": "disarmed",
+            "default": "disarmed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "Disarmed",
         "type": "object"
       },
       "DisruptIn": {
@@ -1728,6 +1849,27 @@
         "title": "Health",
         "type": "object"
       },
+      "Heard": {
+        "description": "What the person said, as it is transcribed.",
+        "properties": {
+          "delta": {
+            "title": "Delta",
+            "type": "string"
+          },
+          "type": {
+            "const": "heard",
+            "default": "heard",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "delta"
+        ],
+        "title": "Heard",
+        "type": "object"
+      },
       "Inbound": {
         "additionalProperties": false,
         "properties": {
@@ -1802,6 +1944,22 @@
         ],
         "title": "InboundStatus",
         "type": "string"
+      },
+      "Interrupted": {
+        "description": "The person talked over the reply: stop playing what's queued.",
+        "properties": {
+          "type": {
+            "const": "interrupted",
+            "default": "interrupted",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "Interrupted",
+        "type": "object"
       },
       "Interval": {
         "additionalProperties": false,
@@ -4182,6 +4340,72 @@
           "vendor": {
             "$ref": "#/components/schemas/Vendor"
           },
+          "voice_event": {
+            "discriminator": {
+              "mapping": {
+                "armed": "#/components/schemas/ArmedNotice",
+                "card": "#/components/schemas/CardEvent",
+                "decided": "#/components/schemas/Decided",
+                "disarmed": "#/components/schemas/Disarmed",
+                "done": "#/components/schemas/TurnDone",
+                "error": "#/components/schemas/TurnError",
+                "heard": "#/components/schemas/Heard",
+                "interrupted": "#/components/schemas/Interrupted",
+                "text": "#/components/schemas/TextDelta",
+                "tool_end": "#/components/schemas/ToolFinished",
+                "tool_start": "#/components/schemas/ToolStarted",
+                "turn_start": "#/components/schemas/TurnStart",
+                "voice_closed": "#/components/schemas/VoiceClosed",
+                "voice_ready": "#/components/schemas/VoiceReady"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TextDelta"
+              },
+              {
+                "$ref": "#/components/schemas/ToolStarted"
+              },
+              {
+                "$ref": "#/components/schemas/ToolFinished"
+              },
+              {
+                "$ref": "#/components/schemas/CardEvent"
+              },
+              {
+                "$ref": "#/components/schemas/TurnDone"
+              },
+              {
+                "$ref": "#/components/schemas/TurnError"
+              },
+              {
+                "$ref": "#/components/schemas/VoiceReady"
+              },
+              {
+                "$ref": "#/components/schemas/TurnStart"
+              },
+              {
+                "$ref": "#/components/schemas/Heard"
+              },
+              {
+                "$ref": "#/components/schemas/Interrupted"
+              },
+              {
+                "$ref": "#/components/schemas/ArmedNotice"
+              },
+              {
+                "$ref": "#/components/schemas/Disarmed"
+              },
+              {
+                "$ref": "#/components/schemas/Decided"
+              },
+              {
+                "$ref": "#/components/schemas/VoiceClosed"
+              }
+            ],
+            "title": "Voice Event"
+          },
           "ws_clock": {
             "$ref": "#/components/schemas/WsClock"
           },
@@ -4222,6 +4446,7 @@
           "event",
           "event_in",
           "agent_event",
+          "voice_event",
           "ws_hello",
           "ws_event",
           "ws_clock",
@@ -5642,6 +5867,15 @@
             "title": "Text",
             "type": "string"
           },
+          "via": {
+            "default": "text",
+            "enum": [
+              "text",
+              "voice"
+            ],
+            "title": "Via",
+            "type": "string"
+          },
           "view": {
             "anyOf": [
               {
@@ -5750,6 +5984,15 @@
           "user": {
             "title": "User",
             "type": "string"
+          },
+          "via": {
+            "default": "text",
+            "enum": [
+              "text",
+              "voice"
+            ],
+            "title": "Via",
+            "type": "string"
           }
         },
         "required": [
@@ -5762,9 +6005,37 @@
           "model",
           "offline",
           "ms",
-          "notice"
+          "notice",
+          "via"
         ],
         "title": "TurnRecord",
+        "type": "object"
+      },
+      "TurnStart": {
+        "description": "A new exchange began: the person started talking (or typed while voice was on).",
+        "properties": {
+          "turn_id": {
+            "title": "Turn Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "turn_start",
+            "default": "turn_start",
+            "title": "Type",
+            "type": "string"
+          },
+          "typed": {
+            "default": "",
+            "title": "Typed",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "turn_id",
+          "typed"
+        ],
+        "title": "TurnStart",
         "type": "object"
       },
       "ValidationError": {
@@ -5970,6 +6241,61 @@
         ],
         "title": "VendorType",
         "type": "string"
+      },
+      "VoiceClosed": {
+        "properties": {
+          "message": {
+            "default": "",
+            "title": "Message",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "bye",
+              "idle",
+              "time",
+              "limit",
+              "replaced",
+              "unavailable",
+              "error"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "type": {
+            "const": "voice_closed",
+            "default": "voice_closed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "reason",
+          "message"
+        ],
+        "title": "VoiceClosed",
+        "type": "object"
+      },
+      "VoiceReady": {
+        "properties": {
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "type": {
+            "const": "voice_ready",
+            "default": "voice_ready",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "model"
+        ],
+        "title": "VoiceReady",
+        "type": "object"
       },
       "WhatIf": {
         "properties": {

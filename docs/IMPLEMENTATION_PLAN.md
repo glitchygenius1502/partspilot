@@ -382,6 +382,30 @@ Approval is **not** an LLM tool. The agent can bring up a confirmation; only a h
 | Proactive alerts (P2) | New red risk → optional spoken alert |
 | Accessibility | Every voice action has a keyboard/click path; transcripts make it usable for deaf/hard-of-hearing users |
 
+### 7.1 As built (M7)
+- **Relay** (`agent/voice.py`, `api/routes_voice.py`): `WS /api/voice/ws`, authenticated with the session token in `Sec-WebSocket-Protocol` like the session socket, staff seats only, Origin checked. Binary frames are audio (16 kHz PCM in, 24 kHz PCM out); text frames are JSON events (the chat's turn events plus `voice_ready`, `turn_start`, `heard`, `interrupted`, `armed`, `decided`, `voice_closed`). The relay holds one `gemini-3.8-live` session per seat. It uses native audio with voice "Kore", transcripts both ways, automatic VAD (700 ms of silence ends a turn) and sliding-window context compression. When Google rotates the connection, the relay resumes it with its handle and the browser never notices.
+- **Same tools, same rules.** The Live session declares the persona's tools (the chat's 15, filtered by role) plus `confirm_by_voice`. Tools run in-process with the signed-in persona, and their output is scrubbed exactly as in chat. Spoken turns are saved to the same conversation, so the dock's transcript and trace show them, and the chat can continue from them.
+- **Spoken confirmation** (`agent/confirm.py`, `api/spoken.py`). A tool that prepares something (a transfer, order, text, plan or new work) *arms* that one item. `confirm_by_voice` only relays the person's answer. The server acts only if all of these hold:
+  1. PartsPilot spoke after arming it (the read-back).
+  2. The person began a new utterance after the read-back began, and the mic actually carried speech after that point (a late transcript can't stand in for it).
+  3. The model relayed it in a later reply that started after that utterance. The model can't pre-confirm, and a "do X, yes confirm" in one breath is refused however the transcripts arrive.
+  4. The answer was spoken, not typed. As a whole it must be a short confirm built only from confirm words, filler and the item's name, in English, Spanish or Hindi: "yes, send the transfer" counts; "is it approved yet?" and "send it to Westside instead" don't. A "no" from either side cancels.
+  5. It was armed in the last three minutes.
+
+  It then runs through the on-screen button's own code (role, store, policy, staleness, no double-adding), and the audit log names the actor "Name (by voice)". Results are scrubbed of customer names before the model or the history sees them, and a typed turn disarms whatever was waiting.
+
+  An independent review found 10 defects in the first version, two of which defeated the gate; each now has a regression test. Measured live: question to first spoken word in about 1.0 s (target 3 s), and read-back plus confirm work in English, Spanish and Hindi.
+- **Browser** (`lib/voice/`):
+  - An AudioWorklet downsamples the mic to 16 kHz.
+  - A gapless player handles the reply and stops instantly on barge-in.
+  - Hold the mic or Space to talk; a tap switches to hands-free (talk over the reply to interrupt).
+  - Audio captured while the socket opens is buffered, so the first words aren't lost.
+  - The voice bar shows state, the live caption and a "Say confirm or cancel" chip. The orb uses the AI gradient (agent-only).
+- **Fallback.** If Live is unavailable (no key, quota or outage, with a 60 s breaker), the browser's own speech recognition (EN/ES/HI picker) sends the words to the chat agent marked `via: voice`, and speech synthesis reads the first two sentences. A spoken confirm on this path is checked by the same gate without any model.
+- **Limits:** six concurrent Live sessions in total, one per seat (a new tab replaces the old). Inbound audio is capped at 1.25× real time. A session closes after 90 s of quiet or 15 min, and spoken turns share chat's per-session rate limit.
+- **Verification:** 50 backend tests cover the grammar in three languages, the gate rules, permissions in both directions (a technician's or another store's "confirm" can't approve a Downtown transfer; the advisor's can), the relay against a scripted Live session (read-back → confirm, late transcripts, typed answers, failing tools and sends, resumption, the failure breaker, name scrubbing) and the socket's auth. `frontend/scripts/voice-e2e.mjs` drives the real app in Chromium with a WAV file as the microphone, through Gemini Live, read-back and spoken confirm.
+- **Not built:** server-side Whisper/Piper fallback (F65; Firefox users type), and spoken proactive alerts (F64).
+
 ---
 
 ## 8. Screens

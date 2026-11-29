@@ -1057,6 +1057,38 @@ export interface components {
             suggestions: string[];
             /** Turns Left */
             turns_left: number;
+            /**
+             * Voice Live
+             * @default false
+             */
+            voice_live: boolean;
+            /** Voice Model */
+            voice_model: string | null;
+        };
+        /**
+         * ArmedNotice
+         * @description Something is waiting for a spoken "confirm" or "cancel" (it can still be clicked).
+         */
+        ArmedNotice: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "action" | "plan" | "line";
+            /** Label */
+            label: string;
+            /** Ref */
+            ref: string;
+            /**
+             * Store Id
+             * @default
+             */
+            store_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "armed";
         };
         /** Assignment */
         Assignment: {
@@ -1385,6 +1417,31 @@ export interface components {
              */
             note: string;
         };
+        /**
+         * Decided
+         * @description The outcome of a spoken answer.
+         */
+        Decided: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "action" | "plan" | "line";
+            /** Message */
+            message: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "done" | "cancelled" | "failed";
+            /** Ref */
+            ref: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "decided";
+        };
         /** DecisionIn */
         DecisionIn: {
             /**
@@ -1397,6 +1454,14 @@ export interface components {
              * @default
              */
             note: string;
+        };
+        /** Disarmed */
+        Disarmed: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "disarmed";
         };
         /** DisruptIn */
         DisruptIn: {
@@ -1539,6 +1604,19 @@ export interface components {
             /** Version */
             version: string;
         };
+        /**
+         * Heard
+         * @description What the person said, as it is transcribed.
+         */
+        Heard: {
+            /** Delta */
+            delta: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "heard";
+        };
         /** Inbound */
         Inbound: {
             /** Eta P50 */
@@ -1566,6 +1644,17 @@ export interface components {
          * @enum {string}
          */
         InboundStatus: "ordered" | "in_transit" | "received" | "cancelled";
+        /**
+         * Interrupted
+         * @description The person talked over the reply: stop playing what's queued.
+         */
+        Interrupted: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "interrupted";
+        };
         /** Interval */
         Interval: {
             /** End */
@@ -2482,6 +2571,8 @@ export interface components {
             technician: components["schemas"]["Technician"];
             vehicle: components["schemas"]["Vehicle"];
             vendor: components["schemas"]["Vendor"];
+            /** Voice Event */
+            voice_event: components["schemas"]["TextDelta"] | components["schemas"]["ToolStarted"] | components["schemas"]["ToolFinished"] | components["schemas"]["CardEvent"] | components["schemas"]["TurnDone"] | components["schemas"]["TurnError"] | components["schemas"]["VoiceReady"] | components["schemas"]["TurnStart"] | components["schemas"]["Heard"] | components["schemas"]["Interrupted"] | components["schemas"]["ArmedNotice"] | components["schemas"]["Disarmed"] | components["schemas"]["Decided"] | components["schemas"]["VoiceClosed"];
             ws_clock: components["schemas"]["WsClock"];
             ws_delta: components["schemas"]["WsDelta"];
             ws_event: components["schemas"]["WsEvent"];
@@ -3075,6 +3166,12 @@ export interface components {
         TurnIn: {
             /** Text */
             text: string;
+            /**
+             * Via
+             * @default text
+             * @enum {string}
+             */
+            via: "text" | "voice";
             /** View */
             view?: ("control_tower" | "parts_desk" | "impact" | "policies" | "audit" | "repair_order" | "tech" | "other") | null;
         };
@@ -3112,6 +3209,30 @@ export interface components {
             tools: components["schemas"]["ToolTrace"][];
             /** User */
             user: string;
+            /**
+             * Via
+             * @default text
+             * @enum {string}
+             */
+            via: "text" | "voice";
+        };
+        /**
+         * TurnStart
+         * @description A new exchange began: the person started talking (or typed while voice was on).
+         */
+        TurnStart: {
+            /** Turn Id */
+            turn_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "turn_start";
+            /**
+             * Typed
+             * @default
+             */
+            typed: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -3199,6 +3320,34 @@ export interface components {
          * @enum {string}
          */
         VendorType: "oem" | "aftermarket";
+        /** VoiceClosed */
+        VoiceClosed: {
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "bye" | "idle" | "time" | "limit" | "replaced" | "unavailable" | "error";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "voice_closed";
+        };
+        /** VoiceReady */
+        VoiceReady: {
+            /** Model */
+            model: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "voice_ready";
+        };
         /** WhatIf */
         WhatIf: {
             /** Base Choice */

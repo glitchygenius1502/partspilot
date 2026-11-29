@@ -72,7 +72,8 @@ class DecideIn(BaseModel):
     body: str | None = Field(None, max_length=640)  # an edited customer message
 
 
-def _action(ctx: SessionContext, action_id: str) -> Action:
+def authorized_action(ctx: SessionContext, action_id: str) -> Action:
+    """The action, if this person may decide it (role and own store)."""
     action = ctx.session.world.actions.get(action_id)
     if action is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "unknown action")
@@ -80,14 +81,25 @@ def _action(ctx: SessionContext, action_id: str) -> Action:
     return action
 
 
-@router.post("/actions/{action_id}/decision", response_model=Action)
-async def decide_action(action_id: str, body: DecideIn, ctx: Ctx) -> Action:
-    action = _action(ctx, action_id)
-    payload: dict[str, object] = {"action_id": action.id, "decision": body.decision, "by": ctx.persona.name}
-    if body.note:
-        payload["note"] = body.note
-    if body.body is not None:
-        payload["body"] = body.body
+_action = authorized_action
+
+
+def decide_as(
+    ctx: SessionContext,
+    action_id: str,
+    decision: Literal["approve", "reject"],
+    note: str = "",
+    body: str | None = None,
+    by: str | None = None,
+) -> Action:
+    """Approve or reject, as the signed-in person. The button and a spoken confirm both come here;
+    `by` only labels how they decided (for example "Maya Chen (by voice)")."""
+    action = authorized_action(ctx, action_id)
+    payload: dict[str, object] = {"action_id": action.id, "decision": decision, "by": by or ctx.persona.name}
+    if note:
+        payload["note"] = note
+    if body is not None:
+        payload["body"] = body
     _ingest(
         ctx,
         Event(
@@ -99,6 +111,11 @@ async def decide_action(action_id: str, body: DecideIn, ctx: Ctx) -> Action:
         ),
     )
     return action
+
+
+@router.post("/actions/{action_id}/decision", response_model=Action)
+async def decide_action(action_id: str, body: DecideIn, ctx: Ctx) -> Action:
+    return decide_as(ctx, action_id, body.decision, body.note, body.body)
 
 
 @router.post("/actions/{action_id}/undo", response_model=Action)

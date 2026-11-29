@@ -94,3 +94,15 @@ export type AgentEvent =
   | S["CardEvent"]
   | S["TurnDone"]
   | S["TurnError"]
+export type VoiceEvent =
+  | AgentEvent
+  | S["VoiceReady"]
+  | S["TurnStart"]
+  | S["Heard"]
+  | S["Interrupted"]
+  | S["ArmedNotice"]
+  | S["Disarmed"]
+  | S["Decided"]
+  | S["VoiceClosed"]
+export type DecidedT = S["Decided"]
+export type ArmedNoticeT = S["ArmedNotice"]

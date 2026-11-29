@@ -8,24 +8,34 @@ import { api, ApiError } from "@/lib/api/client"
 import type { AgentCard, ConfirmLineCardT, PlanCardT } from "@/lib/api/types"
 import { useActions, useCanDecide } from "@/lib/governance"
 import { useSession } from "@/lib/session"
+import { useVoice } from "@/lib/voice"
 
 function PlanCardView({ card, onOpen }: { card: PlanCardT; onOpen: (id: string) => void }) {
+  const voice = useVoice((s) => s.decided[card.plan_id])
   return (
     <div className="rounded-lg border border-border bg-surface px-3.5 py-3">
       <div className="flex items-center gap-2 text-2xs font-medium tracking-wide text-fg-3 uppercase">
         <CalendarCheckIcon className="size-3.5" /> Proposed plan · {card.changes} change{card.changes === 1 ? "" : "s"}
       </div>
       <p className="mt-1 text-sm text-foreground">{card.headline}</p>
-      <Button size="sm" variant="outline" className="mt-2.5" onClick={() => onOpen(card.plan_id)}>
-        Review it on the board <ArrowRightIcon />
-      </Button>
+      {voice?.outcome === "done" ? (
+        <p className="mt-2 flex items-center gap-1 text-xs text-ok">
+          <CheckIcon /> Applied by voice. You can undo it from the inbox.
+        </p>
+      ) : (
+        <Button size="sm" variant="outline" className="mt-2.5" onClick={() => onOpen(card.plan_id)}>
+          Review it on the board <ArrowRightIcon />
+        </Button>
+      )}
     </div>
   )
 }
 
 function ConfirmLineView({ card }: { card: ConfirmLineCardT }) {
   const persona = useSession((s) => s.persona)
-  const [state, setState] = useState<"idle" | "busy" | "added">("idle")
+  const [clicked, setState] = useState<"idle" | "busy" | "added">("idle")
+  const byVoice = useVoice((s) => s.decided[`${card.ro_id}:${card.op_code}`]?.outcome === "done")
+  const state = byVoice ? "added" : clicked
   const add = async () => {
     if (!persona) return
     setState("busy")

@@ -16,7 +16,7 @@ lint:
 	cd frontend && npm run lint --silent
 
 typecheck:
-	cd backend && uv run mypy app
+	cd backend && uv run mypy app tests
 	cd frontend && npm run typecheck --silent
 
 gen-api:          ## Regenerate frontend API types from the backend models

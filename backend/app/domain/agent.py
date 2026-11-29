@@ -109,8 +109,9 @@ class TurnRecord(ApiModel):
     cards: list[AgentCard] = Field(default_factory=list)
     model: str | None = None
     offline: bool = False
-    ms: int = 0
+    ms: int = 0  # text: the whole turn; voice: from hearing the person to the first audio back
     notice: str = ""
+    via: Literal["text", "voice"] = "text"
 
 
 class AgentStatus(ApiModel):
@@ -119,6 +120,86 @@ class AgentStatus(ApiModel):
     healthy_models: list[str]
     turns_left: int
     suggestions: list[str]
+    voice_live: bool = False  # Gemini Live is reachable; otherwise the browser's own speech is used
+    voice_model: str | None = None
+
+
+# --- Voice (the /api/voice/ws socket also carries the turn events above, plus these) ------------
+
+
+class VoiceReady(ApiModel):
+    type: Literal["voice_ready"] = "voice_ready"
+    model: str
+
+
+class TurnStart(ApiModel):
+    """A new exchange began: the person started talking (or typed while voice was on)."""
+
+    type: Literal["turn_start"] = "turn_start"
+    turn_id: str
+    typed: str = ""
+
+
+class Heard(ApiModel):
+    """What the person said, as it is transcribed."""
+
+    type: Literal["heard"] = "heard"
+    delta: str
+
+
+class Interrupted(ApiModel):
+    """The person talked over the reply: stop playing what's queued."""
+
+    type: Literal["interrupted"] = "interrupted"
+
+
+class ArmedNotice(ApiModel):
+    """Something is waiting for a spoken "confirm" or "cancel" (it can still be clicked)."""
+
+    type: Literal["armed"] = "armed"
+    kind: Literal["action", "plan", "line"]
+    ref: str
+    label: str
+    store_id: str = ""
+
+
+class Disarmed(ApiModel):
+    type: Literal["disarmed"] = "disarmed"
+
+
+class Decided(ApiModel):
+    """The outcome of a spoken answer."""
+
+    type: Literal["decided"] = "decided"
+    kind: Literal["action", "plan", "line"]
+    ref: str
+    outcome: Literal["done", "cancelled", "failed"]
+    message: str
+
+
+class VoiceClosed(ApiModel):
+    type: Literal["voice_closed"] = "voice_closed"
+    reason: Literal["bye", "idle", "time", "limit", "replaced", "unavailable", "error"]
+    message: str = ""
+
+
+VoiceEvent = Annotated[
+    TextDelta
+    | ToolStarted
+    | ToolFinished
+    | CardEvent
+    | TurnDone
+    | TurnError
+    | VoiceReady
+    | TurnStart
+    | Heard
+    | Interrupted
+    | ArmedNotice
+    | Disarmed
+    | Decided
+    | VoiceClosed,
+    Field(discriminator="type"),
+]
 
 
 class BriefingItem(ApiModel):

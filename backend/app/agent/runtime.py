@@ -9,15 +9,16 @@ from __future__ import annotations
 
 import time
 from collections import deque
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 from google.genai import types
 
 from app.agent import fallback
+from app.agent.confirm import Armed, Utterance, arm_from, check, classify
 from app.agent.provider import ModelFailed, Provider, StepOutput
-from app.agent.tools import TOOLS, ToolContext, ToolError, ToolResult, call
+from app.agent.tools import TOOLS, ToolContext, ToolError, ToolResult, call, customer_names, scrub
 from app.domain.agent import (
     AgentEvent,
     CardEvent,
@@ -79,10 +80,18 @@ SUGGESTIONS = {
 }
 
 
+Executor = Callable[[Armed], Awaitable[tuple[bool, str]]]  # runs a spoken confirm (app.api.spoken)
+
+
 @dataclass
 class Conversation:
     turns: list[TurnRecord] = field(default_factory=list)
     stamps: deque[float] = field(default_factory=deque)
+    armed: Armed | None = None  # the one item waiting for a spoken confirm (see app.agent.confirm)
+    # Numbered utterances and model replies (voice and the voice fallback share them).
+    utt_seq: int = 0
+    reply_seq: int = 0
+    last_utterance: Utterance | None = None
 
     def history(self) -> list[types.Content]:
         """Earlier turns as plain text: tools re-fetch live data, and no model-specific state leaks
@@ -118,10 +127,36 @@ def declarations() -> list[dict[str, Any]]:
     ]
 
 
-def _context_line(ctx: ToolContext, view: str | None) -> str:
+def _context_line(ctx: ToolContext, view: str | None, spoken: bool = False) -> str:
     store = ctx.world.stores[ctx.persona.store_id].short_name
     where = f"; on screen: {view}" if view else ""
-    return f"[{ctx.persona.title} at {store}; shop time {clock(ctx.world.clock.t)}{where}]"
+    said = (
+        "; spoken aloud: answer in one or two short sentences with no lists, and if a tool prepared "
+        "something, read it back and ask them to say confirm or cancel"
+        if spoken
+        else ""
+    )
+    return f"[{ctx.persona.title} at {store}; shop time {clock(ctx.world.clock.t)}{where}{said}]"
+
+
+SPOKEN = {
+    "done": {"en": "{msg}", "es": "Listo. {msg}", "hi": "हो गया। {msg}"},
+    "failed": {
+        "en": "That didn't go through: {msg}",
+        "es": "No se pudo: {msg}",
+        "hi": "यह नहीं हो पाया: {msg}",
+    },
+    "refused": {
+        "en": "I can't take a spoken yes for that one right now. Please use the card on screen.",
+        "es": "Ahora no puedo aceptar un sí hablado para eso. Usa la tarjeta en pantalla.",
+        "hi": "इसके लिए अभी बोलकर हाँ नहीं ले सकता। कृपया स्क्रीन पर कार्ड इस्तेमाल कीजिए।",
+    },
+    "cancelled": {
+        "en": "Okay, nothing changed. The card is still on screen if you want it later.",
+        "es": "De acuerdo, no cambié nada. La tarjeta sigue en pantalla por si la necesitas.",
+        "hi": "ठीक है, कुछ नहीं बदला। कार्ड स्क्रीन पर है, बाद में चाहिए तो वहीं से कर सकते हैं।",
+    },
+}
 
 
 @dataclass
@@ -160,10 +195,92 @@ async def _run_tool(
 
 
 async def run_turn(
-    ctx: ToolContext, convo: Conversation, provider: Provider, text: str, view: str | None, turn_id: str
+    ctx: ToolContext,
+    convo: Conversation,
+    provider: Provider,
+    text: str,
+    view: str | None,
+    turn_id: str,
+    via: Literal["text", "voice"] = "text",
+    execute: Executor | None = None,
 ) -> AsyncIterator[AgentEvent]:
-    record = TurnRecord(id=turn_id, at=ctx.world.clock.t, user=text, reply="")
+    record = TurnRecord(id=turn_id, at=ctx.world.clock.t, user=text, reply="", via=via)
     turn = _Turn(record=record, started=time.perf_counter())
+    if via == "text":
+        convo.armed = None  # the conversation moved on in writing: a later "yes" can't reach back
+        async for event in _answer(ctx, convo, provider, text, view, turn, False):
+            yield event
+        return
+    # Voice fallback: the browser heard this. Each such turn is one utterance and one reply.
+    convo.utt_seq += 1
+    convo.reply_seq += 1
+    utterance = Utterance(convo.utt_seq, text, spoken=True, started=time.monotonic())
+    convo.last_utterance = utterance
+    answer = classify(text)
+    if convo.armed is not None and execute is not None and answer is not None:
+        # A spoken "confirm"/"cancel" is checked here, never by a model.
+        async for event in spoken_answer(ctx, convo, turn, utterance, answer, execute):
+            yield event
+        record.ms = round((time.perf_counter() - turn.started) * 1000)
+        record.notice = "Spoken answer checked by PartsPilot; no model involved."
+        convo.turns.append(record)
+        yield TurnDone(turn_id=turn_id, model=None, offline=False, ms=record.ms, notice=record.notice)
+        return
+    async for event in _answer(ctx, convo, provider, text, view, turn, True):
+        yield event
+    if (armed := arm_from(record.cards, convo.reply_seq)) is not None:
+        convo.armed = armed
+        if record.reply.strip():  # the browser reads this reply out: that's the read-back
+            armed.spoken(convo.reply_seq, convo.utt_seq)
+
+
+async def spoken_answer(
+    ctx: ToolContext,
+    convo: Conversation,
+    turn: _Turn,
+    utterance: Utterance,
+    relayed: Literal["confirm", "cancel"],
+    execute: Executor,
+) -> AsyncIterator[AgentEvent]:
+    """Act on a spoken answer to the armed item (the rules are in `app.agent.confirm.check`)."""
+    record = turn.record
+    lang = fallback.detect_lang(utterance.text)
+    tid = f"{record.id}-t{len(record.tools) + 1}"
+    yield ToolStarted(id=tid, name="confirm_by_voice", label="Checking your answer")
+    t0 = time.perf_counter()
+    armed = convo.armed
+    gate = check(armed, utterance, relayed, convo.reply_seq, utterance.started)
+    trace = ToolTrace(id=tid, name="confirm_by_voice", args={"decision": relayed, "heard": utterance.text})
+    if gate.error is not None or armed is None:
+        trace.ok, trace.summary = False, gate.error or "nothing armed"
+        reply = SPOKEN["refused"][lang]
+    elif gate.answer == "cancel":
+        convo.armed = None
+        trace.summary = f"cancelled: {armed.label}"
+        reply = SPOKEN["cancelled"][lang]
+    else:
+        convo.armed = None
+        ok, raw = await execute(armed)
+        msg = str(scrub(raw, customer_names(ctx.world)))  # this reply is replayed to the model later
+        trace.ok, trace.summary = ok, msg
+        reply = SPOKEN["done" if ok else "failed"][lang].format(msg=msg)
+    trace.ms = round((time.perf_counter() - t0) * 1000)
+    record.tools.append(trace)
+    yield ToolFinished(trace=trace)
+    record.reply = reply
+    yield TextDelta(delta=reply)
+
+
+async def _answer(
+    ctx: ToolContext,
+    convo: Conversation,
+    provider: Provider,
+    text: str,
+    view: str | None,
+    turn: _Turn,
+    spoken: bool,
+) -> AsyncIterator[AgentEvent]:
+    record, turn_id = turn.record, turn.record.id
     notice = ""
     allowed = convo.allow()
     models = provider.available() if allowed else []
@@ -175,7 +292,7 @@ async def run_turn(
         )
     for model in models:
         try:
-            async for event in _llm_turn(ctx, convo, provider, model, text, view, turn):
+            async for event in _llm_turn(ctx, convo, provider, model, text, view, turn, spoken):
                 yield event
             record.model = model
             record.ms = round((time.perf_counter() - turn.started) * 1000)
@@ -205,11 +322,11 @@ async def _llm_turn(
     text: str,
     view: str | None,
     turn: _Turn,
+    spoken: bool = False,
 ) -> AsyncIterator[AgentEvent]:
     contents = convo.history()
-    contents.append(
-        types.Content(role="user", parts=[types.Part.from_text(text=f"{_context_line(ctx, view)}\n{text}")])
-    )
+    line = _context_line(ctx, view, spoken)
+    contents.append(types.Content(role="user", parts=[types.Part.from_text(text=f"{line}\n{text}")]))
     decls = declarations()
     for step in range(MAX_STEPS):
         output: StepOutput | None = None

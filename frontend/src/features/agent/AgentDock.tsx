@@ -17,12 +17,15 @@ import { Button } from "@/components/ui/button"
 import { ask, resetConversation, stop, useAgent, useAgentStatus, useBriefing, useTranscript, type ChatTurn, type Screen } from "@/lib/agent"
 import type { AgentCard } from "@/lib/api/types"
 import { useLive } from "@/lib/live"
+import { useSession } from "@/lib/session"
 import { fmtClock } from "@/lib/time"
 import { useUi } from "@/lib/ui"
 import { cn, isTypingTarget } from "@/lib/utils"
+import { configureVoice, endVoice, notifyView, pressEnd, pressStart, sendVoiceText, useVoice, voiceConnected } from "@/lib/voice"
 
 import { AgentCardView } from "./AgentCards"
 import { RichText } from "./RichText"
+import { MicButton, SpokenMark, VoiceBar } from "./Voice"
 
 function screenOf(path: string, search: string): Screen {
   if (path.includes("control-tower")) return search.includes("ro=") ? "repair_order" : "control_tower"
@@ -40,7 +43,8 @@ function Trace({ turn }: { turn: ChatTurn }) {
       <div className="mb-1.5 flex items-center justify-between text-fg-3">
         <span className="font-medium tracking-wide uppercase">Trace</span>
         <span className="font-mono tabular">
-          {turn.offline ? "offline engine" : turn.model ?? "…"} · {(turn.ms / 1000).toFixed(1)} s
+          {turn.offline ? "offline engine" : (turn.model ?? "PartsPilot")} · {(turn.ms / 1000).toFixed(1)} s
+          {turn.via === "voice" ? " to first word" : ""}
         </span>
       </div>
       {turn.tools.length === 0 && <p className="text-fg-3">No tools were needed.</p>}
@@ -74,7 +78,10 @@ function Turn({ turn, onOpenPlan }: { turn: ChatTurn; onOpenPlan: (id: string) =
   return (
     <li className="space-y-2">
       <div className="flex justify-end">
-        <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-surface-3 px-3 py-2 text-sm text-foreground">{turn.user}</div>
+        <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-surface-3 px-3 py-2 text-sm text-foreground">
+          {turn.via === "voice" && <SpokenMark />}
+          {turn.user || (working ? <span className="text-fg-3">…</span> : <span className="text-fg-3">(spoken)</span>)}
+        </div>
       </div>
       <div className="flex gap-2.5">
         <AiMark active={working} className="mt-1 size-4" />
@@ -112,7 +119,10 @@ function Turn({ turn, onOpenPlan }: { turn: ChatTurn; onOpenPlan: (id: string) =
           {turn.status === "error" && <p className="text-xs text-danger">{turn.notice}</p>}
           {turn.status === "done" && (
             <div className="flex items-center gap-2 text-2xs text-fg-4">
-              <span>{turn.offline ? "Offline mode" : turn.model}</span>
+              <span>
+                {turn.offline ? "Offline mode" : (turn.model ?? "PartsPilot")}
+                {turn.via === "voice" && !turn.offline && turn.model?.includes("live") && turn.ms > 0 && ` · first word in ${(turn.ms / 1000).toFixed(1)} s`}
+              </span>
               <span>·</span>
               <button type="button" className="hover:text-fg-2" onClick={() => setTraceOpen((v) => !v)} aria-expanded={traceOpen}>
                 {traceOpen ? "Hide trace" : "Show trace"}
@@ -184,10 +194,42 @@ export function AgentDock() {
   const scroller = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLTextAreaElement>(null)
   const offline = !!status && (!status.llm_enabled || status.healthy_models.length === 0)
+  const voicePhase = useVoice((s) => s.phase)
+  const voiceEngine = useVoice((s) => s.engine)
+  const token = useSession((s) => s.token)
+  const screen = screenOf(location.pathname, location.search)
 
   useEffect(() => {
     if (transcript) hydrate(transcript)
   }, [transcript, hydrate])
+  // Voice follows the dock: the mic is released when it closes or the seat changes.
+  useEffect(() => {
+    if (!open) endVoice()
+  }, [open])
+  useEffect(() => () => endVoice(), [token])
+  useEffect(() => notifyView(screen), [screen])
+  useEffect(() => {
+    if (!open) return
+    // Hold Space to talk (anywhere but a text field or a control that Space already presses).
+    const typingOrControl = (e: KeyboardEvent) =>
+      isTypingTarget(e) || !!(e.target as HTMLElement | null)?.closest("button,a,[role='button'],[role='radio'],[role='tab']")
+    const down = (e: KeyboardEvent) => {
+      if (e.code !== "Space" || e.repeat || e.metaKey || e.ctrlKey || e.altKey || typingOrControl(e)) return
+      e.preventDefault()
+      void pressStart()
+    }
+    const up = (e: KeyboardEvent) => {
+      if (e.code !== "Space" || !useVoice.getState().holding) return
+      e.preventDefault()
+      pressEnd()
+    }
+    window.addEventListener("keydown", down)
+    window.addEventListener("keyup", up)
+    return () => {
+      window.removeEventListener("keydown", down)
+      window.removeEventListener("keyup", up)
+    }
+  }, [open])
   useEffect(() => {
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" })
   }, [turns])
@@ -217,11 +259,15 @@ export function AgentDock() {
       if (!location.pathname.includes("control-tower")) navigate("/app/control-tower")
     }
   }
+  useEffect(() => {
+    configureVoice({ onCard, view: () => screen, live: status?.voice_live ?? true })
+  })
   const send = (q: string) => {
     const question = q.trim()
     if (!question || busy) return
     setText("")
-    void ask(question, screenOf(location.pathname, location.search), onCard)
+    if (voiceConnected() && sendVoiceText(question)) return // keep talking in the same voice session
+    void ask(question, screen, onCard)
   }
   const onOpenPlan = (id: string) => {
     openPlan(id)
@@ -244,8 +290,13 @@ export function AgentDock() {
           <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-4">
             <AiMark className="size-4" />
             <span className="text-sm font-semibold text-foreground">PartsPilot</span>
-            <span className={cn("rounded-sm px-1.5 py-0.5 text-2xs", offline ? "bg-warn-soft text-warn" : "bg-surface-2 text-fg-3")}>
-              {offline ? "Offline mode" : status ? "Gemini" : "…"}
+            <span
+              className={cn(
+                "rounded-sm px-1.5 py-0.5 text-2xs",
+                voiceEngine === "live" && voicePhase !== "off" ? "ring-ai text-foreground" : offline ? "bg-warn-soft text-warn" : "bg-surface-2 text-fg-3"
+              )}
+            >
+              {voiceEngine === "live" && voicePhase !== "off" ? "Gemini Live" : offline ? "Offline mode" : status ? "Gemini" : "…"}
             </span>
             <div className="ml-auto flex items-center gap-0.5">
               <Button size="icon-sm" variant="ghost" aria-label="New conversation" disabled={busy} onClick={() => void resetConversation()}>
@@ -290,6 +341,7 @@ export function AgentDock() {
               ))}
             </ol>
           </div>
+          <VoiceBar />
           <form
             className="shrink-0 border-t border-border p-3"
             onSubmit={(e) => {
@@ -309,10 +361,11 @@ export function AgentDock() {
                   }
                 }}
                 rows={Math.min(4, Math.max(1, text.split("\n").length))}
-                placeholder="Ask about parts, jobs or the day…"
+                placeholder={voicePhase !== "off" ? "Or type here…" : "Ask about parts, jobs or the day…"}
                 aria-label="Ask PartsPilot"
                 className="max-h-28 min-w-0 flex-1 resize-none bg-transparent text-sm outline-none placeholder:text-fg-4"
               />
+              <MicButton disabled={busy} />
               {busy ? (
                 <Button size="icon-sm" type="button" variant="outline" aria-label="Stop" onClick={stop}>
                   <StopIcon weight="fill" />
@@ -324,7 +377,7 @@ export function AgentDock() {
               )}
             </div>
             <div className="mt-1.5 flex justify-between text-2xs text-fg-4">
-              <span>Enter to send · Shift+Enter for a new line</span>
+              <span>Enter to send · hold Space or the mic to talk</span>
               <span>⌘J</span>
             </div>
           </form>

@@ -5,7 +5,7 @@ from fastapi import APIRouter
 from app import __version__
 from app.config import get_settings
 from app.domain import models as m
-from app.domain.agent import AgentEvent
+from app.domain.agent import AgentEvent, VoiceEvent
 from app.domain.base import ApiModel
 from app.domain.events import Event, EventIn
 from app.domain.sourcing import SharePolicy
@@ -63,6 +63,7 @@ class SchemaBundle(ApiModel):
     event: Event
     event_in: EventIn
     agent_event: AgentEvent
+    voice_event: VoiceEvent
     ws_hello: WsHello
     ws_event: WsEvent
     ws_clock: WsClock

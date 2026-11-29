@@ -3,7 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException, status
 from pydantic import ValidationError
 
-from app.api.deps import Ctx
+from app.api.deps import Ctx, SessionContext
 from app.domain.events import Event, EventIn, EventType
 from app.domain.models import Bay, Role, Store, Technician
 from app.sim.handlers import EventError
@@ -11,7 +11,7 @@ from app.sim.handlers import EventError
 router = APIRouter(prefix="/api", tags=["world"])
 
 
-def _store_or_404(ctx: Ctx, store_id: str) -> Store:
+def _store_or_404(ctx: SessionContext, store_id: str) -> Store:
     store = ctx.session.world.stores.get(store_id)
     if store is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"unknown store '{store_id}'")
@@ -56,6 +56,11 @@ STAFF = {Role.SERVICE_MANAGER, Role.ADVISOR, Role.PARTS_MANAGER, Role.TECHNICIAN
 @router.post("/events", response_model=Event, status_code=status.HTTP_202_ACCEPTED)
 async def ingest_event(body: EventIn, ctx: Ctx) -> Event:
     """ARC-shaped shop-floor events. The simulator publishes through this same path."""
+    return report(ctx, body)
+
+
+def report(ctx: SessionContext, body: EventIn, by: str | None = None) -> Event:
+    """A shop-floor event from this person (a spoken confirm labels `by`, e.g. "(by voice)")."""
     _store_or_404(ctx, body.store_id)
     if ctx.persona.role not in STAFF or ctx.persona.store_id != body.store_id:
         raise HTTPException(
@@ -64,7 +69,7 @@ async def ingest_event(body: EventIn, ctx: Ctx) -> Event:
     if body.type not in SHOP_EVENTS:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, f"{body.type.value} has its own endpoint")
     world = ctx.session.world
-    payload = {**body.payload, "by": ctx.persona.name}  # who reported it comes from the session, not the body
+    payload = {**body.payload, "by": by or ctx.persona.name}  # who reported it: the session, not the body
     event = Event(
         type=body.type,
         store_id=body.store_id,

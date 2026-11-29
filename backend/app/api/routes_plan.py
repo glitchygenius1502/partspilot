@@ -7,7 +7,7 @@ import asyncio
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, Field
 
-from app.api.deps import Ctx
+from app.api.deps import Ctx, SessionContext
 from app.domain.models import Minute, Plan, RepairOrder, Role, ROStatus
 from app.engine.actions import open_action, plan_action, run_event
 from app.engine.actions import propose as propose_action
@@ -25,7 +25,7 @@ router = APIRouter(prefix="/api", tags=["plan"])
 PLANNER_ROLES = {Role.SERVICE_MANAGER, Role.ADVISOR}
 
 
-def _require(ctx: Ctx, store_id: str) -> None:
+def _require(ctx: SessionContext, store_id: str) -> None:
     if ctx.persona.role not in PLANNER_ROLES or ctx.persona.store_id != store_id:
         raise HTTPException(status.HTTP_403_FORBIDDEN, f"{ctx.persona.title} can't re-plan {store_id}")
 
@@ -101,6 +101,12 @@ async def get_plan(plan_id: str, ctx: Ctx) -> Plan:
 @router.post("/plans/{plan_id}/apply", response_model=Plan)
 async def apply(plan_id: str, ctx: Ctx) -> Plan:
     """Applying is a schedule-commit action the person approved with this click (undo-able)."""
+    return apply_plan(ctx, plan_id)
+
+
+def apply_plan(ctx: SessionContext, plan_id: str, by: str | None = None) -> Plan:
+    """The button and a spoken confirm both come here; `by` only labels how the person decided."""
+    who = by or ctx.persona.name
     w = ctx.session.world
     plan = w.plans.get(plan_id)
     if plan is None:
@@ -116,10 +122,10 @@ async def apply(plan_id: str, ctx: Ctx) -> Plan:
     seen = snapshot(w)
     draft = open_action(w, f"plan:{plan.id}")
     if draft is not None:
-        event = run_event(draft, w.clock.t, ctx.persona.name)
+        event = run_event(draft, w.clock.t, who)
     else:
-        action = plan_action(w, plan, w.clock.t, ctx.persona.name)
-        events = propose_action(w, action, w.clock.t, ctx.persona.name)
+        action = plan_action(w, plan, w.clock.t, who)
+        events = propose_action(w, action, w.clock.t, who)
         if not events:
             publish_changes(w, seen, plan.store_id)
             raise HTTPException(status.HTTP_409_CONFLICT, action.result or "blocked by this store's policy")

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
-from functools import lru_cache
+from functools import lru_cache, partial
 from typing import Literal
 from uuid import uuid4
 
@@ -15,7 +15,9 @@ from app.agent.briefing import build
 from app.agent.provider import GeminiProvider
 from app.agent.runtime import SUGGESTIONS, Conversation, run_turn
 from app.agent.tools import ToolContext
+from app.agent.voice import live_available
 from app.api.deps import Ctx, SessionContext
+from app.api.spoken import execute
 from app.config import get_settings
 from app.domain.agent import AgentStatus, Briefing, TurnError, TurnRecord
 from app.domain.models import Role
@@ -48,12 +50,15 @@ async def agent_status(ctx: Ctx) -> AgentStatus:
         healthy_models=provider().available(),
         turns_left=convo.turns_left(),
         suggestions=SUGGESTIONS.get(ctx.persona.role.value, []),
+        voice_live=live_available(),
+        voice_model=settings.live_model if settings.llm_enabled else None,
     )
 
 
 class TurnIn(BaseModel):
     text: str = Field(min_length=1, max_length=500)
     view: Screen | None = None
+    via: Literal["text", "voice"] = "text"  # voice: the browser's own speech recognition (fallback)
 
 
 @router.post("/turn")
@@ -65,7 +70,16 @@ async def turn(body: TurnIn, ctx: Ctx) -> StreamingResponse:
 
     async def lines() -> AsyncIterator[str]:
         try:
-            async for event in run_turn(tool_ctx, convo, provider(), body.text.strip(), body.view, turn_id):
+            async for event in run_turn(
+                tool_ctx,
+                convo,
+                provider(),
+                body.text.strip(),
+                body.view,
+                turn_id,
+                via=body.via,
+                execute=partial(execute, ctx),
+            ):
                 yield event.model_dump_json() + "\n"
         except Exception:
             yield (
@@ -88,6 +102,9 @@ async def turns(ctx: Ctx) -> list[TurnRecord]:
 @router.delete("/turns", status_code=status.HTTP_204_NO_CONTENT)
 async def reset(ctx: Ctx) -> None:
     ctx.session.agent[ctx.persona.id] = Conversation()
+    relay = ctx.session.agent.get(f"voice:{ctx.persona.id}")
+    if relay is not None:
+        relay.convo = ctx.session.agent[ctx.persona.id]
 
 
 @router.get("/briefing", response_model=Briefing)

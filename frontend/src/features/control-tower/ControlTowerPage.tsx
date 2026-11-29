@@ -12,6 +12,7 @@ import { ActionInbox } from "@/features/governance/ActionInbox"
 import { Planning, PlanPanel } from "@/features/plan/PlanPanel"
 import { useActions } from "@/lib/governance"
 import { useAgent } from "@/lib/agent"
+import { useVoice } from "@/lib/voice"
 import { api, ApiError } from "@/lib/api/client"
 import { useApplyPlan, useDiscardPlan, useProposePlan } from "@/lib/plan"
 import { useSession } from "@/lib/session"
@@ -192,7 +193,9 @@ export function ControlTowerPage() {
       )
   }
   const [proposalState, setProposal] = useState<Plan | null>(null)
-  const proposal = proposalState?.store_id === storeId ? proposalState : null
+  // A plan confirmed by voice leaves review the moment it's applied.
+  const appliedByVoice = useVoice((s) => (proposalState ? s.decided[proposalState.id]?.outcome === "done" : false))
+  const proposal = proposalState?.store_id === storeId && !appliedByVoice ? proposalState : null
   const [pinNote, setPinNote] = useState<string | null>(null)
   // A plan PartsPilot proposed in chat opens here, exactly like one from the Re-plan button.
   const planToOpen = useAgent((s) => s.planToOpen)
