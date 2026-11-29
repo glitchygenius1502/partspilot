@@ -189,6 +189,25 @@
         "title": "Action",
         "type": "object"
       },
+      "ActionCard": {
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/Action"
+          },
+          "kind": {
+            "const": "action",
+            "default": "action",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "action"
+        ],
+        "title": "ActionCard",
+        "type": "object"
+      },
       "ActionStatus": {
         "enum": [
           "proposed",
@@ -328,6 +347,48 @@
           "text"
         ],
         "title": "AgentMessage",
+        "type": "object"
+      },
+      "AgentStatus": {
+        "properties": {
+          "healthy_models": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Healthy Models",
+            "type": "array"
+          },
+          "llm_enabled": {
+            "title": "Llm Enabled",
+            "type": "boolean"
+          },
+          "models": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Models",
+            "type": "array"
+          },
+          "suggestions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Suggestions",
+            "type": "array"
+          },
+          "turns_left": {
+            "title": "Turns Left",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "llm_enabled",
+          "models",
+          "healthy_models",
+          "turns_left",
+          "suggestions"
+        ],
+        "title": "AgentStatus",
         "type": "object"
       },
       "Assignment": {
@@ -636,6 +697,124 @@
         "title": "BomItem",
         "type": "object"
       },
+      "Briefing": {
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "integer"
+          },
+          "headline": {
+            "title": "Headline",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BriefingItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "morning",
+              "end_of_day"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "at",
+          "title",
+          "headline",
+          "items"
+        ],
+        "title": "Briefing",
+        "type": "object"
+      },
+      "BriefingItem": {
+        "properties": {
+          "ro_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ro Id"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "tone": {
+            "enum": [
+              "ok",
+              "warn",
+              "danger",
+              "info"
+            ],
+            "title": "Tone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tone",
+          "text",
+          "ro_id"
+        ],
+        "title": "BriefingItem",
+        "type": "object"
+      },
+      "CardEvent": {
+        "properties": {
+          "card": {
+            "discriminator": {
+              "mapping": {
+                "action": "#/components/schemas/ActionCard",
+                "confirm_line": "#/components/schemas/ConfirmLineCard",
+                "navigate": "#/components/schemas/NavigateCard",
+                "plan": "#/components/schemas/PlanCard"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ActionCard"
+              },
+              {
+                "$ref": "#/components/schemas/PlanCard"
+              },
+              {
+                "$ref": "#/components/schemas/ConfirmLineCard"
+              },
+              {
+                "$ref": "#/components/schemas/NavigateCard"
+              }
+            ],
+            "title": "Card"
+          },
+          "type": {
+            "const": "card",
+            "default": "card",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "card"
+        ],
+        "title": "CardEvent",
+        "type": "object"
+      },
       "Cert": {
         "enum": [
           "ev",
@@ -806,6 +985,56 @@
           "day_over"
         ],
         "title": "ClockState",
+        "type": "object"
+      },
+      "ConfirmLineCard": {
+        "description": "A finding to add to an RO; only the person's click adds it.",
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "kind": {
+            "const": "confirm_line",
+            "default": "confirm_line",
+            "title": "Kind",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          },
+          "op_code": {
+            "title": "Op Code",
+            "type": "string"
+          },
+          "parts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Parts",
+            "type": "array"
+          },
+          "ro_id": {
+            "title": "Ro Id",
+            "type": "string"
+          },
+          "ro_number": {
+            "title": "Ro Number",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "ro_id",
+          "ro_number",
+          "op_code",
+          "description",
+          "note",
+          "parts"
+        ],
+        "title": "ConfirmLineCard",
         "type": "object"
       },
       "CountIn": {
@@ -1866,6 +2095,43 @@
         "title": "MessageIntent",
         "type": "string"
       },
+      "NavigateCard": {
+        "properties": {
+          "kind": {
+            "const": "navigate",
+            "default": "navigate",
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "store_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Store Id"
+          },
+          "to": {
+            "title": "To",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "to",
+          "label",
+          "store_id"
+        ],
+        "title": "NavigateCard",
+        "type": "object"
+      },
       "NetworkAvailability": {
         "additionalProperties": false,
         "properties": {
@@ -2631,6 +2897,41 @@
           "notes"
         ],
         "title": "Plan",
+        "type": "object"
+      },
+      "PlanCard": {
+        "properties": {
+          "changes": {
+            "title": "Changes",
+            "type": "integer"
+          },
+          "headline": {
+            "title": "Headline",
+            "type": "string"
+          },
+          "kind": {
+            "const": "plan",
+            "default": "plan",
+            "title": "Kind",
+            "type": "string"
+          },
+          "plan_id": {
+            "title": "Plan Id",
+            "type": "string"
+          },
+          "store_id": {
+            "title": "Store Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "plan_id",
+          "store_id",
+          "headline",
+          "changes"
+        ],
+        "title": "PlanCard",
         "type": "object"
       },
       "PlanChange": {
@@ -3790,6 +4091,40 @@
           "action": {
             "$ref": "#/components/schemas/Action"
           },
+          "agent_event": {
+            "discriminator": {
+              "mapping": {
+                "card": "#/components/schemas/CardEvent",
+                "done": "#/components/schemas/TurnDone",
+                "error": "#/components/schemas/TurnError",
+                "text": "#/components/schemas/TextDelta",
+                "tool_end": "#/components/schemas/ToolFinished",
+                "tool_start": "#/components/schemas/ToolStarted"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TextDelta"
+              },
+              {
+                "$ref": "#/components/schemas/ToolStarted"
+              },
+              {
+                "$ref": "#/components/schemas/ToolFinished"
+              },
+              {
+                "$ref": "#/components/schemas/CardEvent"
+              },
+              {
+                "$ref": "#/components/schemas/TurnDone"
+              },
+              {
+                "$ref": "#/components/schemas/TurnError"
+              }
+            ],
+            "title": "Agent Event"
+          },
           "audit_entry": {
             "$ref": "#/components/schemas/AuditEntry"
           },
@@ -3886,6 +4221,7 @@
           "autonomy_tier",
           "event",
           "event_in",
+          "agent_event",
           "ws_hello",
           "ws_event",
           "ws_clock",
@@ -4752,6 +5088,26 @@
         "title": "Technician",
         "type": "object"
       },
+      "TextDelta": {
+        "properties": {
+          "delta": {
+            "title": "Delta",
+            "type": "string"
+          },
+          "type": {
+            "const": "text",
+            "default": "text",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "delta"
+        ],
+        "title": "TextDelta",
+        "type": "object"
+      },
       "TierInfo": {
         "properties": {
           "label": {
@@ -4842,6 +5198,110 @@
           "live"
         ],
         "title": "TodayOut",
+        "type": "object"
+      },
+      "ToolFinished": {
+        "properties": {
+          "trace": {
+            "$ref": "#/components/schemas/ToolTrace"
+          },
+          "type": {
+            "const": "tool_end",
+            "default": "tool_end",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "trace"
+        ],
+        "title": "ToolFinished",
+        "type": "object"
+      },
+      "ToolStarted": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "type": {
+            "const": "tool_start",
+            "default": "tool_start",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "name",
+          "label"
+        ],
+        "title": "ToolStarted",
+        "type": "object"
+      },
+      "ToolTrace": {
+        "description": "One tool call: what the model asked for, what it got back (summarized), how long it took.",
+        "properties": {
+          "args": {
+            "additionalProperties": true,
+            "title": "Args",
+            "type": "object"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "ms": {
+            "default": 0,
+            "title": "Ms",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "ok": {
+            "default": true,
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "summary": {
+            "default": "",
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "args",
+          "ok",
+          "summary",
+          "ms",
+          "model"
+        ],
+        "title": "ToolTrace",
         "type": "object"
       },
       "TransferBook": {
@@ -5104,6 +5564,207 @@
           "action"
         ],
         "title": "TrialIn",
+        "type": "object"
+      },
+      "TurnDone": {
+        "properties": {
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "ms": {
+            "title": "Ms",
+            "type": "integer"
+          },
+          "notice": {
+            "default": "",
+            "title": "Notice",
+            "type": "string"
+          },
+          "offline": {
+            "title": "Offline",
+            "type": "boolean"
+          },
+          "turn_id": {
+            "title": "Turn Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "done",
+            "default": "done",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "turn_id",
+          "model",
+          "offline",
+          "ms",
+          "notice"
+        ],
+        "title": "TurnDone",
+        "type": "object"
+      },
+      "TurnError": {
+        "properties": {
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "const": "error",
+            "default": "error",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "message"
+        ],
+        "title": "TurnError",
+        "type": "object"
+      },
+      "TurnIn": {
+        "properties": {
+          "text": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          },
+          "view": {
+            "anyOf": [
+              {
+                "enum": [
+                  "control_tower",
+                  "parts_desk",
+                  "impact",
+                  "policies",
+                  "audit",
+                  "repair_order",
+                  "tech",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "View"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "TurnIn",
+        "type": "object"
+      },
+      "TurnRecord": {
+        "description": "A finished exchange, for the transcript and the trace panel.",
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "integer"
+          },
+          "cards": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "action": "#/components/schemas/ActionCard",
+                  "confirm_line": "#/components/schemas/ConfirmLineCard",
+                  "navigate": "#/components/schemas/NavigateCard",
+                  "plan": "#/components/schemas/PlanCard"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/ActionCard"
+                },
+                {
+                  "$ref": "#/components/schemas/PlanCard"
+                },
+                {
+                  "$ref": "#/components/schemas/ConfirmLineCard"
+                },
+                {
+                  "$ref": "#/components/schemas/NavigateCard"
+                }
+              ]
+            },
+            "title": "Cards",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "ms": {
+            "default": 0,
+            "title": "Ms",
+            "type": "integer"
+          },
+          "notice": {
+            "default": "",
+            "title": "Notice",
+            "type": "string"
+          },
+          "offline": {
+            "default": false,
+            "title": "Offline",
+            "type": "boolean"
+          },
+          "reply": {
+            "title": "Reply",
+            "type": "string"
+          },
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/ToolTrace"
+            },
+            "title": "Tools",
+            "type": "array"
+          },
+          "user": {
+            "title": "User",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "user",
+          "reply",
+          "tools",
+          "cards",
+          "model",
+          "offline",
+          "ms",
+          "notice"
+        ],
+        "title": "TurnRecord",
         "type": "object"
       },
       "ValidationError": {
@@ -5759,6 +6420,176 @@
         ]
       }
     },
+    "/api/agent/briefing": {
+      "get": {
+        "operationId": "briefing_api_agent_briefing_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "default": "morning",
+              "enum": [
+                "morning",
+                "end_of_day"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Briefing"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Briefing",
+        "tags": [
+          "agent"
+        ]
+      }
+    },
+    "/api/agent/status": {
+      "get": {
+        "operationId": "agent_status_api_agent_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Agent Status",
+        "tags": [
+          "agent"
+        ]
+      }
+    },
+    "/api/agent/turn": {
+      "post": {
+        "description": "Streams one turn as newline-delimited JSON events (see `AgentEvent`).",
+        "operationId": "turn_api_agent_turn_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TurnIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Turn",
+        "tags": [
+          "agent"
+        ]
+      }
+    },
+    "/api/agent/turns": {
+      "delete": {
+        "operationId": "reset_api_agent_turns_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Reset",
+        "tags": [
+          "agent"
+        ]
+      },
+      "get": {
+        "operationId": "turns_api_agent_turns_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TurnRecord"
+                  },
+                  "title": "Response Turns Api Agent Turns Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Turns",
+        "tags": [
+          "agent"
+        ]
+      }
+    },
     "/api/audit": {
       "get": {
         "operationId": "audit_log_api_audit_get",
@@ -6190,6 +7021,53 @@
         "summary": "Personas",
         "tags": [
           "meta"
+        ]
+      }
+    },
+    "/api/plans/{plan_id}": {
+      "get": {
+        "operationId": "get_plan_api_plans__plan_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "title": "Plan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Plan",
+        "tags": [
+          "plan"
         ]
       }
     },

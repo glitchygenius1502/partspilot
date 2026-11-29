@@ -8,15 +8,14 @@ from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, Field
 
 from app.api.deps import Ctx
-from app.domain.base import ApiModel
 from app.domain.models import Minute, Plan, RepairOrder, Role, ROStatus
 from app.engine.actions import open_action, plan_action, run_event
 from app.engine.actions import propose as propose_action
 from app.engine.eligibility import bay_fits, bay_types_for, duration_minutes, tech_can_do
-from app.engine.optimizer.cpsat import solve
 from app.engine.optimizer.planner import PlanError, make_plan
-from app.engine.optimizer.problem import Pin, build_problem
+from app.engine.optimizer.problem import Pin
 from app.engine.optimizer.run import replan
+from app.engine.optimizer.whatif import WhatIf, WhatIfError, evaluate
 from app.sim.clock import REVIEW
 from app.sim.handlers import EventError, publish_changes, snapshot
 from app.sim.world import World
@@ -87,6 +86,16 @@ async def propose(store_id: str, body: PlanRequest, ctx: Ctx) -> Plan:
 async def latest(store_id: str, ctx: Ctx) -> Plan | None:
     plans = [p for p in ctx.session.world.plans.values() if p.store_id == store_id and p.status == "proposed"]
     return max(plans, key=lambda p: p.version) if plans else None
+
+
+@router.get("/plans/{plan_id}", response_model=Plan)
+async def get_plan(plan_id: str, ctx: Ctx) -> Plan:
+    plan = ctx.session.world.plans.get(plan_id)
+    if plan is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "unknown plan")
+    if ctx.persona.role == Role.CUSTOMER:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "plans are for store staff")
+    return plan
 
 
 @router.post("/plans/{plan_id}/apply", response_model=Plan)
@@ -183,17 +192,6 @@ class WhatIfIn(BaseModel):
     option_id: str
 
 
-class WhatIf(ApiModel):
-    option_id: str
-    base_value: float
-    forced_value: float
-    delta: float  # forced - base; negative means the alternative costs the shop money
-    base_lateness: int
-    forced_lateness: int
-    base_choice: str | None
-    summary: str
-
-
 @router.post("/ros/{ro_id}/what-if", response_model=WhatIf)
 async def what_if(ro_id: str, body: WhatIfIn, ctx: Ctx) -> WhatIf:
     """Re-plan the whole day twice: with the optimizer's free choice, and with this source forced."""
@@ -201,51 +199,8 @@ async def what_if(ro_id: str, body: WhatIfIn, ctx: Ctx) -> WhatIf:
     ro = w.repair_orders.get(ro_id)
     if ro is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "unknown repair order")
-    key = (ro.id, body.line_id, body.part_no)
-    # Compare against the plan the user is looking at, and seed the alternative from it.
-    _, base = await asyncio.to_thread(replan, w, ro.store_id, w.clock.t)
-    forced_p = build_problem(w, ro.store_id, w.clock.t, forced={key: body.option_id})
-    if not any(
-        c.option_id == body.option_id
-        for j in forced_p.jobs
-        if j.ro.id == ro.id
-        for n in j.parts
-        for c in n.choices
-    ):
-        raise HTTPException(
-            status.HTTP_400_BAD_REQUEST, "that option isn't one of the top choices for this part"
-        )
-    forced = await asyncio.to_thread(solve, forced_p, 3.0)
-    if forced.status in ("infeasible", "timeout") or base.status in ("infeasible", "timeout"):
-        raise HTTPException(status.HTTP_409_CONFLICT, "couldn't evaluate that alternative in time")
-    delta = round(forced.objective - base.objective, 2)
-    job = next(j for j in forced_p.jobs if j.ro.id == ro.id)
-    label = next(c.label for n in job.parts for c in n.choices if c.option_id == body.option_id)
-    base_choice = base.choices.get(key)
-    pl, base_pl = forced.placements.get(ro.id), base.placements.get(ro.id)
-    if pl is None:
-        outcome = f"RO {ro.number} can't be finished today"
-    elif pl.end > ro.promise_time:
-        outcome = f"RO {ro.number} finishes {clock(pl.end)}, after its {clock(ro.promise_time)} promise"
-    else:
-        outcome = f"RO {ro.number} finishes {clock(pl.end)}"
-    if abs(delta) < 1:
-        summary = f"{label}: {outcome}. Overall it's as good as the recommended plan."
-    elif delta < 0:
-        base_end = f" (vs {clock(base_pl.end)} in the recommended plan)" if base_pl and pl else ""
-        summary = f"{label}: {outcome}{base_end}. The day is worth ${-delta:,.0f} less to the shop."
-    else:
-        summary = (
-            f"{label}: {outcome}. That's ${delta:,.0f} better than the current recommendation; "
-            "re-plan with it to adopt it."
-        )
-    return WhatIf(
-        option_id=body.option_id,
-        base_value=round(base.objective, 2),
-        forced_value=round(forced.objective, 2),
-        delta=delta,
-        base_lateness=base.lateness_minutes,
-        forced_lateness=forced.lateness_minutes,
-        base_choice=base_choice,
-        summary=summary,
-    )
+    try:
+        return await evaluate(w, ro, body.line_id, body.part_no, body.option_id)
+    except WhatIfError as exc:
+        code = status.HTTP_400_BAD_REQUEST if "top choices" in str(exc) else status.HTTP_409_CONFLICT
+        raise HTTPException(code, str(exc)) from exc

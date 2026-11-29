@@ -28,3 +28,8 @@ def session(client: TestClient) -> dict[str, object]:
 
 def auth(token: object) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture
+def anyio_backend() -> str:
+    return "asyncio"

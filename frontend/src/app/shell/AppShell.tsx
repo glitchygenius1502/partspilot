@@ -3,6 +3,9 @@ import { useEffect } from "react"
 import { Navigate, Outlet, useLocation } from "react-router"
 
 import { CommandMenu } from "@/app/shell/CommandMenu"
+import { AgentDock } from "@/features/agent/AgentDock"
+import { useAgent } from "@/lib/agent"
+import { cn } from "@/lib/utils"
 import { NavRail } from "@/app/shell/NavRail"
 import { TopBar } from "@/app/shell/TopBar"
 import { connectLive, disconnectLive, onDelta, onResync } from "@/lib/live"
@@ -44,6 +47,7 @@ function useLiveConnection() {
 
 export function AppShell() {
   useLiveConnection()
+  const agentOpen = useAgent((s) => s.open)
   return (
     <div className="flex h-dvh overflow-hidden bg-background">
       <a
@@ -53,13 +57,14 @@ export function AppShell() {
         Skip to content
       </a>
       <NavRail />
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className={cn("flex min-w-0 flex-1 flex-col transition-[padding] duration-200", agentOpen && "xl:pr-[440px]")}>
         <TopBar />
         <main id="main" className="min-h-0 flex-1 overflow-auto">
           <Outlet />
         </main>
       </div>
       <CommandMenu />
+      <AgentDock />
     </div>
   )
 }

@@ -1,0 +1,108 @@
+import { ArrowRightIcon, CalendarCheckIcon, CheckIcon, PlusCircleIcon } from "@phosphor-icons/react"
+import { useState } from "react"
+import { toast } from "sonner"
+
+import { Button } from "@/components/ui/button"
+import { ActionCard } from "@/features/governance/ActionCard"
+import { api, ApiError } from "@/lib/api/client"
+import type { AgentCard, ConfirmLineCardT, PlanCardT } from "@/lib/api/types"
+import { useActions, useCanDecide } from "@/lib/governance"
+import { useSession } from "@/lib/session"
+
+function PlanCardView({ card, onOpen }: { card: PlanCardT; onOpen: (id: string) => void }) {
+  return (
+    <div className="rounded-lg border border-border bg-surface px-3.5 py-3">
+      <div className="flex items-center gap-2 text-2xs font-medium tracking-wide text-fg-3 uppercase">
+        <CalendarCheckIcon className="size-3.5" /> Proposed plan · {card.changes} change{card.changes === 1 ? "" : "s"}
+      </div>
+      <p className="mt-1 text-sm text-foreground">{card.headline}</p>
+      <Button size="sm" variant="outline" className="mt-2.5" onClick={() => onOpen(card.plan_id)}>
+        Review it on the board <ArrowRightIcon />
+      </Button>
+    </div>
+  )
+}
+
+function ConfirmLineView({ card }: { card: ConfirmLineCardT }) {
+  const persona = useSession((s) => s.persona)
+  const [state, setState] = useState<"idle" | "busy" | "added">("idle")
+  const add = async () => {
+    if (!persona) return
+    setState("busy")
+    try {
+      await api.post("/api/events", {
+        type: "RO_LINE_ADDED",
+        store_id: persona.store_id,
+        payload: { ro_id: card.ro_id, op: card.op_code, note: card.note, found_by: persona.technician_id ?? undefined },
+      })
+      setState("added")
+      toast.success(`Added to RO ${card.ro_number}`, { description: card.description })
+    } catch (e) {
+      setState("idle")
+      toast.error("Couldn't add it", { description: e instanceof ApiError ? e.detail : undefined })
+    }
+  }
+  return (
+    <div className="rounded-lg border border-warn/40 bg-surface px-3.5 py-3">
+      <div className="flex items-center gap-2 text-2xs font-medium tracking-wide text-fg-3 uppercase">
+        <PlusCircleIcon className="size-3.5" /> Add work to RO {card.ro_number}
+      </div>
+      <p className="mt-1 text-sm font-medium text-foreground">{card.description}</p>
+      {card.parts.length > 0 && (
+        <ul className="mt-1 space-y-0.5 text-xs text-fg-3">
+          {card.parts.map((p) => (
+            <li key={p} className="font-mono">
+              {p}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="mt-2.5 flex items-center gap-2">
+        {state === "added" ? (
+          <span className="flex items-center gap-1 text-xs text-ok">
+            <CheckIcon /> Added. PartsPilot is checking parts and the customer's OK.
+          </span>
+        ) : (
+          <>
+            <Button size="sm" data-primary-action disabled={state === "busy"} onClick={add}>
+              Add to RO {card.ro_number}
+            </Button>
+            <span className="text-2xs text-fg-3">Nothing changes until you confirm.</span>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function LiveActionCard({ card }: { card: Extract<AgentCard, { kind: "action" }> }) {
+  const { data: actions } = useActions(card.action.store_id)
+  const canDecide = useCanDecide()
+  const live = actions?.find((a) => a.id === card.action.id) ?? card.action
+  if (live.status !== "pending_approval") {
+    return (
+      <div className="rounded-lg border border-border bg-surface px-3.5 py-2.5 text-xs text-fg-2">
+        <span className="font-medium text-foreground">{live.summary}</span>
+        <span className="block text-fg-3">{live.status === "executed" ? live.result || "Done." : live.result || live.status.replace("_", " ")}</span>
+      </div>
+    )
+  }
+  return <ActionCard action={live} canDecide={canDecide(live)} />
+}
+
+export function AgentCardView({ card, onOpenPlan }: { card: AgentCard; onOpenPlan: (id: string) => void }) {
+  switch (card.kind) {
+    case "action":
+      return <LiveActionCard card={card} />
+    case "plan":
+      return <PlanCardView card={card} onOpen={onOpenPlan} />
+    case "confirm_line":
+      return <ConfirmLineView card={card} />
+    case "navigate":
+      return (
+        <div className="flex items-center gap-1.5 text-2xs text-fg-3">
+          <ArrowRightIcon className="size-3" /> Opened {card.label}
+        </div>
+      )
+  }
+}

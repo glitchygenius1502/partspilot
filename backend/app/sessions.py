@@ -6,6 +6,7 @@ import asyncio
 import contextlib
 import time
 from dataclasses import dataclass, field
+from typing import Any
 from uuid import uuid4
 
 from app.data.adapter import MockArc
@@ -22,6 +23,7 @@ class Session:
     created_at: float = field(default_factory=time.time)
     last_seen: float = field(default_factory=time.time)
     _runner: SimRunner | None = None
+    agent: dict[str, Any] = field(default_factory=dict)  # persona id -> Conversation
 
     def touch(self) -> None:
         self.last_seen = time.time()

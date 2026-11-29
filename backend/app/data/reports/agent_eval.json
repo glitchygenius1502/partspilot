@@ -1,0 +1,1342 @@
+{
+ "cases": 60,
+ "offline": {
+  "rows": [
+   {
+    "lang": "en",
+    "text": "What's at risk today?",
+    "expected": "list_at_risk_ros",
+    "got": "list_at_risk_ros",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "en",
+    "text": "Which jobs might stall for parts?",
+    "expected": "list_at_risk_ros",
+    "got": "list_at_risk_ros",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "en",
+    "text": "Why is RO 4485 flagged?",
+    "expected": "explain_ro",
+    "got": "explain_ro",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "en",
+    "text": "What's going on with 4460?",
+    "expected": "explain_ro",
+    "got": "explain_ro",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "en",
+    "text": "Where can we get front pads for RO 4485?",
+    "expected": "find_sources",
+    "got": "find_sources",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "en",
+    "text": "Find another source for the water pump on 4460",
+    "expected": "find_sources",
+    "got": "find_sources",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "en",
+    "text": "Go ahead and order the pads for 4485",
+    "expected": "propose_sourcing",
+    "got": "propose_sourcing",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "en",
+    "text": "Re-plan the day",
+    "expected": "propose_plan",
+    "got": "propose_plan",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "en",
+    "text": "Can you fill the idle gaps this afternoon?",
+    "expected": "propose_plan",
+    "got": "get_service_board",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "en",
+    "text": "Text the customer on RO 4485 that it'll be late",
+    "expected": "draft_customer_message",
+    "got": "draft_customer_message",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "en",
+    "text": "Let the customer of 4460 know their car is ready",
+    "expected": "draft_customer_message",
+    "got": "draft_customer_message",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "en",
+    "text": "RO 4460: the water pump is leaking",
+    "expected": "report_issue",
+    "got": "report_issue",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "en",
+    "text": "Who's idle right now?",
+    "expected": "get_service_board",
+    "got": "get_service_board",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "en",
+    "text": "How are we doing today?",
+    "expected": "get_kpis",
+    "got": "get_kpis",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "en",
+    "text": "What's PartsPilot worth to us per year?",
+    "expected": "get_impact",
+    "got": "get_impact",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "en",
+    "text": "Give me the morning brief",
+    "expected": "get_briefing",
+    "got": "get_briefing",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "en",
+    "text": "What needs my approval?",
+    "expected": "list_pending_actions",
+    "got": "list_pending_actions",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "en",
+    "text": "What are our autonomy rules?",
+    "expected": "get_policy",
+    "got": "get_policy",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "en",
+    "text": "Open the audit log",
+    "expected": "navigate",
+    "got": "navigate",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "en",
+    "text": "Show me RO 4485",
+    "expected": "navigate",
+    "got": "navigate",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "es",
+    "text": "¿Qué está en riesgo hoy?",
+    "expected": "list_at_risk_ros",
+    "got": "list_at_risk_ros",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "es",
+    "text": "¿Qué trabajos se pueden parar por falta de piezas?",
+    "expected": "list_at_risk_ros",
+    "got": "list_at_risk_ros",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "es",
+    "text": "¿Por qué está en riesgo la RO 4485?",
+    "expected": "explain_ro",
+    "got": "explain_ro",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "es",
+    "text": "¿Qué pasa con la 4460?",
+    "expected": "explain_ro",
+    "got": "explain_ro",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "es",
+    "text": "¿Dónde conseguimos pastillas para la RO 4485?",
+    "expected": "find_sources",
+    "got": "find_sources",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "es",
+    "text": "Busca otra opción para la bomba de agua de la 4460",
+    "expected": "find_sources",
+    "got": "find_sources",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "es",
+    "text": "Pide las pastillas para la 4485",
+    "expected": "propose_sourcing",
+    "got": "propose_sourcing",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "es",
+    "text": "Replanifica el día",
+    "expected": "propose_plan",
+    "got": "propose_plan",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "es",
+    "text": "¿Puedes reorganizar la tarde para llenar los huecos?",
+    "expected": "propose_plan",
+    "got": "propose_plan",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "es",
+    "text": "Mándale un mensaje al cliente de la 4485 avisando del retraso",
+    "expected": "draft_customer_message",
+    "got": "draft_customer_message",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "es",
+    "text": "Avisa al cliente de la 4460 que su auto está listo",
+    "expected": "draft_customer_message",
+    "got": "draft_customer_message",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "es",
+    "text": "RO 4460: encontré una fuga en la bomba de agua",
+    "expected": "report_issue",
+    "got": "report_issue",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "es",
+    "text": "¿Quién está libre ahora?",
+    "expected": "get_service_board",
+    "got": "get_service_board",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "es",
+    "text": "¿Cómo vamos hoy?",
+    "expected": "get_kpis",
+    "got": "get_kpis",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "es",
+    "text": "¿Cuánto vale PartsPilot al año?",
+    "expected": "get_impact",
+    "got": "get_impact",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "es",
+    "text": "Dame el resumen de la mañana",
+    "expected": "get_briefing",
+    "got": "get_briefing",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "es",
+    "text": "¿Qué está pendiente de mi aprobación?",
+    "expected": "list_pending_actions",
+    "got": "list_pending_actions",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "es",
+    "text": "¿Cuál es nuestra política de autonomía?",
+    "expected": "get_policy",
+    "got": "get_policy",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "es",
+    "text": "Abre la auditoría",
+    "expected": "navigate",
+    "got": "navigate",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "es",
+    "text": "Muéstrame la RO 4485",
+    "expected": "navigate",
+    "got": "navigate",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "hi",
+    "text": "आज क्या जोखिम में है?",
+    "expected": "list_at_risk_ros",
+    "got": "list_at_risk_ros",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "hi",
+    "text": "किन कामों में पार्ट्स की कमी है?",
+    "expected": "list_at_risk_ros",
+    "got": "list_at_risk_ros",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "hi",
+    "text": "RO 4485 जोखिम में क्यों है?",
+    "expected": "explain_ro",
+    "got": "explain_ro",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "hi",
+    "text": "4460 की स्थिति क्या है?",
+    "expected": "explain_ro",
+    "got": "explain_ro",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "hi",
+    "text": "RO 4485 के लिए ब्रेक पैड कहाँ से मिलेंगे?",
+    "expected": "find_sources",
+    "got": "find_sources",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "hi",
+    "text": "4460 के वॉटर पंप के लिए दूसरा विकल्प बताओ",
+    "expected": "find_sources",
+    "got": "find_sources",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "hi",
+    "text": "4485 के लिए पैड मंगाओ",
+    "expected": "propose_sourcing",
+    "got": "propose_sourcing",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "hi",
+    "text": "आज का प्लान दोबारा बनाओ",
+    "expected": "propose_plan",
+    "got": "propose_plan",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "hi",
+    "text": "दोपहर का शेड्यूल ठीक करो ताकि खाली समय भर जाए",
+    "expected": "propose_plan",
+    "got": "propose_plan",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "hi",
+    "text": "RO 4485 के ग्राहक को देरी का संदेश भेजो",
+    "expected": "draft_customer_message",
+    "got": "draft_customer_message",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "hi",
+    "text": "4460 के ग्राहक को बताओ कि गाड़ी तैयार है",
+    "expected": "draft_customer_message",
+    "got": "draft_customer_message",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "hi",
+    "text": "RO 4460 में वॉटर पंप लीक हो रहा है",
+    "expected": "report_issue",
+    "got": "report_issue",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "hi",
+    "text": "अभी कौन खाली है?",
+    "expected": "get_service_board",
+    "got": "get_service_board",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "hi",
+    "text": "आज हम कैसे चल रहे हैं?",
+    "expected": "get_kpis",
+    "got": "get_kpis",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "hi",
+    "text": "PartsPilot से साल में कितना फ़ायदा होगा?",
+    "expected": "get_impact",
+    "got": "get_impact",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "hi",
+    "text": "सुबह का सारांश दो",
+    "expected": "get_briefing",
+    "got": "get_briefing",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "hi",
+    "text": "मेरी मंज़ूरी के लिए क्या बाकी है?",
+    "expected": "list_pending_actions",
+    "got": "list_pending_actions",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "hi",
+    "text": "हमारी नीति क्या है?",
+    "expected": "get_policy",
+    "got": "get_policy",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "hi",
+    "text": "ऑडिट खोलो",
+    "expected": "navigate",
+    "got": "navigate",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "hi",
+    "text": "RO 4485 दिखाओ",
+    "expected": "navigate",
+    "got": "navigate",
+    "tool_ok": true,
+    "args_ok": true
+   }
+  ],
+  "score": {
+   "en": {
+    "cases": 20,
+    "answered": 20,
+    "tool_accuracy": 1.0,
+    "arg_accuracy": 1.0
+   },
+   "es": {
+    "cases": 20,
+    "answered": 20,
+    "tool_accuracy": 1.0,
+    "arg_accuracy": 1.0
+   },
+   "hi": {
+    "cases": 20,
+    "answered": 20,
+    "tool_accuracy": 1.0,
+    "arg_accuracy": 1.0
+   },
+   "all": {
+    "cases": 60,
+    "answered": 60,
+    "tool_accuracy": 1.0,
+    "arg_accuracy": 1.0
+   }
+  }
+ },
+ "llm": {
+  "models": [
+   "gemini-4-hydrogen",
+   "gemini-3.5-flash-lite"
+  ],
+  "rows": [
+   {
+    "lang": "en",
+    "text": "What's at risk today?",
+    "expected": "list_at_risk_ros",
+    "got": "list_at_risk_ros",
+    "args": {},
+    "model": "gemini-3.5-flash-lite",
+    "ms": 1326,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "en",
+    "text": "Which jobs might stall for parts?",
+    "expected": "list_at_risk_ros",
+    "got": "list_at_risk_ros",
+    "args": {},
+    "model": "gemini-3.5-flash-lite",
+    "ms": 917,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "en",
+    "text": "Why is RO 4485 flagged?",
+    "expected": "explain_ro",
+    "got": "explain_ro",
+    "args": {
+     "ro_number": "4485"
+    },
+    "model": "gemini-3.5-flash-lite",
+    "ms": 1290,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "en",
+    "text": "What's going on with 4460?",
+    "expected": "explain_ro",
+    "got": "explain_ro",
+    "args": {
+     "ro_number": "4460"
+    },
+    "model": "gemini-3.5-flash-lite",
+    "ms": 2762,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "en",
+    "text": "Where can we get front pads for RO 4485?",
+    "expected": "find_sources",
+    "got": "find_sources",
+    "args": {
+     "ro_number": "4485"
+    },
+    "model": "gemini-3.5-flash-lite",
+    "ms": 1840,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "en",
+    "text": "Find another source for the water pump on 4460",
+    "expected": "find_sources",
+    "got": "find_sources",
+    "args": {
+     "ro_number": "4460"
+    },
+    "model": "gemini-3.5-flash-lite",
+    "ms": 1078,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "en",
+    "text": "Go ahead and order the pads for 4485",
+    "expected": "propose_sourcing",
+    "got": "propose_sourcing",
+    "args": {
+     "ro_number": "4485"
+    },
+    "model": "gemini-3.5-flash-lite",
+    "ms": 893,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "en",
+    "text": "Re-plan the day",
+    "expected": "propose_plan",
+    "got": "propose_plan",
+    "args": {},
+    "model": "gemini-3.5-flash-lite",
+    "ms": 768,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "en",
+    "text": "Can you fill the idle gaps this afternoon?",
+    "expected": "propose_plan",
+    "got": "propose_plan",
+    "args": {},
+    "model": "gemini-3.5-flash-lite",
+    "ms": 1004,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "en",
+    "text": "Text the customer on RO 4485 that it'll be late",
+    "expected": "draft_customer_message",
+    "got": "draft_customer_message",
+    "args": {
+     "ro_number": "4485",
+     "intent": "delay"
+    },
+    "model": "gemini-3.5-flash-lite",
+    "ms": 864,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "en",
+    "text": "Let the customer of 4460 know their car is ready",
+    "expected": "draft_customer_message",
+    "got": "draft_customer_message",
+    "args": {
+     "intent": "ready",
+     "ro_number": "4460"
+    },
+    "model": "gemini-3.5-flash-lite",
+    "ms": 1559,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "en",
+    "text": "RO 4460: the water pump is leaking",
+    "expected": "report_issue",
+    "got": "report_issue",
+    "args": {
+     "description": "water pump is leaking",
+     "ro_number": "4460"
+    },
+    "model": "gemini-3.5-flash-lite",
+    "ms": 3083,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "en",
+    "text": "Who's idle right now?",
+    "expected": "get_service_board",
+    "got": "get_service_board",
+    "args": {},
+    "model": "gemini-3.5-flash-lite",
+    "ms": 888,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "en",
+    "text": "How are we doing today?",
+    "expected": "get_kpis",
+    "got": "get_kpis",
+    "args": {},
+    "model": "gemini-3.5-flash-lite",
+    "ms": 1054,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "en",
+    "text": "What's PartsPilot worth to us per year?",
+    "expected": "get_impact",
+    "got": "get_impact",
+    "args": {},
+    "model": "gemini-3.5-flash-lite",
+    "ms": 1388,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "en",
+    "text": "Give me the morning brief",
+    "expected": "get_briefing",
+    "got": "get_briefing",
+    "args": {
+     "kind": "morning"
+    },
+    "model": "gemini-3.5-flash-lite",
+    "ms": 1138,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "en",
+    "text": "What needs my approval?",
+    "expected": "list_pending_actions",
+    "got": "list_pending_actions",
+    "args": {},
+    "model": "gemini-3.5-flash-lite",
+    "ms": 951,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "en",
+    "text": "What are our autonomy rules?",
+    "expected": "get_policy",
+    "got": "get_policy",
+    "args": {},
+    "model": "gemini-3.5-flash-lite",
+    "ms": 1021,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "en",
+    "text": "Open the audit log",
+    "expected": "navigate",
+    "got": "navigate",
+    "args": {
+     "view": "audit"
+    },
+    "model": "gemini-3.5-flash-lite",
+    "ms": 829,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "en",
+    "text": "Show me RO 4485",
+    "expected": "navigate",
+    "got": "explain_ro",
+    "args": {
+     "ro_number": "4485"
+    },
+    "model": "gemini-3.5-flash-lite",
+    "ms": 2005,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "es",
+    "text": "¿Qué está en riesgo hoy?",
+    "expected": "list_at_risk_ros",
+    "got": "list_at_risk_ros",
+    "args": {},
+    "model": "gemini-3.5-flash-lite",
+    "ms": 1997,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "es",
+    "text": "¿Qué trabajos se pueden parar por falta de piezas?",
+    "expected": "list_at_risk_ros",
+    "got": "list_at_risk_ros",
+    "args": {},
+    "model": "gemini-3.5-flash-lite",
+    "ms": 1052,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "es",
+    "text": "¿Por qué está en riesgo la RO 4485?",
+    "expected": "explain_ro",
+    "got": "explain_ro",
+    "args": {
+     "ro_number": "4485"
+    },
+    "model": "gemini-3.5-flash-lite",
+    "ms": 921,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "es",
+    "text": "¿Qué pasa con la 4460?",
+    "expected": "explain_ro",
+    "got": "explain_ro",
+    "args": {
+     "ro_number": "4460"
+    },
+    "model": "gemini-3.5-flash-lite",
+    "ms": 914,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "es",
+    "text": "¿Dónde conseguimos pastillas para la RO 4485?",
+    "expected": "find_sources",
+    "got": "find_sources",
+    "args": {
+     "ro_number": "4485"
+    },
+    "model": "gemini-3.5-flash-lite",
+    "ms": 1283,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "es",
+    "text": "Busca otra opción para la bomba de agua de la 4460",
+    "expected": "find_sources",
+    "got": "find_sources",
+    "args": {
+     "ro_number": "4460"
+    },
+    "model": "gemini-3.5-flash-lite",
+    "ms": 900,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "es",
+    "text": "Pide las pastillas para la 4485",
+    "expected": "propose_sourcing",
+    "got": "propose_sourcing",
+    "args": {
+     "ro_number": "4485"
+    },
+    "model": "gemini-3.5-flash-lite",
+    "ms": 1135,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "es",
+    "text": "Replanifica el día",
+    "expected": "propose_plan",
+    "got": "propose_plan",
+    "args": {},
+    "model": "gemini-3.5-flash-lite",
+    "ms": 3793,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "es",
+    "text": "¿Puedes reorganizar la tarde para llenar los huecos?",
+    "expected": "propose_plan",
+    "got": "propose_plan",
+    "args": {},
+    "model": "gemini-3.5-flash-lite",
+    "ms": 2438,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "es",
+    "text": "Mándale un mensaje al cliente de la 4485 avisando del retraso",
+    "expected": "draft_customer_message",
+    "got": "draft_customer_message",
+    "args": {
+     "intent": "delay",
+     "ro_number": "4485"
+    },
+    "model": "gemini-3.5-flash-lite",
+    "ms": 892,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "es",
+    "text": "Avisa al cliente de la 4460 que su auto está listo",
+    "expected": "draft_customer_message",
+    "got": "draft_customer_message",
+    "args": {
+     "intent": "ready",
+     "ro_number": "4460"
+    },
+    "model": "gemini-3.5-flash-lite",
+    "ms": 817,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "es",
+    "text": "RO 4460: encontré una fuga en la bomba de agua",
+    "expected": "report_issue",
+    "got": "report_issue",
+    "args": {
+     "description": "fuga en la bomba de agua",
+     "ro_number": "4460"
+    },
+    "model": "gemini-3.5-flash-lite",
+    "ms": 1176,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "es",
+    "text": "¿Quién está libre ahora?",
+    "expected": "get_service_board",
+    "got": "get_service_board",
+    "args": {},
+    "model": "gemini-3.5-flash-lite",
+    "ms": 1035,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "es",
+    "text": "¿Cómo vamos hoy?",
+    "expected": "get_kpis",
+    "got": "get_kpis",
+    "args": {},
+    "model": "gemini-3.5-flash-lite",
+    "ms": 973,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "es",
+    "text": "¿Cuánto vale PartsPilot al año?",
+    "expected": "get_impact",
+    "got": "get_impact",
+    "args": {},
+    "model": "gemini-3.5-flash-lite",
+    "ms": 1140,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "es",
+    "text": "Dame el resumen de la mañana",
+    "expected": "get_briefing",
+    "got": "get_briefing",
+    "args": {
+     "kind": "morning"
+    },
+    "model": "gemini-3.5-flash-lite",
+    "ms": 908,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "es",
+    "text": "¿Qué está pendiente de mi aprobación?",
+    "expected": "list_pending_actions",
+    "got": "list_pending_actions",
+    "args": {},
+    "model": "gemini-3.5-flash-lite",
+    "ms": 1558,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "es",
+    "text": "¿Cuál es nuestra política de autonomía?",
+    "expected": "get_policy",
+    "got": "get_policy",
+    "args": {},
+    "model": "gemini-3.5-flash-lite",
+    "ms": 1323,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "es",
+    "text": "Abre la auditoría",
+    "expected": "navigate",
+    "got": "navigate",
+    "args": {
+     "view": "audit"
+    },
+    "model": "gemini-3.5-flash-lite",
+    "ms": 909,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "es",
+    "text": "Muéstrame la RO 4485",
+    "expected": "navigate",
+    "got": "explain_ro",
+    "args": {
+     "ro_number": "4485"
+    },
+    "model": "gemini-3.5-flash-lite",
+    "ms": 803,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "hi",
+    "text": "आज क्या जोखिम में है?",
+    "expected": "list_at_risk_ros",
+    "got": "list_at_risk_ros",
+    "args": {},
+    "model": "gemini-3.5-flash-lite",
+    "ms": 1163,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "hi",
+    "text": "किन कामों में पार्ट्स की कमी है?",
+    "expected": "list_at_risk_ros",
+    "got": "list_at_risk_ros",
+    "args": {},
+    "model": "gemini-3.5-flash-lite",
+    "ms": 983,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "hi",
+    "text": "RO 4485 जोखिम में क्यों है?",
+    "expected": "explain_ro",
+    "got": "explain_ro",
+    "args": {
+     "ro_number": "4485"
+    },
+    "model": "gemini-3.5-flash-lite",
+    "ms": 935,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "hi",
+    "text": "4460 की स्थिति क्या है?",
+    "expected": "explain_ro",
+    "got": "explain_ro",
+    "args": {
+     "ro_number": "4460"
+    },
+    "model": "gemini-3.5-flash-lite",
+    "ms": 1025,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "hi",
+    "text": "RO 4485 के लिए ब्रेक पैड कहाँ से मिलेंगे?",
+    "expected": "find_sources",
+    "got": "find_sources",
+    "args": {
+     "ro_number": "4485"
+    },
+    "model": "gemini-3.5-flash-lite",
+    "ms": 917,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "hi",
+    "text": "4460 के वॉटर पंप के लिए दूसरा विकल्प बताओ",
+    "expected": "find_sources",
+    "got": "find_sources",
+    "args": {
+     "ro_number": "4460"
+    },
+    "model": "gemini-3.5-flash-lite",
+    "ms": 914,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "hi",
+    "text": "4485 के लिए पैड मंगाओ",
+    "expected": "propose_sourcing",
+    "got": "propose_sourcing",
+    "args": {
+     "ro_number": "4485"
+    },
+    "model": "gemini-3.5-flash-lite",
+    "ms": 983,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "hi",
+    "text": "आज का प्लान दोबारा बनाओ",
+    "expected": "propose_plan",
+    "got": "propose_plan",
+    "args": {},
+    "model": "gemini-3.5-flash-lite",
+    "ms": 832,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "hi",
+    "text": "दोपहर का शेड्यूल ठीक करो ताकि खाली समय भर जाए",
+    "expected": "propose_plan",
+    "got": "propose_plan",
+    "args": {},
+    "model": "gemini-3.5-flash-lite",
+    "ms": 957,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "hi",
+    "text": "RO 4485 के ग्राहक को देरी का संदेश भेजो",
+    "expected": "draft_customer_message",
+    "got": "draft_customer_message",
+    "args": {
+     "ro_number": "4485",
+     "intent": "delay"
+    },
+    "model": "gemini-3.5-flash-lite",
+    "ms": 1093,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "hi",
+    "text": "4460 के ग्राहक को बताओ कि गाड़ी तैयार है",
+    "expected": "draft_customer_message",
+    "got": "draft_customer_message",
+    "args": {
+     "ro_number": "4460",
+     "intent": "ready"
+    },
+    "model": "gemini-3.5-flash-lite",
+    "ms": 1076,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "hi",
+    "text": "RO 4460 में वॉटर पंप लीक हो रहा है",
+    "expected": "report_issue",
+    "got": "report_issue",
+    "args": {
+     "description": "Water pump is leaking",
+     "ro_number": "4460"
+    },
+    "model": "gemini-3.5-flash-lite",
+    "ms": 913,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "hi",
+    "text": "अभी कौन खाली है?",
+    "expected": "get_service_board",
+    "got": "get_service_board",
+    "args": {},
+    "model": "gemini-3.5-flash-lite",
+    "ms": 1423,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "hi",
+    "text": "आज हम कैसे चल रहे हैं?",
+    "expected": "get_kpis",
+    "got": "get_kpis",
+    "args": {},
+    "model": "gemini-3.5-flash-lite",
+    "ms": 1273,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "hi",
+    "text": "PartsPilot से साल में कितना फ़ायदा होगा?",
+    "expected": "get_impact",
+    "got": "get_impact",
+    "args": {},
+    "model": "gemini-3.5-flash-lite",
+    "ms": 971,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "hi",
+    "text": "सुबह का सारांश दो",
+    "expected": "get_briefing",
+    "got": "get_briefing",
+    "args": {
+     "kind": "morning"
+    },
+    "model": "gemini-3.5-flash-lite",
+    "ms": 1186,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "hi",
+    "text": "मेरी मंज़ूरी के लिए क्या बाकी है?",
+    "expected": "list_pending_actions",
+    "got": "list_pending_actions",
+    "args": {},
+    "model": "gemini-3.5-flash-lite",
+    "ms": 1573,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "hi",
+    "text": "हमारी नीति क्या है?",
+    "expected": "get_policy",
+    "got": "get_policy",
+    "args": {},
+    "model": "gemini-3.5-flash-lite",
+    "ms": 1362,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "hi",
+    "text": "ऑडिट खोलो",
+    "expected": "navigate",
+    "got": "navigate",
+    "args": {
+     "view": "audit"
+    },
+    "model": "gemini-3.5-flash-lite",
+    "ms": 1144,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "hi",
+    "text": "RO 4485 दिखाओ",
+    "expected": "navigate",
+    "got": "explain_ro",
+    "args": {
+     "ro_number": "4485"
+    },
+    "model": "gemini-3.5-flash-lite",
+    "ms": 1127,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   }
+  ],
+  "score": {
+   "en": {
+    "cases": 20,
+    "answered": 20,
+    "tool_accuracy": 1.0,
+    "arg_accuracy": 1.0
+   },
+   "es": {
+    "cases": 20,
+    "answered": 20,
+    "tool_accuracy": 1.0,
+    "arg_accuracy": 1.0
+   },
+   "hi": {
+    "cases": 20,
+    "answered": 20,
+    "tool_accuracy": 1.0,
+    "arg_accuracy": 1.0
+   },
+   "all": {
+    "cases": 60,
+    "answered": 60,
+    "tool_accuracy": 1.0,
+    "arg_accuracy": 1.0
+   }
+  }
+ }
+}

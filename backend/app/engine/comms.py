@@ -81,7 +81,7 @@ TEMPLATES: dict[str, dict[MessageIntent, str]] = {
             "aprobar o 2 para rechazar."
         ),
         MessageIntent.DELAY: (
-            "Hola {name}, le escribe el servicio de {store}. Su {vehicle} necesita {part}, que "
+            "Hola {name}, le escribe el servicio de {store}. Su {vehicle} necesita {part}; la pieza "
             "llega a las {arrives}. Ahora calculamos que estará listo a las {ready} en lugar de las "
             "{promise}. Responda 1 para seguir esperando, 2 para un vehículo de cortesía o 3 para "
             "reprogramar."
@@ -172,6 +172,7 @@ def draft(
         start=local_time(start or t, lang),
         old=local_time(old or t, lang),
     )
+    body = body.replace("m.. ", "m. ").replace("m..", "m.")  # "p. m." at the end of a sentence
     return CustomerMessage(
         id=world.next_id("msg"),
         store_id=ro.store_id,

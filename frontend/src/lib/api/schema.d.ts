@@ -38,6 +38,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/agent/briefing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Briefing */
+        get: operations["briefing_api_agent_briefing_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/agent/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Agent Status */
+        get: operations["agent_status_api_agent_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/agent/turn": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn
+         * @description Streams one turn as newline-delimited JSON events (see `AgentEvent`).
+         */
+        post: operations["turn_api_agent_turn_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/agent/turns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Turns */
+        get: operations["turns_api_agent_turns_get"];
+        put?: never;
+        post?: never;
+        /** Reset */
+        delete: operations["reset_api_agent_turns_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/audit": {
         parameters: {
             query?: never;
@@ -215,6 +287,23 @@ export interface paths {
         };
         /** Personas */
         get: operations["personas_api_personas_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plans/{plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Plan */
+        get: operations["get_plan_api_plans__plan_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -893,6 +982,15 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** ActionCard */
+        ActionCard: {
+            action: components["schemas"]["Action"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "action";
+        };
         /**
          * ActionStatus
          * @enum {string}
@@ -946,6 +1044,19 @@ export interface components {
             t: number;
             /** Text */
             text: string;
+        };
+        /** AgentStatus */
+        AgentStatus: {
+            /** Healthy Models */
+            healthy_models: string[];
+            /** Llm Enabled */
+            llm_enabled: boolean;
+            /** Models */
+            models: string[];
+            /** Suggestions */
+            suggestions: string[];
+            /** Turns Left */
+            turns_left: number;
         };
         /** Assignment */
         Assignment: {
@@ -1057,6 +1168,44 @@ export interface components {
              */
             qty: number;
         };
+        /** Briefing */
+        Briefing: {
+            /** At */
+            at: number;
+            /** Headline */
+            headline: string;
+            /** Items */
+            items: components["schemas"]["BriefingItem"][];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "morning" | "end_of_day";
+            /** Title */
+            title: string;
+        };
+        /** BriefingItem */
+        BriefingItem: {
+            /** Ro Id */
+            ro_id: string | null;
+            /** Text */
+            text: string;
+            /**
+             * Tone
+             * @enum {string}
+             */
+            tone: "ok" | "warn" | "danger" | "info";
+        };
+        /** CardEvent */
+        CardEvent: {
+            /** Card */
+            card: components["schemas"]["ActionCard"] | components["schemas"]["PlanCard"] | components["schemas"]["ConfirmLineCard"] | components["schemas"]["NavigateCard"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "card";
+        };
         /**
          * Cert
          * @enum {string}
@@ -1114,6 +1263,32 @@ export interface components {
             speed: number;
             /** T */
             t: number;
+        };
+        /**
+         * ConfirmLineCard
+         * @description A finding to add to an RO; only the person's click adds it.
+         */
+        ConfirmLineCard: {
+            /** Description */
+            description: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "confirm_line";
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Op Code */
+            op_code: string;
+            /** Parts */
+            parts: string[];
+            /** Ro Id */
+            ro_id: string;
+            /** Ro Number */
+            ro_number: string;
         };
         /** CountIn */
         CountIn: {
@@ -1523,6 +1698,20 @@ export interface components {
          * @enum {string}
          */
         MessageIntent: "additional_work" | "delay" | "schedule_change" | "back_on_track" | "ready";
+        /** NavigateCard */
+        NavigateCard: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "navigate";
+            /** Label */
+            label: string;
+            /** Store Id */
+            store_id: string | null;
+            /** To */
+            to: string;
+        };
         /** NetworkAvailability */
         NetworkAvailability: {
             /** Distance Mi */
@@ -1840,6 +2029,22 @@ export interface components {
             store_id: string;
             /** Version */
             version: number;
+        };
+        /** PlanCard */
+        PlanCard: {
+            /** Changes */
+            changes: number;
+            /** Headline */
+            headline: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "plan";
+            /** Plan Id */
+            plan_id: string;
+            /** Store Id */
+            store_id: string;
         };
         /** PlanChange */
         PlanChange: {
@@ -2256,6 +2461,8 @@ export interface components {
          */
         SchemaBundle: {
             action: components["schemas"]["Action"];
+            /** Agent Event */
+            agent_event: components["schemas"]["TextDelta"] | components["schemas"]["ToolStarted"] | components["schemas"]["ToolFinished"] | components["schemas"]["CardEvent"] | components["schemas"]["TurnDone"] | components["schemas"]["TurnError"];
             audit_entry: components["schemas"]["AuditEntry"];
             autonomy_tier: components["schemas"]["AutonomyTier"];
             bay: components["schemas"]["Bay"];
@@ -2639,6 +2846,16 @@ export interface components {
             /** Store Id */
             store_id: string;
         };
+        /** TextDelta */
+        TextDelta: {
+            /** Delta */
+            delta: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "text";
+        };
         /** TierInfo */
         TierInfo: {
             /** Label */
@@ -2674,6 +2891,60 @@ export interface components {
             scripted_ahead: number;
             /** Store Id */
             store_id: string;
+        };
+        /** ToolFinished */
+        ToolFinished: {
+            trace: components["schemas"]["ToolTrace"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "tool_end";
+        };
+        /** ToolStarted */
+        ToolStarted: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Name */
+            name: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "tool_start";
+        };
+        /**
+         * ToolTrace
+         * @description One tool call: what the model asked for, what it got back (summarized), how long it took.
+         */
+        ToolTrace: {
+            /** Args */
+            args: {
+                [key: string]: unknown;
+            };
+            /** Id */
+            id: string;
+            /** Model */
+            model: string | null;
+            /**
+             * Ms
+             * @default 0
+             */
+            ms: number;
+            /** Name */
+            name: string;
+            /**
+             * Ok
+             * @default true
+             */
+            ok: boolean;
+            /**
+             * Summary
+             * @default
+             */
+            summary: string;
         };
         /** TransferBook */
         TransferBook: {
@@ -2768,6 +3039,79 @@ export interface components {
         TrialIn: {
             action: components["schemas"]["TrialAction"];
             policy: components["schemas"]["PolicyIn"];
+        };
+        /** TurnDone */
+        TurnDone: {
+            /** Model */
+            model: string | null;
+            /** Ms */
+            ms: number;
+            /**
+             * Notice
+             * @default
+             */
+            notice: string;
+            /** Offline */
+            offline: boolean;
+            /** Turn Id */
+            turn_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "done";
+        };
+        /** TurnError */
+        TurnError: {
+            /** Message */
+            message: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "error";
+        };
+        /** TurnIn */
+        TurnIn: {
+            /** Text */
+            text: string;
+            /** View */
+            view?: ("control_tower" | "parts_desk" | "impact" | "policies" | "audit" | "repair_order" | "tech" | "other") | null;
+        };
+        /**
+         * TurnRecord
+         * @description A finished exchange, for the transcript and the trace panel.
+         */
+        TurnRecord: {
+            /** At */
+            at: number;
+            /** Cards */
+            cards: (components["schemas"]["ActionCard"] | components["schemas"]["PlanCard"] | components["schemas"]["ConfirmLineCard"] | components["schemas"]["NavigateCard"])[];
+            /** Id */
+            id: string;
+            /** Model */
+            model: string | null;
+            /**
+             * Ms
+             * @default 0
+             */
+            ms: number;
+            /**
+             * Notice
+             * @default
+             */
+            notice: string;
+            /**
+             * Offline
+             * @default false
+             */
+            offline: boolean;
+            /** Reply */
+            reply: string;
+            /** Tools */
+            tools: components["schemas"]["ToolTrace"][];
+            /** User */
+            user: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -3070,6 +3414,128 @@ export interface operations {
             };
         };
     };
+    briefing_api_agent_briefing_get: {
+        parameters: {
+            query?: {
+                kind?: "morning" | "end_of_day";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Briefing"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    agent_status_api_agent_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentStatus"];
+                };
+            };
+        };
+    };
+    turn_api_agent_turn_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TurnIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    turns_api_agent_turns_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TurnRecord"][];
+                };
+            };
+        };
+    };
+    reset_api_agent_turns_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     audit_log_api_audit_get: {
         parameters: {
             query?: {
@@ -3333,6 +3799,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Persona"][];
+                };
+            };
+        };
+    };
+    get_plan_api_plans__plan_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Plan"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

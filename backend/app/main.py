@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
 from app.api import (
+    routes_agent,
     routes_governance,
     routes_impact,
     routes_meta,
@@ -58,6 +59,7 @@ def create_app() -> FastAPI:
         routes_governance.router,
         routes_sim.router,
         routes_impact.router,
+        routes_agent.router,
         ws.router,
     ):
         app.include_router(router)

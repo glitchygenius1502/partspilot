@@ -1,5 +1,4 @@
 import { CaretUpDownIcon, CheckIcon, MagnifyingGlassIcon, StorefrontIcon } from "@phosphor-icons/react"
-import { toast } from "sonner"
 
 import { AiMark } from "@/components/brand/AiMark"
 import { StatusDot, type Tone } from "@/components/common/StatusDot"
@@ -16,6 +15,7 @@ import { Kbd } from "@/components/ui/kbd"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { ClockControl } from "@/app/shell/ClockControl"
 import { Notifications } from "@/app/shell/Notifications"
+import { useAgent } from "@/lib/agent"
 import { useLive, type LiveStatus } from "@/lib/live"
 import { useStores } from "@/lib/queries"
 import { useUi, useViewStoreId } from "@/lib/ui"
@@ -101,7 +101,8 @@ export function TopBar() {
         variant="outline"
         size="sm"
         className="gap-2"
-        onClick={() => toast("PartsPilot's agent isn't connected in this build yet.")}
+        onClick={() => useAgent.getState().toggle()}
+        aria-keyshortcuts="Meta+J"
       >
         <AiMark className="size-3.5" />
         Ask PartsPilot

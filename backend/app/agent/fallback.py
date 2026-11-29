@@ -1,0 +1,300 @@
+# ruff: noqa: E501  (translation tables read better unwrapped)
+"""Offline mode: a rule-based intent parser and templated answers, using the same tools.
+
+Used when there's no API key, every model failed, or the quota is spent. It understands the core
+questions in English, Spanish and Hindi; numbers still come only from the tools.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from typing import Any
+
+Lang = str  # "en" | "es" | "hi"
+
+RO_RE = re.compile(r"(?:\bRO\s*#?\s*)?\b([A-Z]-?\d{4}|\d{4})\b", re.IGNORECASE)
+ES_HINT = re.compile(
+    r"[¿¡áéíóúñ]|\b(qué|que|cómo|como|por qué|está|están|trabajos|pieza|piezas|dónde|hoy|"
+    r"abre|muestra|riesgo|resumen|cuánto|aprob|pendiente|mensaje|avisa|planif)\w*",
+    re.IGNORECASE,
+)
+
+
+def detect_lang(text: str) -> Lang:
+    if re.search(r"[ऀ-ॿ]", text):
+        return "hi"
+    return "es" if ES_HINT.search(text) else "en"
+
+
+@dataclass
+class Intent:
+    tool: str | None
+    args: dict[str, Any]
+
+
+VIEWS = [
+    ("audit", r"audit|auditor|ऑडिट"),
+    ("policies", r"polic|autonom|नीति|पॉलिसी"),
+    ("impact", r"impact|impacto|इम्पैक्ट"),
+    ("parts_desk", r"parts desk|mostrador|पार्ट्स डेस्क"),
+    ("inbox", r"inbox|bandeja|इनबॉक्स"),
+    ("control_tower", r"control tower|torre|कंट्रोल टावर|board|tablero"),
+]
+
+
+def _has(text: str, pattern: str) -> bool:
+    return re.search(pattern, text, re.IGNORECASE) is not None
+
+
+def parse(text: str) -> Intent:
+    t = text.strip()
+    ro = next(
+        (m.group(1).upper() for m in RO_RE.finditer(t) if not re.match(r"\d{1,2}:\d{2}", m.group(0))), None
+    )
+    if _has(
+        t, r"\b(open|go to|show me|take me|bring up)\b|abre|abrir|ir a|muéstrame|muestra|खोलो|दिखाओ|ले चलो"
+    ):
+        if ro:
+            return Intent("navigate", {"view": "repair_order", "ro_number": ro})
+        for view, pat in VIEWS:
+            if _has(t, pat):
+                return Intent("navigate", {"view": view})
+    if _has(
+        t, r"brief|morning|summary|wrap.?up|end of (the )?day|resumen|informe|buenos días|सारांश|ब्रीफ|सुबह"
+    ):
+        eod = _has(t, r"end of|wrap|today went|fin del día|cierre|दिन का|आज कैसा")
+        return Intent("get_briefing", {"kind": "end_of_day" if eod else "morning"})
+    if _has(
+        t, r"impact|worth|roi|saving|how much money|value of|impacto|ahorr|cuánto vale|फ़ायदा|फायदा|इम्पैक्ट"
+    ):
+        return Intent("get_impact", {})
+    if _has(t, r"re-?plan|reschedul|optimi[sz]|fill (the )?gaps?|replanific|reorganiz|reprogram|प्लान|शेड्यूल"):
+        return Intent("propose_plan", {})
+    if _has(t, r"approv|pending|inbox|waiting (on|for) me|aprob|pendiente|मंज़ूरी|मंजूरी|बाकी"):
+        return Intent("list_pending_actions", {})
+    if _has(t, r"polic|autonom|auto mode|guardrail|política|autonomía|नीति"):
+        return Intent("get_policy", {})
+    if ro:
+        if _has(
+            t, r"found|leak|broken|worn|crack|seep|needs? (a |new )|encontr|fuga|roto|gastad|लीक|खराब|टूट|मिला"
+        ):
+            return Intent("report_issue", {"ro_number": ro, "description": t})
+        if _has(
+            t,
+            r"\btext|message|tell the customer|let the customer|customer know|notify|\bsms\b|mensaje|avisa|"
+            r"escribe|संदेश|मैसेज|ग्राहक को",
+        ):
+            intent = (
+                "ready"
+                if _has(t, r"ready|listo|तैयार")
+                else (
+                    "back_on_track"
+                    if _has(t, r"back on track|arrived|on time|llegó|a tiempo|आ गया")
+                    else "delay"
+                )
+            )
+            return Intent("draft_customer_message", {"ro_number": ro, "intent": intent})
+        if _has(t, r"\border it|\brequest it|go ahead|get it|send it|pídel|pide|solicita|मंगाओ|ऑर्डर कर"):
+            return Intent("propose_sourcing", {"ro_number": ro})
+        if _has(
+            t,
+            r"source|where|find|option|alternativ|get the part|dónde|opci[oó]n|busca|consegui|कहाँ|कहां|विकल्प",
+        ):
+            return Intent("find_sources", {"ro_number": ro})
+        return Intent("explain_ro", {"ro_number": ro})
+    if _has(t, r"risk|short|missing|problem|stall|riesgo|falt|problema|जोखिम|कमी|ख़तर|खतर"):
+        return Intent("list_at_risk_ros", {})
+    if _has(t, r"idle|free|who('s| is)|gap|lift|ocios|libre|quién|hueco|खाली|कौन"):
+        return Intent("get_service_board", {})
+    if _has(
+        t,
+        r"how (are|is) (we|it|the day)|kpi|numbers|doing|promises|cómo vamos|números|promesas|हम कैसे|आंकड़े|कैसा चल",
+    ):
+        return Intent("get_kpis", {})
+    return Intent(None, {})
+
+
+T: dict[Lang, dict[str, str]] = {
+    "en": {
+        "help": "I can check what's at risk, explain an RO, compare sources, re-plan the day, draft a customer "
+        "text, or give you the brief. Try “What's at risk today?”",
+        "none_at_risk": "Nothing is at risk at {store} right now.",
+        "at_risk": "{n} job{s} at risk at {store}:",
+        "next_risk": "Want me to find sources for RO {ro}?",
+        "ro": "RO {ro} ({vehicle}) is {status}{tech}. Promised {promised}.",
+        "risk": "Risk: {headline}.",
+        "sources": "Best option for the {part}: {source} ({method}), ready by {ready}, ${cost} landed.",
+        "alt": "Also: {source}, ready by {ready}.",
+        "plan": "{headline} It's on screen to apply or discard.",
+        "prepared": "Prepared: {action}. Confirm it on screen.",
+        "blocked": "That's blocked by your policy: {reason}",
+        "drafted": "I drafted the text in {lang}. Review and send it on screen.",
+        "issue": "Add {work} to RO {ro}? Confirm on screen.",
+        "kpis": "So far at {store}: {done} jobs done, {kept} promises kept, {hours} flagged hours, {stalls} stalls.",
+        "impact": "Across {days} simulated days, PartsPilot adds about ${day} labor gross profit a day "
+        "(about ${year} a year per store). Promises kept go from {pk0}% to {pk1}%.",
+        "pending_none": "Nothing is waiting for your approval.",
+        "pending": "{n} waiting for your approval:",
+        "policy": "{store} runs in {tier} mode.",
+        "board": "Idle windows coming up:",
+        "board_none": "No technician has a gap of 30 minutes or more ahead.",
+        "navigate": "Opening {label}.",
+        "error": "I couldn't do that: {error}.",
+    },
+    "es": {
+        "help": "Puedo revisar qué está en riesgo, explicar una orden, comparar fuentes, replanificar el día, "
+        "redactar un mensaje al cliente o darte el resumen. Prueba «¿Qué está en riesgo hoy?»",
+        "none_at_risk": "Ahora mismo no hay nada en riesgo en {store}.",
+        "at_risk": "{n} trabajo{s} en riesgo en {store}:",
+        "next_risk": "¿Busco fuentes para la RO {ro}?",
+        "ro": "La RO {ro} ({vehicle}) está {status}{tech}. Prometida para las {promised}.",
+        "risk": "Riesgo: {headline}.",
+        "sources": "Mejor opción para {part}: {source} ({method}), lista a las {ready}, ${cost} puesta en tienda.",
+        "alt": "También: {source}, lista a las {ready}.",
+        "plan": "{headline} Está en pantalla para aplicarlo o descartarlo.",
+        "prepared": "Preparado: {action}. Confírmalo en pantalla.",
+        "blocked": "Tu política lo bloquea: {reason}",
+        "drafted": "Redacté el mensaje en {lang}. Revísalo y envíalo en pantalla.",
+        "issue": "¿Agrego {work} a la RO {ro}? Confírmalo en pantalla.",
+        "kpis": "Hasta ahora en {store}: {done} trabajos terminados, {kept} promesas cumplidas, {hours} horas "
+        "facturadas, {stalls} paradas.",
+        "impact": "En {days} días simulados, PartsPilot suma unos ${day} de margen de mano de obra al día "
+        "(unos ${year} al año por tienda). Las promesas cumplidas pasan de {pk0}% a {pk1}%.",
+        "pending_none": "No hay nada esperando tu aprobación.",
+        "pending": "{n} esperando tu aprobación:",
+        "policy": "{store} funciona en modo {tier}.",
+        "board": "Huecos libres próximos:",
+        "board_none": "Ningún técnico tiene un hueco de 30 minutos o más.",
+        "navigate": "Abriendo {label}.",
+        "error": "No pude hacerlo: {error}.",
+    },
+    "hi": {
+        "help": "मैं बता सकता हूँ कि क्या जोखिम में है, किसी RO की स्थिति, पार्ट कहाँ से मिलेगा, दिन का नया प्लान, "
+        "ग्राहक के लिए संदेश, या आज का सारांश। पूछिए: “आज क्या जोखिम में है?”",
+        "none_at_risk": "{store} में अभी कुछ भी जोखिम में नहीं है।",
+        "at_risk": "{store} में {n} काम जोखिम में हैं:",
+        "next_risk": "क्या मैं RO {ro} के लिए पार्ट के स्रोत खोजूँ?",
+        "ro": "RO {ro} ({vehicle}) की स्थिति: {status}{tech}। वादा: {promised}।",
+        "risk": "जोखिम: {headline}।",
+        "sources": "{part} के लिए सबसे अच्छा विकल्प: {source} ({method}), {ready} तक तैयार, ${cost}।",
+        "alt": "दूसरा विकल्प: {source}, {ready} तक।",
+        "plan": "{headline} प्लान स्क्रीन पर है, लागू करें या हटाएँ।",
+        "prepared": "तैयार है: {action}। स्क्रीन पर पुष्टि करें।",
+        "blocked": "आपकी नीति इसे रोकती है: {reason}",
+        "drafted": "संदेश {lang} में तैयार है। स्क्रीन पर देखकर भेजें।",
+        "issue": "RO {ro} में {work} जोड़ें? स्क्रीन पर पुष्टि करें।",
+        "kpis": "{store} में अब तक: {done} काम पूरे, {kept} वादे निभाए, {hours} फ्लैग्ड घंटे, {stalls} रुकावटें।",
+        "impact": "{days} सिम्युलेटेड दिनों में PartsPilot हर दिन लगभग ${day} लेबर ग्रॉस प्रॉफ़िट जोड़ता है "
+        "(हर स्टोर के लिए साल में लगभग ${year})। निभाए गए वादे {pk0}% से {pk1}% हो जाते हैं।",
+        "pending_none": "आपकी मंज़ूरी के लिए कुछ बाकी नहीं है।",
+        "pending": "{n} काम आपकी मंज़ूरी का इंतज़ार कर रहे हैं:",
+        "policy": "{store} {tier} मोड में चल रहा है।",
+        "board": "आगे के खाली समय:",
+        "board_none": "किसी तकनीशियन के पास 30 मिनट या उससे ज़्यादा का खाली समय नहीं है।",
+        "navigate": "{label} खोल रहा हूँ।",
+        "error": "यह नहीं हो सका: {error}।",
+    },
+}
+LANG_NAME = {
+    "en": {"en": "English", "es": "Spanish", "hi": "Hindi"},
+    "es": {"en": "inglés", "es": "español", "hi": "hindi"},
+    "hi": {"en": "अंग्रेज़ी", "es": "स्पैनिश", "hi": "हिंदी"},
+}
+
+
+def render(lang: Lang, tool: str | None, data: dict[str, Any]) -> str:
+    t = T.get(lang, T["en"])
+    if tool is None:
+        return t["help"]
+    if tool == "list_at_risk_ros":
+        rows = data.get("at_risk", [])
+        if not rows:
+            return t["none_at_risk"].format(store=data.get("store", ""))
+        lines = [
+            t["at_risk"].format(n=len(rows), s="s" if len(rows) != 1 else "", store=data.get("store", ""))
+        ]
+        lines += [f"- RO {r['ro']}: {r['headline']}" for r in rows[:4]]
+        lines.append(t["next_risk"].format(ro=rows[0]["ro"]))
+        return "\n".join(lines)
+    if tool == "explain_ro":
+        tech = f" ({data['technician']})" if data.get("technician") else ""
+        out = t["ro"].format(
+            ro=data["ro"],
+            vehicle=data["vehicle"],
+            status=data["status"],
+            tech=tech,
+            promised=data["promised"],
+        )
+        if data.get("risk"):
+            out += " " + t["risk"].format(headline=data["risk"]["headline"])
+        return out
+    if tool == "find_sources":
+        opts = [o for o in data.get("options", []) if o.get("allowed")]
+        if not opts:
+            return data.get("summary", "")
+        best = next((o for o in opts if o.get("recommended")), opts[0])
+        found = [
+            t["sources"].format(
+                part=data.get("part", "").lower(),
+                source=best["source"],
+                method=best["method"],
+                ready=best["ready_by"],
+                cost=f"{best['landed_cost']:,.2f}",
+            )
+        ]
+        found += [t["alt"].format(source=o["source"], ready=o["ready_by"]) for o in opts if o is not best][:2]
+        return "\n".join(found)
+    if tool == "propose_plan":
+        return t["plan"].format(headline=data.get("headline", ""))
+    if tool == "propose_sourcing":
+        if data.get("status") == "blocked by policy":
+            return t["blocked"].format(reason=data.get("reason", ""))
+        return t["prepared"].format(action=data.get("action", ""))
+    if tool == "draft_customer_message":
+        return t["drafted"].format(lang=LANG_NAME[lang].get(data.get("language", "en"), "English"))
+    if tool == "report_issue":
+        return t["issue"].format(
+            work=data.get("work", "").lower(), ro=data.get("ro", data.get("ro_number", ""))
+        )
+    if tool == "get_kpis":
+        s = data.get("so_far", {})
+        return t["kpis"].format(
+            store=data.get("store", ""),
+            done=s.get("jobs_done", 0),
+            kept=s.get("promises_kept", ""),
+            hours=s.get("flagged_hours", 0),
+            stalls=s.get("stalls", 0),
+        )
+    if tool == "get_impact":
+        pk = data.get("promises_kept", {})
+        return t["impact"].format(
+            days=data.get("days_simulated", 0),
+            day=f"{data.get('extra_labor_gross_profit_per_day', 0):,}",
+            year=f"{data.get('per_store_per_year') or 0:,}",
+            pk0=pk.get("today_way", 0),
+            pk1=pk.get("with_partspilot", 0),
+        )
+    if tool == "get_briefing":
+        return "\n".join([data.get("headline", ""), *[f"- {i}" for i in data.get("items", [])]])
+    if tool == "list_pending_actions":
+        rows = data.get("waiting", [])
+        if not rows:
+            return t["pending_none"]
+        return "\n".join([t["pending"].format(n=len(rows)), *[f"- {r['what']}" for r in rows[:5]]])
+    if tool == "get_policy":
+        return t["policy"].format(store=data.get("store", ""), tier=data.get("autonomy", ""))
+    if tool == "get_service_board":
+        rows = [
+            f"- {x['tech']}: {', '.join(x['idle_windows'])}"
+            for x in data.get("technicians", [])
+            if x["idle_windows"]
+        ]
+        return "\n".join([t["board"], *rows[:6]]) if rows else t["board_none"]
+    if tool == "navigate":
+        return t["navigate"].format(label=data.get("status", "").removeprefix("opened ").strip() or "it")
+    return t["help"]
+
+
+def render_error(lang: Lang, error: str) -> str:
+    return T.get(lang, T["en"])["error"].format(error=error)

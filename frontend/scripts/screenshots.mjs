@@ -239,6 +239,32 @@ const SCREENS = [
       await page.getByText("Average day, with the middle 80% of days").waitFor()
       await page.waitForTimeout(800)
     } },
+  { name: "agent-brief", run: async (page) => {
+      await signIn(page)
+      await moment(page, /Online booking/)
+      await page.getByRole("button", { name: "Ask PartsPilot" }).click()
+      await page.getByText("Good morning, Downtown").waitFor()
+      await page.waitForTimeout(600)
+    } },
+  { name: "agent-answer", run: async (page) => {
+      await signIn(page)
+      await moment(page, /Online booking/)
+      await page.getByRole("button", { name: "Ask PartsPilot" }).click()
+      await page.getByRole("textbox", { name: "Ask PartsPilot" }).fill("Why is RO 4485 at risk, and where can we get the pads?")
+      await page.keyboard.press("Enter")
+      await page.getByRole("button", { name: "Show trace" }).waitFor({ timeout: 60000 })
+      await page.getByRole("button", { name: "Show trace" }).click()
+      await page.waitForTimeout(600)
+    } },
+  { name: "agent-order", run: async (page) => {
+      await signIn(page)
+      await moment(page, /Online booking/)
+      await page.getByRole("button", { name: "Ask PartsPilot" }).click()
+      await page.getByRole("textbox", { name: "Ask PartsPilot" }).fill("Text the customer of RO 4485 that it will be late")
+      await page.keyboard.press("Enter")
+      await page.getByRole("button", { name: "Show trace" }).waitFor({ timeout: 60000 })
+      await page.waitForTimeout(800)
+    } },
   { name: "lab", full: true, widths: [1440], run: async (page) => { await page.goto(`${BASE}/lab`); await page.waitForTimeout(400) } },
 ]
 

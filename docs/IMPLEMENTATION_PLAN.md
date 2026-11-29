@@ -352,6 +352,14 @@ Approval is **not** an LLM tool. The agent can bring up a confirmation; only a h
 - Per-session conversation memory; older turns summarized past ~30 turns.
 - **Trace:** every tool call (name, input, output summary, ms) is stored and streamed to the trace panel.
 
+### 6.3a As built (M6)
+- **Loop** (`agent/runtime.py`): our own tool loop over `google-genai` streaming with automatic function calling off; up to 5 steps and 4 calls per step; text streams to the browser as NDJSON over HTTP (per user, never over the shared session socket). Earlier turns are kept as plain text only, so tools re-fetch live data and a fallback model can continue the conversation.
+- **Provider** (`agent/provider.py`): `gemini-4-hydrogen` (thinking LOW) → `gemini-3.5-flash-lite` (thinking MINIMAL) → offline. The API rejects deadlines under 10 s, so the 8 s first-chunk budget is enforced client-side; a model with two failures in a minute is skipped for a minute. A failure before anything is shown restarts the turn on the next model; the trace names the model that answered and why it fell back.
+- **Tools** (`agent/tools.py`, 15): risk list, RO explanation, sources, what-if, plan, prepare a transfer/order, draft a text, report a finding, board, KPIs, impact, briefing, inbox, policy, navigate. Each authorizes against the signed-in persona (role and store), never against model-supplied identity; store ids are an enum. Outputs are built field by field, then scrubbed: identity fields dropped and customer names replaced by "the customer" (staff names kept). Message bodies never reach the model.
+- **Nothing executes from chat.** Transfers, orders and texts come back as cards that wait for a click even in Auto mode ("Prepared in chat for …"); findings come back as a confirm card; plans open on the board for apply/discard. Navigation is an allowlist of in-app paths.
+- **Offline engine** (`agent/fallback.py`): rule-based intents and templates in English, Spanish and Hindi over the same tools.
+- **Briefings** (`agent/briefing.py`): morning brief and end-of-day summary composed deterministically from the shop state.
+
 ### 6.4 Agent eval (F91)
 - `evals/utterances.yaml`: ~60 cases × expected tool + key args (e.g., "¿Qué trabajos están en riesgo hoy?" → `list_at_risk_ros`).
 - Runner reports tool-selection accuracy and argument accuracy per language; the result goes in the README and deck ("96% tool accuracy across 3 languages").

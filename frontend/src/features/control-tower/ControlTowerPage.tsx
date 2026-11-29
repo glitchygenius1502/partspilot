@@ -11,14 +11,15 @@ import { Button } from "@/components/ui/button"
 import { ActionInbox } from "@/features/governance/ActionInbox"
 import { Planning, PlanPanel } from "@/features/plan/PlanPanel"
 import { useActions } from "@/lib/governance"
-import { ApiError } from "@/lib/api/client"
+import { useAgent } from "@/lib/agent"
+import { api, ApiError } from "@/lib/api/client"
 import { useApplyPlan, useDiscardPlan, useProposePlan } from "@/lib/plan"
 import { useSession } from "@/lib/session"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import type { Assignment, Plan, RepairOrder, RiskItem, Technician } from "@/lib/api/types"
 import { useBoard } from "@/lib/shop"
 import { fmtClock, usd } from "@/lib/time"
-import { useViewStoreId } from "@/lib/ui"
+import { useUi, useViewStoreId } from "@/lib/ui"
 import { usePrefs, type Zoom } from "@/lib/prefs"
 import { cn, isTypingTarget } from "@/lib/utils"
 
@@ -139,6 +140,7 @@ function FlexTray({ ros, onSelect }: { ros: RepairOrder[]; onSelect: (id: string
 
 export function ControlTowerPage() {
   const storeId = useViewStoreId()
+  const setViewStore = useUi((s) => s.setViewStore)
   const zoom = usePrefs((p) => p.zoom)
   const setZoom = usePrefs((p) => p.setZoom)
   const scroller = useRef<HTMLDivElement>(null)
@@ -175,10 +177,42 @@ export function ControlTowerPage() {
   const hasInbox = !!persona && persona.store_id === storeId && ["service_manager", "advisor", "parts_manager"].includes(persona.role)
   const { data: actions } = useActions(storeId, hasInbox)
   const waiting = (actions ?? []).filter((a) => a.status === "pending_approval").length
-  const [tab, setTab] = useState<AsideTab>("inbox")
+  const [tabState, setTabState] = useState<AsideTab>("inbox")
+  const wantedTab = params.get("tab")
+  const tab: AsideTab = wantedTab === "inbox" || wantedTab === "techs" ? wantedTab : tabState
+  const setTab = (t: AsideTab) => {
+    setTabState(t)
+    if (wantedTab)
+      setParams(
+        (p) => {
+          p.delete("tab")
+          return p
+        },
+        { replace: true }
+      )
+  }
   const [proposalState, setProposal] = useState<Plan | null>(null)
   const proposal = proposalState?.store_id === storeId ? proposalState : null
   const [pinNote, setPinNote] = useState<string | null>(null)
+  // A plan PartsPilot proposed in chat opens here, exactly like one from the Re-plan button.
+  const planToOpen = useAgent((s) => s.planToOpen)
+  useEffect(() => {
+    if (!planToOpen) return
+    let live = true
+    api
+      .get<Plan>(`/api/plans/${planToOpen}`)
+      .then((plan) => {
+        if (!live) return
+        if (plan.store_id !== storeId) setViewStore(plan.store_id)
+        setProposal(plan)
+        setPinNote("PartsPilot proposed this plan in chat.")
+      })
+      .catch(() => toast.error("That plan is no longer available"))
+      .finally(() => useAgent.getState().openPlan(null))
+    return () => {
+      live = false
+    }
+  }, [planToOpen, storeId, setViewStore])
   const propose = useProposePlan(storeId)
   const applyPlan = useApplyPlan()
   const discardPlan = useDiscardPlan()

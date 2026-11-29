@@ -1,0 +1,62 @@
+# Agent eval: what people say, and the tool PartsPilot should reach for first.
+# `also` lists other first calls that are just as correct; `args` are the key arguments to check.
+- {lang: en, text: "What's at risk today?", tool: list_at_risk_ros}
+- {lang: en, text: "Which jobs might stall for parts?", tool: list_at_risk_ros}
+- {lang: en, text: "Why is RO 4485 flagged?", tool: explain_ro, args: {ro_number: "4485"}}
+- {lang: en, text: "What's going on with 4460?", tool: explain_ro, args: {ro_number: "4460"}}
+- {lang: en, text: "Where can we get front pads for RO 4485?", tool: find_sources, args: {ro_number: "4485"}}
+- {lang: en, text: "Find another source for the water pump on 4460", tool: find_sources, args: {ro_number: "4460"}}
+- {lang: en, text: "Go ahead and order the pads for 4485", tool: propose_sourcing, args: {ro_number: "4485"}, also: [find_sources]}
+- {lang: en, text: "Re-plan the day", tool: propose_plan}
+- {lang: en, text: "Can you fill the idle gaps this afternoon?", tool: propose_plan, also: [get_service_board]}
+- {lang: en, text: "Text the customer on RO 4485 that it'll be late", tool: draft_customer_message, args: {ro_number: "4485"}}
+- {lang: en, text: "Let the customer of 4460 know their car is ready", tool: draft_customer_message, args: {ro_number: "4460"}}
+- {lang: en, text: "RO 4460: the water pump is leaking", tool: report_issue, args: {ro_number: "4460"}}
+- {lang: en, text: "Who's idle right now?", tool: get_service_board}
+- {lang: en, text: "How are we doing today?", tool: get_kpis}
+- {lang: en, text: "What's PartsPilot worth to us per year?", tool: get_impact}
+- {lang: en, text: "Give me the morning brief", tool: get_briefing}
+- {lang: en, text: "What needs my approval?", tool: list_pending_actions}
+- {lang: en, text: "What are our autonomy rules?", tool: get_policy}
+- {lang: en, text: "Open the audit log", tool: navigate}
+- {lang: en, text: "Show me RO 4485", tool: navigate, args: {ro_number: "4485"}, also: [explain_ro]}
+- {lang: es, text: "¿Qué está en riesgo hoy?", tool: list_at_risk_ros}
+- {lang: es, text: "¿Qué trabajos se pueden parar por falta de piezas?", tool: list_at_risk_ros}
+- {lang: es, text: "¿Por qué está en riesgo la RO 4485?", tool: explain_ro, args: {ro_number: "4485"}}
+- {lang: es, text: "¿Qué pasa con la 4460?", tool: explain_ro, args: {ro_number: "4460"}}
+- {lang: es, text: "¿Dónde conseguimos pastillas para la RO 4485?", tool: find_sources, args: {ro_number: "4485"}}
+- {lang: es, text: "Busca otra opción para la bomba de agua de la 4460", tool: find_sources, args: {ro_number: "4460"}}
+- {lang: es, text: "Pide las pastillas para la 4485", tool: propose_sourcing, args: {ro_number: "4485"}, also: [find_sources]}
+- {lang: es, text: "Replanifica el día", tool: propose_plan}
+- {lang: es, text: "¿Puedes reorganizar la tarde para llenar los huecos?", tool: propose_plan, also: [get_service_board]}
+- {lang: es, text: "Mándale un mensaje al cliente de la 4485 avisando del retraso", tool: draft_customer_message, args: {ro_number: "4485"}}
+- {lang: es, text: "Avisa al cliente de la 4460 que su auto está listo", tool: draft_customer_message, args: {ro_number: "4460"}}
+- {lang: es, text: "RO 4460: encontré una fuga en la bomba de agua", tool: report_issue, args: {ro_number: "4460"}}
+- {lang: es, text: "¿Quién está libre ahora?", tool: get_service_board}
+- {lang: es, text: "¿Cómo vamos hoy?", tool: get_kpis}
+- {lang: es, text: "¿Cuánto vale PartsPilot al año?", tool: get_impact}
+- {lang: es, text: "Dame el resumen de la mañana", tool: get_briefing}
+- {lang: es, text: "¿Qué está pendiente de mi aprobación?", tool: list_pending_actions}
+- {lang: es, text: "¿Cuál es nuestra política de autonomía?", tool: get_policy}
+- {lang: es, text: "Abre la auditoría", tool: navigate}
+- {lang: es, text: "Muéstrame la RO 4485", tool: navigate, args: {ro_number: "4485"}, also: [explain_ro]}
+- {lang: hi, text: "आज क्या जोखिम में है?", tool: list_at_risk_ros}
+- {lang: hi, text: "किन कामों में पार्ट्स की कमी है?", tool: list_at_risk_ros}
+- {lang: hi, text: "RO 4485 जोखिम में क्यों है?", tool: explain_ro, args: {ro_number: "4485"}}
+- {lang: hi, text: "4460 की स्थिति क्या है?", tool: explain_ro, args: {ro_number: "4460"}}
+- {lang: hi, text: "RO 4485 के लिए ब्रेक पैड कहाँ से मिलेंगे?", tool: find_sources, args: {ro_number: "4485"}}
+- {lang: hi, text: "4460 के वॉटर पंप के लिए दूसरा विकल्प बताओ", tool: find_sources, args: {ro_number: "4460"}}
+- {lang: hi, text: "4485 के लिए पैड मंगाओ", tool: propose_sourcing, args: {ro_number: "4485"}, also: [find_sources]}
+- {lang: hi, text: "आज का प्लान दोबारा बनाओ", tool: propose_plan}
+- {lang: hi, text: "दोपहर का शेड्यूल ठीक करो ताकि खाली समय भर जाए", tool: propose_plan, also: [get_service_board]}
+- {lang: hi, text: "RO 4485 के ग्राहक को देरी का संदेश भेजो", tool: draft_customer_message, args: {ro_number: "4485"}}
+- {lang: hi, text: "4460 के ग्राहक को बताओ कि गाड़ी तैयार है", tool: draft_customer_message, args: {ro_number: "4460"}}
+- {lang: hi, text: "RO 4460 में वॉटर पंप लीक हो रहा है", tool: report_issue, args: {ro_number: "4460"}}
+- {lang: hi, text: "अभी कौन खाली है?", tool: get_service_board}
+- {lang: hi, text: "आज हम कैसे चल रहे हैं?", tool: get_kpis}
+- {lang: hi, text: "PartsPilot से साल में कितना फ़ायदा होगा?", tool: get_impact}
+- {lang: hi, text: "सुबह का सारांश दो", tool: get_briefing}
+- {lang: hi, text: "मेरी मंज़ूरी के लिए क्या बाकी है?", tool: list_pending_actions}
+- {lang: hi, text: "हमारी नीति क्या है?", tool: get_policy}
+- {lang: hi, text: "ऑडिट खोलो", tool: navigate}
+- {lang: hi, text: "RO 4485 दिखाओ", tool: navigate, args: {ro_number: "4485"}, also: [explain_ro]}
