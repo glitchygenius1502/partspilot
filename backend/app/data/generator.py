@@ -17,6 +17,7 @@ from pydantic import Field
 
 from app.data import seed_static
 from app.data.catalog import OP_CODES, PART_CLASSES, PLATFORMS, VENDORS, build_parts
+from app.data.lot import build_lot, lot_log_start
 from app.data.ro_factory import ROSpec, _Strict, ro_from_spec
 from app.domain.insight import ScriptStep
 from app.domain.models import (
@@ -440,7 +441,11 @@ def build_world(scenario: str = "demo_day", seed: int = 42) -> World:
         for s in spec.script
     ]
     world.script_payloads = {s.id: s.payload for s in spec.script}
-    return _open_day(world, parse_clock(spec.start_clock))
+    world = _open_day(world, parse_clock(spec.start_clock))
+    # The lot comes last, from its own random stream: the day above is exactly what it was.
+    world.lot = build_lot(world, seed, spec.main_store)
+    world.lot_log = lot_log_start(world.lot)
+    return world
 
 
 FLEX_OPS = [("PDI", "New inventory", 2024), ("RECON", "Used inventory", 2020)]

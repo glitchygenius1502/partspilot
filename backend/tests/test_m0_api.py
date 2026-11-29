@@ -3,6 +3,7 @@ from __future__ import annotations
 import jwt
 from fastapi.testclient import TestClient
 
+from app.domain.models import Role
 from tests.conftest import auth
 
 
@@ -14,7 +15,7 @@ def test_health_reports_llm_config(client: TestClient) -> None:
 
 def test_personas_cover_every_role(client: TestClient) -> None:
     roles = {p["role"] for p in client.get("/api/personas").json()}
-    assert roles == {"service_manager", "parts_manager", "advisor", "technician", "customer"}
+    assert roles == {r.value for r in Role}  # every role has a seat to try it from
 
 
 def test_session_world_has_group_shape(client: TestClient, session: dict[str, object]) -> None:

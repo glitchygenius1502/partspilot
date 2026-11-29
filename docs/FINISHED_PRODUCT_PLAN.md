@@ -153,6 +153,36 @@ Each phase ends with tests, CI green, a review of the screenshots, and a commit.
   - each recon job links to its RO on the board.
 - **Acceptance:** one spoken lot update moves the car, creates its recon RO, shows its parts status, and lets the dispatcher place it in an idle bay. This runs end to end in a test.
 
+#### Phase C as built
+- **Lot** (`app/data/lot.py`, `app/domain/lot.py`):
+  - 51 new and used units at Downtown, generated after the demo day from their own RNG. A test builds the day with and without the lot and finds the repair orders, stock, reservations, drafts and risks identical.
+  - Service-lot cars are derived from today's checked-in ROs, which brings the lot to about 57 at 7:45.
+  - The units already in today's recon and delivery queues (U1021–U1023, N3301–N3303) are linked to their ROs.
+  - Three cars haven't been seen in 7+ days, so the walk has something to find.
+- **`LOT_UPDATE`** (`app/sim/lot_handlers.py`):
+  - marks the car seen and moves it (a taken spot is refused);
+  - notes body-shop items;
+  - turns findings into a flex, internal-pay recon RO (I-2001 onward) on existing op codes only. A second finding on the same car joins the same job.
+- **Findings** are read in EN/ES/HI ("limpiaparabrisas", "वाइपर" …).
+- **Parts status** is honest: "on the shelf (held once the job has a bay)", "coming from Northgate, 10:40 AM", or the waiting draft by name.
+- **Seat:** Jordan Lee, Lot & Recon (`lot_associate`).
+  - The seat has the lot tools, chat and voice, and nothing from the office.
+  - Office staff can view lots across the group; only the store's own staff can log updates.
+- **Agent:**
+  - `find_vehicle`, `log_lot_update` (a confirm card; spoken confirm kind `lot`) and `lot_summary`;
+  - offline intents in three languages, checked before RO numbers;
+  - five eval cases (69/69 offline);
+  - the tool result says plainly that nothing is logged before the confirm.
+- **UI:**
+  - `/lot` phone app (EN/ES/HI): hold-to-talk "Log a car", find a car, "not seen in 7+ days", "needs work", the lot map and the walk log. A car sheet offers "Seen here", "Needs work" (with chips in the user's language) and "Moved".
+  - Office **Lot** screen (Operate, `G L`):
+    - a stage-tinted map with filters;
+    - KPIs, including what the recon queue costs per day;
+    - the recon pipeline, linked to the board;
+    - the walk log.
+  - ⌘K finds cars by stock number, VIN or description.
+- **Acceptance test:** one spoken update moves U2404, creates recon RO I-2001 with its parts checked, and the dispatcher puts it into an idle bay on its own.
+
 ### Phase D: First-time experience and story mode
 - **D1. Tour engine** (built in-house, on our design system):
   - spotlight on real elements (`data-tour`), with next, back, skip and progress;

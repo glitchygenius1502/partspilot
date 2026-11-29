@@ -23,9 +23,9 @@ from app.domain.agent import AgentStatus, Briefing, TurnError, TurnRecord
 from app.domain.models import Role
 
 router = APIRouter(prefix="/api/agent", tags=["agent"])
-AGENT_ROLES = {Role.SERVICE_MANAGER, Role.ADVISOR, Role.PARTS_MANAGER, Role.TECHNICIAN}
+AGENT_ROLES = {Role.SERVICE_MANAGER, Role.ADVISOR, Role.PARTS_MANAGER, Role.TECHNICIAN, Role.LOT_ASSOCIATE}
 Screen = Literal[
-    "control_tower", "parts_desk", "impact", "policies", "audit", "repair_order", "tech", "other"
+    "control_tower", "parts_desk", "impact", "policies", "audit", "repair_order", "tech", "lot", "other"
 ]
 
 

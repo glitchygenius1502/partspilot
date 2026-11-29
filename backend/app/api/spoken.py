@@ -12,9 +12,10 @@ from app.agent.confirm import Armed
 from app.api.deps import SessionContext
 from app.api.routes_governance import decide_as
 from app.api.routes_intake import BookIn, book
+from app.api.routes_lot import update as lot_update
 from app.api.routes_plan import apply_plan
 from app.api.routes_world import report
-from app.domain.agent import ConfirmLineCard
+from app.domain.agent import ConfirmLineCard, LotUpdateCard
 from app.domain.events import EventIn, EventType
 from app.domain.models import ActionStatus, ActionType
 
@@ -41,6 +42,12 @@ async def execute(ctx: SessionContext, armed: Armed) -> tuple[bool, str]:
         if armed.kind == "plan":
             plan = apply_plan(ctx, armed.ref, by=by)
             return True, f"Plan applied: {plan.headline}"
+        if armed.kind == "lot":
+            lot_card = armed.card
+            assert isinstance(lot_card, LotUpdateCard)
+            out = lot_update(ctx, lot_card.store_id, lot_card.update, by=by)
+            parts = f" {'; '.join(out.parts)}." if out.parts else ""
+            return True, f"{out.summary}{parts}"
         if armed.kind == "booking":
             quote_id, _, option_id = armed.ref.partition(":")
             store_id = armed.store_id or ctx.persona.store_id

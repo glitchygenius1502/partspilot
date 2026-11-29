@@ -854,6 +854,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stores/{store_id}/lot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lot View */
+        get: operations["lot_view_api_stores__store_id__lot_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stores/{store_id}/lot/updates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Update */
+        post: operations["post_update_api_stores__store_id__lot_updates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stores/{store_id}/lot/{stock_no}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lot Car */
+        get: operations["lot_car_api_stores__store_id__lot__stock_no__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stores/{store_id}/notifications": {
         parameters: {
             query?: never;
@@ -1689,7 +1740,7 @@ export interface components {
         /** CardEvent */
         CardEvent: {
             /** Card */
-            card: components["schemas"]["ActionCard"] | components["schemas"]["PlanCard"] | components["schemas"]["ConfirmLineCard"] | components["schemas"]["NavigateCard"] | components["schemas"]["BookingCard"];
+            card: components["schemas"]["ActionCard"] | components["schemas"]["PlanCard"] | components["schemas"]["ConfirmLineCard"] | components["schemas"]["NavigateCard"] | components["schemas"]["BookingCard"] | components["schemas"]["LotUpdateCard"];
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -2122,7 +2173,7 @@ export interface components {
          * EventType
          * @enum {string}
          */
-        EventType: "APPOINTMENT_BOOKED" | "VEHICLE_ARRIVED" | "RO_OPENED" | "RO_LINE_ADDED" | "PART_PICKED" | "PICK_SHORT" | "PART_RECEIVED" | "VENDOR_ETA_CHANGED" | "TECH_UNAVAILABLE" | "WALK_IN" | "NO_SHOW" | "JOB_STARTED" | "JOB_COMPLETED" | "CUSTOMER_REPLIED" | "AUTHORIZATION_RECORDED" | "TRANSFER_DISPATCHED" | "TRANSFER_ARRIVED" | "BACKORDER_NOTICE" | "TRANSFER_REQUESTED" | "TRANSFER_DECIDED" | "PURCHASE_ORDER_PLACED" | "SUPERSEDED_RESERVED" | "PLAN_APPLIED" | "ACTION_DECIDED" | "ACTION_UNDONE" | "CUSTOMER_MESSAGE_SENT" | "COUNT_REQUESTED" | "COUNT_VERIFIED" | "POLICY_UPDATED";
+        EventType: "APPOINTMENT_BOOKED" | "VEHICLE_ARRIVED" | "RO_OPENED" | "RO_LINE_ADDED" | "PART_PICKED" | "PICK_SHORT" | "PART_RECEIVED" | "VENDOR_ETA_CHANGED" | "TECH_UNAVAILABLE" | "WALK_IN" | "NO_SHOW" | "JOB_STARTED" | "JOB_COMPLETED" | "CUSTOMER_REPLIED" | "AUTHORIZATION_RECORDED" | "TRANSFER_DISPATCHED" | "TRANSFER_ARRIVED" | "BACKORDER_NOTICE" | "LOT_UPDATE" | "TRANSFER_REQUESTED" | "TRANSFER_DECIDED" | "PURCHASE_ORDER_PLACED" | "SUPERSEDED_RESERVED" | "PLAN_APPLIED" | "ACTION_DECIDED" | "ACTION_UNDONE" | "CUSTOMER_MESSAGE_SENT" | "COUNT_REQUESTED" | "COUNT_VERIFIED" | "POLICY_UPDATED";
         /** ExecuteIn */
         ExecuteIn: {
             /** Line Id */
@@ -2413,6 +2464,196 @@ export interface components {
          * @enum {string}
          */
         LineStatus: "pending" | "in_progress" | "waiting_on_parts" | "done";
+        /**
+         * LotCar
+         * @description A unit as the screens show it: where it is, what stage it's in, and its recon job.
+         */
+        LotCar: {
+            /** Color */
+            color: string;
+            /** Cosmetic */
+            cosmetic: string[];
+            /** Days On Lot */
+            days_on_lot: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "new" | "used" | "service";
+            /** Label */
+            label: string;
+            /**
+             * Last Note
+             * @default
+             */
+            last_note: string;
+            /** Mileage */
+            mileage: number;
+            /** Place */
+            place: string;
+            /**
+             * Recon Note
+             * @default
+             */
+            recon_note: string;
+            /** Recon Ready */
+            recon_ready: number | null;
+            /** Recon Ro Id */
+            recon_ro_id: string | null;
+            /** Recon Ro Number */
+            recon_ro_number: string | null;
+            /** Row */
+            row: number;
+            /** Seen Days Ago */
+            seen_days_ago: number;
+            /** Spot */
+            spot: number;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "front_line" | "needs_recon" | "recon_queued" | "in_recon" | "waiting_parts" | "hold" | "sold" | "service";
+            /** Stock No */
+            stock_no: string;
+            /** Vin */
+            vin: string;
+            /**
+             * Zone
+             * @enum {string}
+             */
+            zone: "A" | "B" | "S";
+        };
+        /** LotNote */
+        LotNote: {
+            /** By */
+            by: string;
+            /** T */
+            t: number;
+            /** Text */
+            text: string;
+        };
+        /** LotSummary */
+        LotSummary: {
+            /** By Stage */
+            by_stage: {
+                [key: string]: number;
+            };
+            /** Holding Cost Per Day */
+            holding_cost_per_day: number;
+            /** Not Seen */
+            not_seen: components["schemas"]["LotCar"][];
+            /** Recon Days */
+            recon_days: number;
+            /** Total */
+            total: number;
+        };
+        /**
+         * LotUpdateCard
+         * @description A lot-walk update, ready to log: only the person's tap (or spoken confirm) logs it.
+         */
+        LotUpdateCard: {
+            /** Cosmetic */
+            cosmetic: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "lot";
+            /** Label */
+            label: string;
+            /**
+             * Move
+             * @default
+             */
+            move: string;
+            /** Readback */
+            readback: string;
+            /** Stock No */
+            stock_no: string;
+            /** Store Id */
+            store_id: string;
+            update: components["schemas"]["LotUpdateIn-Output"];
+            /** Work */
+            work: string[];
+        };
+        /**
+         * LotUpdateIn
+         * @description One car on the walk: it's here (seen), maybe moved, and maybe needs work.
+         */
+        "LotUpdateIn-Input": {
+            /**
+             * Findings
+             * @default
+             */
+            findings: string;
+            /** Hold */
+            hold?: boolean | null;
+            /** Ops */
+            ops?: string[];
+            /** Row */
+            row?: number | null;
+            /** Spot */
+            spot?: number | null;
+            /** Stock No */
+            stock_no: string;
+            /** Zone */
+            zone?: ("A" | "B" | "S") | null;
+        };
+        /**
+         * LotUpdateIn
+         * @description One car on the walk: it's here (seen), maybe moved, and maybe needs work.
+         */
+        "LotUpdateIn-Output": {
+            /**
+             * Findings
+             * @default
+             */
+            findings: string;
+            /** Hold */
+            hold: boolean | null;
+            /** Ops */
+            ops: string[];
+            /** Row */
+            row: number | null;
+            /** Spot */
+            spot: number | null;
+            /** Stock No */
+            stock_no: string;
+            /** Zone */
+            zone: ("A" | "B" | "S") | null;
+        };
+        /** LotUpdateOut */
+        LotUpdateOut: {
+            /** Added */
+            added: string[];
+            car: components["schemas"]["LotCar"];
+            /** Parts */
+            parts: string[];
+            /** Ro Id */
+            ro_id: string | null;
+            /** Ro Number */
+            ro_number: string | null;
+            /** Summary */
+            summary: string;
+        };
+        /** LotView */
+        LotView: {
+            /** Cars */
+            cars: components["schemas"]["LotCar"][];
+            /** Recent */
+            recent: components["schemas"]["LotNote"][];
+            /** Store Id */
+            store_id: string;
+            summary: components["schemas"]["LotSummary"];
+            /** Zones */
+            zones: {
+                [key: string]: [
+                    string,
+                    number,
+                    number
+                ];
+            };
+        };
         /** MapStore */
         MapStore: {
             /** City */
@@ -3449,7 +3690,7 @@ export interface components {
          * Role
          * @enum {string}
          */
-        Role: "service_manager" | "parts_manager" | "advisor" | "technician" | "customer";
+        Role: "service_manager" | "parts_manager" | "advisor" | "technician" | "lot_associate" | "customer";
         /** Sample */
         Sample: {
             /** Flagged Hours */
@@ -3556,6 +3797,8 @@ export interface components {
             query: string;
             /** Ros */
             ros: components["schemas"]["RoHit"][];
+            /** Vehicles */
+            vehicles: components["schemas"]["VehicleHit"][];
         };
         /** SessionCreate */
         SessionCreate: {
@@ -4379,7 +4622,7 @@ export interface components {
              */
             via: "text" | "voice";
             /** View */
-            view?: ("control_tower" | "parts_desk" | "impact" | "policies" | "audit" | "repair_order" | "tech" | "other") | null;
+            view?: ("control_tower" | "parts_desk" | "impact" | "policies" | "audit" | "repair_order" | "tech" | "lot" | "other") | null;
         };
         /**
          * TurnRecord
@@ -4389,7 +4632,7 @@ export interface components {
             /** At */
             at: number;
             /** Cards */
-            cards: (components["schemas"]["ActionCard"] | components["schemas"]["PlanCard"] | components["schemas"]["ConfirmLineCard"] | components["schemas"]["NavigateCard"] | components["schemas"]["BookingCard"])[];
+            cards: (components["schemas"]["ActionCard"] | components["schemas"]["PlanCard"] | components["schemas"]["ConfirmLineCard"] | components["schemas"]["NavigateCard"] | components["schemas"]["BookingCard"] | components["schemas"]["LotUpdateCard"])[];
             /** Id */
             id: string;
             /** Model */
@@ -4482,6 +4725,21 @@ export interface components {
             vin: string;
             /** Year */
             year: number;
+        };
+        /** VehicleHit */
+        VehicleHit: {
+            /** Color */
+            color: string;
+            /** Label */
+            label: string;
+            /** Place */
+            place: string;
+            /** Stage */
+            stage: string;
+            /** Stock No */
+            stock_no: string;
+            /** Vin Tail */
+            vin_tail: string;
         };
         /** VehicleModel */
         VehicleModel: {
@@ -6104,6 +6362,104 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Quote"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lot_view_api_stores__store_id__lot_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                store_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LotView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_update_api_stores__store_id__lot_updates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                store_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LotUpdateIn-Input"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LotUpdateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lot_car_api_stores__store_id__lot__stock_no__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                store_id: string;
+                stock_no: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LotCar"];
                 };
             };
             /** @description Validation Error */

@@ -1,7 +1,8 @@
-"""Search everywhere (⌘K): repair orders, parts, people, and lot vehicles once the lot module is in.
+"""Search everywhere (⌘K): repair orders, parts, people and lot vehicles (stock number, VIN, model).
 
 Staff see the group's shop floor, so ROs and people come from every group store, the signed-in
-store first. Technicians search their own store. Customers can't search.
+store first. Technicians search their own store; the lot associate searches the lot. Customers can't
+search.
 """
 
 from __future__ import annotations
@@ -9,10 +10,12 @@ from __future__ import annotations
 import re
 
 from fastapi import APIRouter, HTTPException, Query, status
+from pydantic import Field
 
 from app.api.deps import Ctx
 from app.domain.base import ApiModel
 from app.domain.models import Role, ROStatus
+from app.engine import lot
 from app.engine.atp import on_hand
 
 router = APIRouter(prefix="/api", tags=["search"])
@@ -42,11 +45,21 @@ class PersonHit(ApiModel):
     detail: str
 
 
+class VehicleHit(ApiModel):
+    stock_no: str
+    label: str
+    color: str
+    place: str
+    stage: str
+    vin_tail: str  # the last 8, which is what people read off a windshield
+
+
 class SearchResults(ApiModel):
     query: str
     ros: list[RoHit]
     parts: list[PartHit]
     people: list[PersonHit]
+    vehicles: list[VehicleHit] = Field(default_factory=list)
 
 
 def _norm(s: str) -> str:
@@ -63,12 +76,26 @@ async def search(
     own = ctx.persona.store_id
     group = w.stores[own].group_id
     stores = [s for s in w.stores.values() if s.group_id == group]
-    if ctx.persona.role == Role.TECHNICIAN:
+    if ctx.persona.role in (Role.TECHNICIAN, Role.LOT_ASSOCIATE):
         stores = [w.stores[own]]
     order = {s.id: (s.id != own, s.short_name) for s in stores}
     needle = _norm(q.removeprefix("RO ").removeprefix("ro "))
     if not needle:
         return SearchResults(query=q, ros=[], parts=[], people=[])
+    vehicles = [
+        VehicleHit(
+            stock_no=c.stock_no,
+            label=c.label,
+            color=c.color,
+            place=c.place,
+            stage=c.stage,
+            vin_tail=c.vin[-8:],
+        )
+        for c in lot.find(w, q, limit)
+        if own in order and len(_norm(q)) >= 2
+    ]
+    if ctx.persona.role == Role.LOT_ASSOCIATE:
+        return SearchResults(query=q, ros=[], parts=[], people=[], vehicles=vehicles)
 
     ros: list[RoHit] = []
     for ro in sorted(
@@ -117,4 +144,4 @@ async def search(
             )
             if len(people) >= limit:
                 break
-    return SearchResults(query=q, ros=ros, parts=parts, people=people)
+    return SearchResults(query=q, ros=ros, parts=parts, people=people, vehicles=vehicles)

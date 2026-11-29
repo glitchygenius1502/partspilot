@@ -24,6 +24,7 @@ import { fmtClock, usd } from "@/lib/time"
 import { useUi, useViewStoreId } from "@/lib/ui"
 import { usePrefs, type Zoom } from "@/lib/prefs"
 import { QueryError } from "@/components/common/QueryError"
+import { Stat } from "@/components/common/Stat"
 import { cn, isTypingTarget } from "@/lib/utils"
 
 import { BayBoard } from "./BayBoard"
@@ -49,25 +50,6 @@ function Legend() {
       {item("border-danger/60 bg-[repeating-linear-gradient(135deg,var(--danger-soft)_0_3px,transparent_3px_6px)]", "Waiting on parts")}
       {item("border-dashed border-danger/45 bg-transparent", "Idle")}
       {item("border-border bg-surface-2", "Done")}
-    </div>
-  )
-}
-
-function Stat({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: "danger" | "warn" | "ok" }) {
-  return (
-    <div className="flex min-w-[150px] flex-col justify-center border-r border-border px-5 py-2.5">
-      <span className="text-2xs font-medium tracking-wide text-fg-3 uppercase">{label}</span>
-      <span className="flex items-baseline gap-2">
-        <span
-          className={cn(
-            "font-mono text-lg font-medium tabular",
-            tone === "danger" ? "text-danger" : tone === "warn" ? "text-warn" : tone === "ok" ? "text-ok" : "text-foreground"
-          )}
-        >
-          {value}
-        </span>
-        {hint && <span className="truncate text-2xs text-fg-3">{hint}</span>}
-      </span>
     </div>
   )
 }

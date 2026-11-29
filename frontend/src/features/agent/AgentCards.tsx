@@ -1,4 +1,4 @@
-import { ArrowRightIcon, CalendarCheckIcon, CarProfileIcon, CheckIcon, PlusCircleIcon } from "@phosphor-icons/react"
+import { ArrowRightIcon, CalendarCheckIcon, CarIcon, CarProfileIcon, CheckIcon, PlusCircleIcon } from "@phosphor-icons/react"
 import { useState } from "react"
 import { toast } from "sonner"
 
@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button"
 import { ActionCard } from "@/features/governance/ActionCard"
 import { api, ApiError } from "@/lib/api/client"
 import { OptionPicker, QuoteSummary } from "@/features/intake/QuoteView"
-import type { AgentCard, BookingCardT, ConfirmLineCardT, PlanCardT } from "@/lib/api/types"
+import type { AgentCard, BookingCardT, ConfirmLineCardT, LotUpdateCardT, PlanCardT } from "@/lib/api/types"
+import { useLotUpdate } from "@/lib/lot"
 import { useBookVisit } from "@/lib/intake"
 import { fmtClock } from "@/lib/time"
 import { useActions, useCanDecide } from "@/lib/governance"
@@ -134,6 +135,55 @@ function BookingView({ card }: { card: BookingCardT }) {
   )
 }
 
+function LotUpdateView({ card }: { card: LotUpdateCardT }) {
+  const log = useLotUpdate(card.store_id)
+  const [done, setDone] = useState<string | null>(null)
+  const byVoice = useVoice((s) => s.decided[card.stock_no])
+  const result = done ?? (byVoice?.outcome === "done" ? byVoice.message : null)
+  const submit = () =>
+    log.mutate(card.update, {
+      onSuccess: (out) => {
+        setDone([out.summary, ...out.parts].join(" "))
+        toast.success(`Logged ${card.stock_no}`, { description: out.summary })
+      },
+      onError: (e) => toast.error("Couldn't log it", { description: e instanceof ApiError ? e.detail : undefined }),
+    })
+  return (
+    <div className="rounded-lg border border-warn/40 bg-surface px-3.5 py-3">
+      <div className="flex items-center gap-2 text-2xs font-medium tracking-wide text-fg-3 uppercase">
+        <CarIcon className="size-3.5" /> Lot update · {card.stock_no}
+      </div>
+      <p className="mt-1 text-xs text-fg-2">{card.label}</p>
+      <ul className="mt-1.5 space-y-0.5 text-sm text-foreground">
+        {card.work.map((w) => (
+          <li key={w}>+ {w}</li>
+        ))}
+        {card.cosmetic.map((c) => (
+          <li key={c} className="text-fg-2">
+            Body shop: {c}
+          </li>
+        ))}
+        {card.move && <li className="font-mono text-xs text-fg-2">{card.move}</li>}
+        {!card.work.length && !card.cosmetic.length && !card.move && <li className="text-fg-2">Seen here</li>}
+      </ul>
+      <div className="mt-2.5 flex items-center gap-2">
+        {result ? (
+          <span className="flex items-start gap-1 text-xs text-ok">
+            <CheckIcon className="mt-px shrink-0" /> {result}
+          </span>
+        ) : (
+          <>
+            <Button size="sm" data-primary-action disabled={log.isPending} onClick={submit}>
+              {log.isPending ? "Logging…" : `Log ${card.stock_no}`}
+            </Button>
+            <span className="text-2xs text-fg-3">Nothing changes until you confirm.</span>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
 function LiveActionCard({ card }: { card: Extract<AgentCard, { kind: "action" }> }) {
   const { data: actions } = useActions(card.action.store_id)
   const canDecide = useCanDecide()
@@ -159,6 +209,8 @@ export function AgentCardView({ card, onOpenPlan }: { card: AgentCard; onOpenPla
       return <ConfirmLineView card={card} />
     case "booking":
       return <BookingView card={card} />
+    case "lot":
+      return <LotUpdateView card={card} />
     case "navigate":
       return (
         <div className="flex items-center gap-1.5 text-2xs text-fg-3">

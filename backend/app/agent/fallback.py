@@ -66,8 +66,41 @@ def _visit(t: str) -> Intent:
     return Intent("quote_visit", args)
 
 
+STOCK = re.compile(r"\b([UN])-?\s?(\d{4})\b", re.IGNORECASE)
+SPOT = re.compile(r"\b([AB])\s?(\d)\s?-\s?(\d{1,2})\b", re.IGNORECASE)
+LOT_WORK = (
+    r"wiper|cabin|filter|battery|brake|pads?\b|tire|tpms|oil|detail|recon|clean|dent|ding|scratch|chip|"
+    r"needs|moved|move|parked|spot|limpia|parabrisas|batería|frenos|abolladura|movido|वाइपर|बैटरी|ब्रेक|"
+    r"फ़िल्टर|फिल्टर|डेंट"
+)
+WHERE = r"\bwhere\b|find|locate|dónde|encuentra|ubica|कहाँ|कहां|ढूंढो|ढूँढो"
+LOT_SUMMARY = (
+    r"\blot\b|(not|n't) (been )?seen|missing cars|recon queue|front line|inventario|lote|no (se han )?visto|"
+    r"लॉट|नहीं देखी"
+)
+
+
+def _lot(t: str) -> Intent | None:
+    stock = STOCK.search(t)
+    if stock:
+        stock_no = f"{stock.group(1).upper()}{stock.group(2)}"
+        if _has(t, WHERE) and not _has(t, LOT_WORK):
+            return Intent("find_vehicle", {"query": stock_no})
+        args: dict[str, Any] = {"stock_no": stock_no, "findings": t}
+        if spot := SPOT.search(t):
+            args |= {"zone": spot.group(1).upper(), "row": int(spot.group(2)), "spot": int(spot.group(3))}
+        return Intent("log_lot_update", args)
+    if _has(t, WHERE) and _has(t, MODELS):
+        return Intent("find_vehicle", {"query": t})
+    if _has(t, LOT_SUMMARY):
+        return Intent("lot_summary", {})
+    return None
+
+
 def parse(text: str) -> Intent:
     t = text.strip()
+    if (lot := _lot(t)) is not None:
+        return lot
     if _has(t, WALK_IN) or (
         _has(t, MODELS) and re.search(r"\b20[12]\d\b", t) and not re.search(r"\bRO\b", t)
     ):
@@ -153,6 +186,11 @@ T: dict[Lang, dict[str, str]] = {
         "quote": "{vehicle}: {work} Soonest is {start} with {tech}, ready by {ready}. Shall I book it?",
         "quote_none": "{vehicle}: {work} There's no room left today.",
         "quote_car": "Which car is it? Say the year and model, like a 2019 Camry.",
+        "lot_found": "{stock} is at {where}: {car}, {stage}, last seen {seen}.",
+        "lot_more": "Also close: {others}.",
+        "lot_none": "Nothing on the lot matches that. Try the stock number.",
+        "lot_ready": "{what}. Say confirm to log it, or tap it on screen.",
+        "lot_summary": "{total} cars: {front} for sale, {recon} in recon (about ${cost} a day waiting). Not seen in a week: {missing}.",
         "prepared": "Prepared: {action}. Confirm it on screen.",
         "blocked": "That's blocked by your policy: {reason}",
         "drafted": "I drafted the text in {lang}. Review and send it on screen.",
@@ -182,6 +220,11 @@ T: dict[Lang, dict[str, str]] = {
         "quote": "{vehicle}: {work} Lo antes posible es a las {start} con {tech}, listo a las {ready}. ¿Lo agendo?",
         "quote_none": "{vehicle}: {work} Hoy ya no hay espacio.",
         "quote_car": "¿Qué auto es? Dime el año y el modelo, por ejemplo un Camry 2019.",
+        "lot_found": "{stock} está en {where}: {car}, {stage}, visto {seen}.",
+        "lot_more": "También: {others}.",
+        "lot_none": "No hay nada en el lote que coincida. Prueba con el número de inventario.",
+        "lot_ready": "{what}. Di confirmar para registrarlo, o tócalo en pantalla.",
+        "lot_summary": "{total} autos: {front} a la venta, {recon} en reacondicionamiento (unos ${cost} al día). Sin ver en una semana: {missing}.",
         "prepared": "Preparado: {action}. Confírmalo en pantalla.",
         "blocked": "Tu política lo bloquea: {reason}",
         "drafted": "Redacté el mensaje en {lang}. Revísalo y envíalo en pantalla.",
@@ -212,6 +255,11 @@ T: dict[Lang, dict[str, str]] = {
         "quote": "{vehicle}: {work} सबसे जल्दी {start} बजे {tech} के साथ, {ready} तक तैयार। बुक कर दूँ?",
         "quote_none": "{vehicle}: {work} आज जगह नहीं बची है।",
         "quote_car": "कौन सी गाड़ी है? साल और मॉडल बताइए, जैसे 2019 Camry।",
+        "lot_found": "{stock} {where} पर है: {car}, {stage}, आख़िरी बार {seen} देखी गई।",
+        "lot_more": "पास में: {others}।",
+        "lot_none": "लॉट पर ऐसी कोई गाड़ी नहीं मिली। स्टॉक नंबर बताइए।",
+        "lot_ready": "{what}। दर्ज करने के लिए कन्फ़र्म बोलिए, या स्क्रीन पर टैप कीजिए।",
+        "lot_summary": "{total} गाड़ियाँ: {front} बिक्री के लिए, {recon} रीकॉन में (रोज़ लगभग ${cost})। एक हफ़्ते से नहीं देखी: {missing}।",
         "prepared": "तैयार है: {action}। स्क्रीन पर पुष्टि करें।",
         "blocked": "आपकी नीति इसे रोकती है: {reason}",
         "drafted": "संदेश {lang} में तैयार है। स्क्रीन पर देखकर भेजें।",
@@ -279,6 +327,32 @@ def render(lang: Lang, tool: str | None, data: dict[str, Any]) -> str:
         return "\n".join(found)
     if tool == "propose_plan":
         return t["plan"].format(headline=data.get("headline", ""))
+    if tool == "find_vehicle":
+        cars = data.get("found") or []
+        if not cars:
+            return t["lot_none"]
+        c = cars[0]
+        out = t["lot_found"].format(
+            stock=c["stock_no"], car=c["car"], where=c["where"], stage=c["stage"], seen=c["seen"]
+        )
+        if len(cars) > 1:
+            out += " " + t["lot_more"].format(
+                others=", ".join(f"{x['stock_no']} ({x['where']})" for x in cars[1:4])
+            )
+        return out
+    if tool == "log_lot_update":
+        return t["lot_ready"].format(what=data.get("readback", ""))
+    if tool == "lot_summary":
+        stages = data.get("by_stage", {})
+        missing = ", ".join(c["stock_no"] for c in data.get("not_seen_7_days", [])) or "-"
+        recon = sum(stages.get(k, 0) for k in ("needs_recon", "recon_queued", "in_recon", "waiting_parts"))
+        return t["lot_summary"].format(
+            total=data.get("cars", 0),
+            front=stages.get("front_line", 0),
+            recon=recon,
+            missing=missing,
+            cost=f"{data.get('recon_queue_cost_per_day', 0):,.0f}",
+        )
     if tool == "quote_visit":
         options = data.get("options") or []
         if not options:

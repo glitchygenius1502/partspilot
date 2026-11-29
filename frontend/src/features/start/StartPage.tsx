@@ -1,6 +1,7 @@
 import {
   ArrowRightIcon,
   ClipboardTextIcon,
+  CarIcon,
   DeviceMobileIcon,
   HeadsetIcon,
   PackageIcon,
@@ -31,6 +32,7 @@ const ROLE_ICON: Record<Role, Icon> = {
   parts_manager: PackageIcon,
   advisor: HeadsetIcon,
   technician: WrenchIcon,
+  lot_associate: CarIcon,
   customer: DeviceMobileIcon,
 }
 

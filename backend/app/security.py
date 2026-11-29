@@ -78,6 +78,14 @@ PERSONAS: dict[str, Persona] = {
             description="Works the EV bay. Reports issues hands-free from the bay.",
         ),
         Persona(
+            id="lot-jordan",
+            name="Jordan Lee",
+            title="Lot & Recon Associate",
+            role=Role.LOT_ASSOCIATE,
+            store_id="downtown",
+            description="Walks the Downtown lot: confirms where each car is and logs what it needs.",
+        ),
+        Persona(
             id="cust-elena",
             name="Elena",
             title="Customer",

@@ -142,6 +142,7 @@ class Role(StrEnum):
     PARTS_MANAGER = "parts_manager"
     ADVISOR = "advisor"
     TECHNICIAN = "technician"
+    LOT_ASSOCIATE = "lot_associate"
     CUSTOMER = "customer"
 
 

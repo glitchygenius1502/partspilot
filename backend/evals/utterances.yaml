@@ -65,3 +65,9 @@
 - {lang: en, text: "Can you fit in a 2021 RAV4 for an oil change this morning?", tool: quote_visit, args: {year: "2021"}}
 - {lang: es, text: "Cliente sin cita: Corolla 2020 con la luz de check engine encendida", tool: quote_visit, args: {year: "2020", model: "COROLLA"}}
 - {lang: hi, text: "वॉक-इन: 2019 Camry, ब्रेक से आवाज़ आ रही है", tool: quote_visit, args: {year: "2019", model: "CAMRY"}}
+# v3: lot walk (use case 3)
+- {lang: en, text: "U2404 needs wipers and a cabin filter", tool: log_lot_update, args: {stock_no: "U2404"}}
+- {lang: en, text: "Where is U2412?", tool: find_vehicle}
+- {lang: en, text: "What hasn't been seen on the lot this week?", tool: lot_summary}
+- {lang: es, text: "¿Dónde está el U2425?", tool: find_vehicle}
+- {lang: hi, text: "U2404 के वाइपर बदलने हैं", tool: log_lot_update, args: {stock_no: "U2404"}}

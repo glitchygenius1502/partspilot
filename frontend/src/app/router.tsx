@@ -31,6 +31,10 @@ export const router = createBrowserRouter([
         lazy: () => import("@/features/parts-desk/PartsDeskPage").then((m) => ({ Component: m.PartsDeskPage })),
       },
       {
+        path: "lot",
+        lazy: () => import("@/features/lot/LotScreen").then((m) => ({ Component: m.LotScreen })),
+      },
+      {
         path: "network",
         lazy: () => import("@/features/network/NetworkPage").then((m) => ({ Component: m.NetworkPage })),
       },
@@ -57,6 +61,12 @@ export const router = createBrowserRouter([
     errorElement: <RouteError />,
     element: <RequireSession><Outlet /></RequireSession>,
     children: [{ index: true, lazy: () => import("@/features/tech/TechPage").then((m) => ({ Component: m.TechPage })) }],
+  },
+  {
+    path: "/lot",
+    errorElement: <RouteError />,
+    element: <RequireSession><Outlet /></RequireSession>,
+    children: [{ index: true, lazy: () => import("@/features/lot/LotPage").then((m) => ({ Component: m.LotPage })) }],
   },
   {
     path: "/status/:roId?",

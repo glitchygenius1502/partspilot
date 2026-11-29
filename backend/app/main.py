@@ -16,6 +16,7 @@ from app.api import (
     routes_impact,
     routes_insights,
     routes_intake,
+    routes_lot,
     routes_meta,
     routes_plan,
     routes_public,
@@ -79,6 +80,7 @@ def create_app() -> FastAPI:
         routes_search.router,
         routes_intake.router,
         routes_agents.router,
+        routes_lot.router,
         ws.router,
     ):
         app.include_router(router)

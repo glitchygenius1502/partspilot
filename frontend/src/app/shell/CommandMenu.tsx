@@ -1,4 +1,4 @@
-import { CarProfileIcon, FlaskIcon, MoonIcon, PackageIcon, RobotIcon, SignOutIcon, StorefrontIcon, SunIcon, UserIcon, WrenchIcon } from "@phosphor-icons/react"
+import { CarIcon, CarProfileIcon, FlaskIcon, MoonIcon, PackageIcon, RobotIcon, SignOutIcon, StorefrontIcon, SunIcon, UserIcon, WrenchIcon } from "@phosphor-icons/react"
 import { useQuery } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
 import { useNavigate } from "react-router"
@@ -108,6 +108,23 @@ export function CommandMenu() {
                 <span className="shrink-0 font-mono whitespace-nowrap">{p.part_no}</span>
                 <span className="min-w-0 truncate text-fg-3">
                   {p.description} · {p.on_hand_here} on hand here
+                </span>
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        )}
+        {hits && hits.vehicles.length > 0 && (
+          <CommandGroup heading="Lot · cars for sale and in recon">
+            {hits.vehicles.map((v) => (
+              <CommandItem
+                key={v.stock_no}
+                value={`${query} car ${v.stock_no} ${v.label} ${v.color} ${v.vin_tail}`}
+                onSelect={run(() => navigate(`/app/lot?car=${encodeURIComponent(v.stock_no)}`))}
+              >
+                <CarIcon />
+                <span className="shrink-0 font-mono whitespace-nowrap">{v.stock_no}</span>
+                <span className="min-w-0 truncate text-fg-3">
+                  {v.label} · {v.color} · {v.place}
                 </span>
               </CommandItem>
             ))}

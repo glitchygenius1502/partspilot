@@ -27,7 +27,7 @@ from starlette.applications import Starlette
 
 from app.agent.tools import TOOLS, Tool, ToolContext, ToolError, call, customer_names, scrub
 from app.config import get_settings
-from app.domain.agent import ActionCard, AgentCard, BookingCard, ConfirmLineCard, PlanCard
+from app.domain.agent import ActionCard, AgentCard, BookingCard, ConfirmLineCard, LotUpdateCard, PlanCard
 from app.domain.models import Role
 from app.security import PERSONAS, InvalidToken, verify_token
 from app.sessions import SessionManager
@@ -72,6 +72,14 @@ def _card(card: AgentCard, names: Any) -> dict[str, Any] | None:
             "headline": card.headline,
             "changes": card.changes,
             "next": "A service manager or advisor applies or discards it on the PartsPilot board.",
+        }
+    if isinstance(card, LotUpdateCard):
+        return {
+            "kind": "lot_update",
+            "stock_no": card.stock_no,
+            "vehicle": card.label,
+            "work": card.work,
+            "next": "The lot associate or an advisor logs it in PartsPilot.",
         }
     if isinstance(card, BookingCard):
         return {

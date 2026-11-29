@@ -29,11 +29,11 @@ import unicodedata
 from dataclasses import dataclass
 from typing import Literal
 
-from app.domain.agent import ActionCard, AgentCard, BookingCard, ConfirmLineCard, PlanCard
+from app.domain.agent import ActionCard, AgentCard, BookingCard, ConfirmLineCard, LotUpdateCard, PlanCard
 from app.domain.models import ActionStatus
 
 Answer = Literal["confirm", "cancel"]
-ArmedKind = Literal["action", "plan", "line", "booking"]
+ArmedKind = Literal["action", "plan", "line", "booking", "lot"]
 
 ARM_TTL_S = 180.0
 MAX_WORDS = 8
@@ -163,6 +163,8 @@ def arm_from(cards: list[AgentCard], reply: int) -> Armed | None:
         if isinstance(card, ConfirmLineCard):
             label = f"Add {card.description.lower()} to RO {card.ro_number}"
             return Armed("line", f"{card.ro_id}:{card.op_code}", label, "", card, now, reply)
+        if isinstance(card, LotUpdateCard):
+            return Armed("lot", card.stock_no, card.readback, card.store_id, card, now, reply)
         if isinstance(card, BookingCard) and card.option_id:
             ref = f"{card.quote.id}:{card.option_id}"
             return Armed("booking", ref, card.label, card.quote.store_id, card, now, reply)

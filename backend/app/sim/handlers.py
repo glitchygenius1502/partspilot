@@ -59,6 +59,7 @@ from app.engine.reservations import HOLDING, issue_line_parts, release_ro, reser
 from app.engine.sourcing import find_sources, in_flight, same_part
 from app.sim import governance_handlers as gov
 from app.sim.effects import Effects
+from app.sim.lot_handlers import apply_lot_update
 from app.sim.worklog import close_work, mark_arrived, mark_sourced, open_work
 from app.sim.world import World
 from app.time_fmt import clock
@@ -571,7 +572,7 @@ def _add_line(world: World, event: Event, fx: Effects) -> None:
     ro.lines.append(line)
     note = str(event.payload.get("note", ""))
     tech = world.technicians.get(str(event.payload.get("found_by", ro.tech_id or "")))
-    who = tech.name if tech else "Technician"
+    who = tech.name if tech else str(event.payload.get("by") or "Technician")
     world.note(
         ro.id, event.t, "finding", f"{who} added {op.description.lower()}. {note}".strip(), actor="technician"
     )
@@ -917,6 +918,8 @@ def _apply(world: World, event: Event, fx: Effects) -> dict[str, Any]:
             return {"follow_ups": gov.count_verified(world, event, fx)}
         case EventType.POLICY_UPDATED:
             return {"follow_ups": gov.update_policy(world, event, fx)}
+        case EventType.LOT_UPDATE:
+            return apply_lot_update(world, event, fx)
         case _:
             fx.stores.add(event.store_id)
     return {}
@@ -956,7 +959,9 @@ def _describe(world: World, event: Event, ro: RepairOrder | None) -> str:
     p = event.payload
     on = f" · RO {ro.number}" if ro else ""
     what = event.type.value.replace("_", " ").capitalize()
-    extra = next((str(p[k]) for k in ("op", "part_no", "inbound_id", "technician_id") if p.get(k)), "")
+    extra = next(
+        (str(p[k]) for k in ("op", "part_no", "inbound_id", "technician_id", "stock_no") if p.get(k)), ""
+    )
     if event.type == EventType.CUSTOMER_REPLIED and (msg := world.messages.get(str(p.get("message_id", "")))):
         extra = f"“{msg.reply}”" if msg.reply else ""
     return f"{what}{on}{' · ' + extra if extra else ''}"

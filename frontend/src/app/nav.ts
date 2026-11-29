@@ -1,5 +1,6 @@
 import {
   BrainIcon,
+  CarIcon,
   ChartLineUpIcon,
   FingerprintIcon,
   MapTrifoldIcon,
@@ -25,6 +26,7 @@ export interface NavItem {
 export const NAV: NavItem[] = [
   { to: "/app/control-tower", label: "Control Tower", icon: SquaresFourIcon, hint: "Bays, risks and approvals", keys: "G T", group: "Operate" },
   { to: "/app/parts-desk", label: "Parts Desk", icon: PackageIcon, hint: "Transfers, picks and stocking", keys: "G P", group: "Operate" },
+  { to: "/app/lot", label: "Lot", icon: CarIcon, hint: "Inventory, lot walk and recon", keys: "G L", group: "Operate" },
   { to: "/app/network", label: "Network", icon: MapTrifoldIcon, hint: "Stores, stock and live transfers", keys: "G N", group: "Network" },
   { to: "/app/impact", label: "Impact", icon: ChartLineUpIcon, hint: "Recovered hours and dollars", keys: "G I", group: "Learn" },
   { to: "/app/insights", label: "Insights", icon: BrainIcon, hint: "What the history teaches", keys: "G S", group: "Learn" },
@@ -41,6 +43,8 @@ export function homeFor(role: Role, roId?: string): string {
       return "/app/parts-desk"
     case "technician":
       return "/tech"
+    case "lot_associate":
+      return "/lot"
     case "customer":
       return roId ? `/status/${roId}` : "/status"
     default:

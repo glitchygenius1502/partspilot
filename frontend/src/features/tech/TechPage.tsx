@@ -4,7 +4,6 @@ import {
   CarIcon,
   CheckCircleIcon,
   ClockIcon,
-  GlobeIcon,
   HandIcon,
   MapPinIcon,
   PackageIcon,
@@ -21,25 +20,19 @@ import { toast } from "sonner"
 import { AiMark } from "@/components/brand/AiMark"
 import { LogoMark } from "@/components/brand/Logo"
 import { Button } from "@/components/ui/button"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import { Skeleton } from "@/components/ui/skeleton"
 import { configureVoice, setVoiceLang } from "@/lib/voice"
 import { useAgentStatus } from "@/lib/agent"
 import { ApiError } from "@/lib/api/client"
 import type { TechJob, TechNext, TechPart } from "@/lib/api/types"
-import { LANGS, useLang, useT, type Key, type Lang } from "@/lib/i18n"
+import { LANGS, useT, type Key, type Lang } from "@/lib/i18n"
 import { useLive } from "@/lib/live"
 import { useLiveConnection } from "@/lib/liveConnection"
 import { useQueryClient } from "@tanstack/react-query"
 import { useSession } from "@/lib/session"
 import { techKey, useBinEmpty, useJobAction, useTechDay } from "@/lib/tech"
 import { fmtClock, fmtRange } from "@/lib/time"
+import { LangSwitch } from "@/components/common/LangSwitch"
 import { ReconnectBanner } from "@/components/common/ReconnectBanner"
 import { QueryError } from "@/components/common/QueryError"
 import { cn } from "@/lib/utils"
@@ -214,29 +207,6 @@ function QueueRow({ job, t, onOpen }: { job: TechJob; t: T; onOpen: () => void }
         </span>
       </button>
     </li>
-  )
-}
-
-function LangSwitch() {
-  const { lang } = useT()
-  const setLang = useLang((s) => s.setLang)
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm" className="gap-1 px-2 font-mono text-xs" aria-label="Language">
-          <GlobeIcon className="size-4" /> {LANGS.find((l) => l.id === lang)?.label}
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuRadioGroup value={lang} onValueChange={(v) => setLang(v as Lang)}>
-          {LANGS.map((l) => (
-            <DropdownMenuRadioItem key={l.id} value={l.id}>
-              {l.name}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
   )
 }
 

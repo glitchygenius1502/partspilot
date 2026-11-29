@@ -6,7 +6,7 @@ import { api, ApiError } from "@/lib/api/client"
 import type { AgentCard, AgentEvent, AgentStatus, Briefing, ToolTrace, TurnRecord } from "@/lib/api/types"
 import { useSession } from "@/lib/session"
 
-export type Screen = "control_tower" | "parts_desk" | "impact" | "policies" | "audit" | "repair_order" | "tech" | "other"
+export type Screen = "control_tower" | "parts_desk" | "impact" | "policies" | "audit" | "repair_order" | "tech" | "lot" | "other"
 
 export interface RunningTool {
   id: string

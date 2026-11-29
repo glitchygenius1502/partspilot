@@ -31,6 +31,7 @@ class EventType(StrEnum):
     TRANSFER_DISPATCHED = "TRANSFER_DISPATCHED"
     TRANSFER_ARRIVED = "TRANSFER_ARRIVED"
     BACKORDER_NOTICE = "BACKORDER_NOTICE"
+    LOT_UPDATE = "LOT_UPDATE"  # a car on the lot walk: seen, moved, needs work
     # PartsPilot actions written back to ARC (same pipeline, so they're logged and broadcast).
     TRANSFER_REQUESTED = "TRANSFER_REQUESTED"
     TRANSFER_DECIDED = "TRANSFER_DECIDED"

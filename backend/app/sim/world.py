@@ -10,6 +10,7 @@ from uuid import uuid4
 from app.domain.events import Event
 from app.domain.governance import CustomerMessage, Notification, ShelfCheck, StorePolicy
 from app.domain.insight import RiskItem, ScriptStep, TimelineEntry
+from app.domain.lot import LotNote, LotUnit
 from app.domain.models import (
     Action,
     AuditEntry,
@@ -81,6 +82,8 @@ class World:
     messages: dict[str, CustomerMessage] = field(default_factory=dict)
     notifications: list[Notification] = field(default_factory=list)
     shelf_checks: dict[str, ShelfCheck] = field(default_factory=dict)
+    lot: dict[str, LotUnit] = field(default_factory=dict)  # new and used inventory (stock no -> unit)
+    lot_log: list[LotNote] = field(default_factory=list)  # the lot walk, newest last
     audit_originals: dict[int, str] = field(default_factory=dict)  # tamper-test bookkeeping (demo only)
     uid: str = field(default_factory=lambda: uuid4().hex)  # stable identity (object ids get reused)
     flags: set[str] = field(default_factory=set)  # one-time notes already written (keeps timelines quiet)

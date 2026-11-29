@@ -1296,6 +1296,7 @@
                 "action": "#/components/schemas/ActionCard",
                 "booking": "#/components/schemas/BookingCard",
                 "confirm_line": "#/components/schemas/ConfirmLineCard",
+                "lot": "#/components/schemas/LotUpdateCard",
                 "navigate": "#/components/schemas/NavigateCard",
                 "plan": "#/components/schemas/PlanCard"
               },
@@ -1316,6 +1317,9 @@
               },
               {
                 "$ref": "#/components/schemas/BookingCard"
+              },
+              {
+                "$ref": "#/components/schemas/LotUpdateCard"
               }
             ],
             "title": "Card"
@@ -2394,6 +2398,7 @@
           "TRANSFER_DISPATCHED",
           "TRANSFER_ARRIVED",
           "BACKORDER_NOTICE",
+          "LOT_UPDATE",
           "TRANSFER_REQUESTED",
           "TRANSFER_DECIDED",
           "PURCHASE_ORDER_PLACED",
@@ -3157,6 +3162,564 @@
         ],
         "title": "LineStatus",
         "type": "string"
+      },
+      "LotCar": {
+        "description": "A unit as the screens show it: where it is, what stage it's in, and its recon job.",
+        "properties": {
+          "color": {
+            "title": "Color",
+            "type": "string"
+          },
+          "cosmetic": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Cosmetic",
+            "type": "array"
+          },
+          "days_on_lot": {
+            "title": "Days On Lot",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "new",
+              "used",
+              "service"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "last_note": {
+            "default": "",
+            "title": "Last Note",
+            "type": "string"
+          },
+          "mileage": {
+            "title": "Mileage",
+            "type": "integer"
+          },
+          "place": {
+            "title": "Place",
+            "type": "string"
+          },
+          "recon_note": {
+            "default": "",
+            "title": "Recon Note",
+            "type": "string"
+          },
+          "recon_ready": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recon Ready"
+          },
+          "recon_ro_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recon Ro Id"
+          },
+          "recon_ro_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recon Ro Number"
+          },
+          "row": {
+            "title": "Row",
+            "type": "integer"
+          },
+          "seen_days_ago": {
+            "title": "Seen Days Ago",
+            "type": "integer"
+          },
+          "spot": {
+            "title": "Spot",
+            "type": "integer"
+          },
+          "stage": {
+            "enum": [
+              "front_line",
+              "needs_recon",
+              "recon_queued",
+              "in_recon",
+              "waiting_parts",
+              "hold",
+              "sold",
+              "service"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
+          "stock_no": {
+            "title": "Stock No",
+            "type": "string"
+          },
+          "vin": {
+            "title": "Vin",
+            "type": "string"
+          },
+          "zone": {
+            "enum": [
+              "A",
+              "B",
+              "S"
+            ],
+            "title": "Zone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stock_no",
+          "vin",
+          "label",
+          "color",
+          "kind",
+          "zone",
+          "row",
+          "spot",
+          "place",
+          "stage",
+          "days_on_lot",
+          "seen_days_ago",
+          "mileage",
+          "recon_ro_id",
+          "recon_ro_number",
+          "recon_ready",
+          "recon_note",
+          "cosmetic",
+          "last_note"
+        ],
+        "title": "LotCar",
+        "type": "object"
+      },
+      "LotNote": {
+        "additionalProperties": false,
+        "properties": {
+          "by": {
+            "title": "By",
+            "type": "string"
+          },
+          "t": {
+            "title": "T",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "t",
+          "by",
+          "text"
+        ],
+        "title": "LotNote",
+        "type": "object"
+      },
+      "LotSummary": {
+        "properties": {
+          "by_stage": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Stage",
+            "type": "object"
+          },
+          "holding_cost_per_day": {
+            "title": "Holding Cost Per Day",
+            "type": "number"
+          },
+          "not_seen": {
+            "items": {
+              "$ref": "#/components/schemas/LotCar"
+            },
+            "title": "Not Seen",
+            "type": "array"
+          },
+          "recon_days": {
+            "title": "Recon Days",
+            "type": "number"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "by_stage",
+          "not_seen",
+          "recon_days",
+          "holding_cost_per_day"
+        ],
+        "title": "LotSummary",
+        "type": "object"
+      },
+      "LotUpdateCard": {
+        "description": "A lot-walk update, ready to log: only the person's tap (or spoken confirm) logs it.",
+        "properties": {
+          "cosmetic": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Cosmetic",
+            "type": "array"
+          },
+          "kind": {
+            "const": "lot",
+            "default": "lot",
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "move": {
+            "default": "",
+            "title": "Move",
+            "type": "string"
+          },
+          "readback": {
+            "title": "Readback",
+            "type": "string"
+          },
+          "stock_no": {
+            "title": "Stock No",
+            "type": "string"
+          },
+          "store_id": {
+            "title": "Store Id",
+            "type": "string"
+          },
+          "update": {
+            "$ref": "#/components/schemas/LotUpdateIn-Output"
+          },
+          "work": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Work",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "store_id",
+          "stock_no",
+          "label",
+          "update",
+          "work",
+          "cosmetic",
+          "move",
+          "readback"
+        ],
+        "title": "LotUpdateCard",
+        "type": "object"
+      },
+      "LotUpdateIn-Input": {
+        "description": "One car on the walk: it's here (seen), maybe moved, and maybe needs work.",
+        "properties": {
+          "findings": {
+            "default": "",
+            "maxLength": 280,
+            "title": "Findings",
+            "type": "string"
+          },
+          "hold": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hold"
+          },
+          "ops": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 6,
+            "title": "Ops",
+            "type": "array"
+          },
+          "row": {
+            "anyOf": [
+              {
+                "maximum": 9.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Row"
+          },
+          "spot": {
+            "anyOf": [
+              {
+                "maximum": 20.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spot"
+          },
+          "stock_no": {
+            "maxLength": 8,
+            "minLength": 5,
+            "title": "Stock No",
+            "type": "string"
+          },
+          "zone": {
+            "anyOf": [
+              {
+                "enum": [
+                  "A",
+                  "B",
+                  "S"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone"
+          }
+        },
+        "required": [
+          "stock_no"
+        ],
+        "title": "LotUpdateIn",
+        "type": "object"
+      },
+      "LotUpdateIn-Output": {
+        "description": "One car on the walk: it's here (seen), maybe moved, and maybe needs work.",
+        "properties": {
+          "findings": {
+            "default": "",
+            "maxLength": 280,
+            "title": "Findings",
+            "type": "string"
+          },
+          "hold": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hold"
+          },
+          "ops": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 6,
+            "title": "Ops",
+            "type": "array"
+          },
+          "row": {
+            "anyOf": [
+              {
+                "maximum": 9.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Row"
+          },
+          "spot": {
+            "anyOf": [
+              {
+                "maximum": 20.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spot"
+          },
+          "stock_no": {
+            "maxLength": 8,
+            "minLength": 5,
+            "title": "Stock No",
+            "type": "string"
+          },
+          "zone": {
+            "anyOf": [
+              {
+                "enum": [
+                  "A",
+                  "B",
+                  "S"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone"
+          }
+        },
+        "required": [
+          "stock_no",
+          "zone",
+          "row",
+          "spot",
+          "findings",
+          "ops",
+          "hold"
+        ],
+        "title": "LotUpdateIn",
+        "type": "object"
+      },
+      "LotUpdateOut": {
+        "properties": {
+          "added": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Added",
+            "type": "array"
+          },
+          "car": {
+            "$ref": "#/components/schemas/LotCar"
+          },
+          "parts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Parts",
+            "type": "array"
+          },
+          "ro_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ro Id"
+          },
+          "ro_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ro Number"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "car",
+          "summary",
+          "ro_id",
+          "ro_number",
+          "added",
+          "parts"
+        ],
+        "title": "LotUpdateOut",
+        "type": "object"
+      },
+      "LotView": {
+        "properties": {
+          "cars": {
+            "items": {
+              "$ref": "#/components/schemas/LotCar"
+            },
+            "title": "Cars",
+            "type": "array"
+          },
+          "recent": {
+            "items": {
+              "$ref": "#/components/schemas/LotNote"
+            },
+            "title": "Recent",
+            "type": "array"
+          },
+          "store_id": {
+            "title": "Store Id",
+            "type": "string"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/LotSummary"
+          },
+          "zones": {
+            "additionalProperties": {
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "Zones",
+            "type": "object"
+          }
+        },
+        "required": [
+          "store_id",
+          "zones",
+          "cars",
+          "summary",
+          "recent"
+        ],
+        "title": "LotView",
+        "type": "object"
       },
       "MapStore": {
         "properties": {
@@ -5901,6 +6464,7 @@
           "parts_manager",
           "advisor",
           "technician",
+          "lot_associate",
           "customer"
         ],
         "title": "Role",
@@ -6333,13 +6897,21 @@
             },
             "title": "Ros",
             "type": "array"
+          },
+          "vehicles": {
+            "items": {
+              "$ref": "#/components/schemas/VehicleHit"
+            },
+            "title": "Vehicles",
+            "type": "array"
           }
         },
         "required": [
           "query",
           "ros",
           "parts",
-          "people"
+          "people",
+          "vehicles"
         ],
         "title": "SearchResults",
         "type": "object"
@@ -8476,6 +9048,7 @@
                   "audit",
                   "repair_order",
                   "tech",
+                  "lot",
                   "other"
                 ],
                 "type": "string"
@@ -8507,6 +9080,7 @@
                   "action": "#/components/schemas/ActionCard",
                   "booking": "#/components/schemas/BookingCard",
                   "confirm_line": "#/components/schemas/ConfirmLineCard",
+                  "lot": "#/components/schemas/LotUpdateCard",
                   "navigate": "#/components/schemas/NavigateCard",
                   "plan": "#/components/schemas/PlanCard"
                 },
@@ -8527,6 +9101,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/BookingCard"
+                },
+                {
+                  "$ref": "#/components/schemas/LotUpdateCard"
                 }
               ]
             },
@@ -8726,6 +9303,44 @@
           "drivable"
         ],
         "title": "Vehicle",
+        "type": "object"
+      },
+      "VehicleHit": {
+        "properties": {
+          "color": {
+            "title": "Color",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "place": {
+            "title": "Place",
+            "type": "string"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "string"
+          },
+          "stock_no": {
+            "title": "Stock No",
+            "type": "string"
+          },
+          "vin_tail": {
+            "title": "Vin Tail",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stock_no",
+          "label",
+          "color",
+          "place",
+          "stage",
+          "vin_tail"
+        ],
+        "title": "VehicleHit",
         "type": "object"
       },
       "VehicleModel": {
@@ -11434,6 +12049,166 @@
         "summary": "Quote Visit",
         "tags": [
           "intake"
+        ]
+      }
+    },
+    "/api/stores/{store_id}/lot": {
+      "get": {
+        "operationId": "lot_view_api_stores__store_id__lot_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "store_id",
+            "required": true,
+            "schema": {
+              "title": "Store Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LotView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Lot View",
+        "tags": [
+          "lot"
+        ]
+      }
+    },
+    "/api/stores/{store_id}/lot/updates": {
+      "post": {
+        "operationId": "post_update_api_stores__store_id__lot_updates_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "store_id",
+            "required": true,
+            "schema": {
+              "title": "Store Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LotUpdateIn-Input"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LotUpdateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Post Update",
+        "tags": [
+          "lot"
+        ]
+      }
+    },
+    "/api/stores/{store_id}/lot/{stock_no}": {
+      "get": {
+        "operationId": "lot_car_api_stores__store_id__lot__stock_no__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "store_id",
+            "required": true,
+            "schema": {
+              "title": "Store Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "stock_no",
+            "required": true,
+            "schema": {
+              "title": "Stock No",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LotCar"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Lot Car",
+        "tags": [
+          "lot"
         ]
       }
     },

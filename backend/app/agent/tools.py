@@ -19,10 +19,19 @@ from pydantic import BaseModel, Field, ValidationError
 
 from app.api.routes_intake import make_quote
 from app.data.catalog import OP_CODES
-from app.domain.agent import ActionCard, AgentCard, BookingCard, ConfirmLineCard, NavigateCard, PlanCard
+from app.domain.agent import (
+    ActionCard,
+    AgentCard,
+    BookingCard,
+    ConfirmLineCard,
+    LotUpdateCard,
+    NavigateCard,
+    PlanCard,
+)
 from app.domain.governance import MessageIntent
 from app.domain.insight import Checkpoint
 from app.domain.intake import QuoteIn
+from app.domain.lot import LotUpdateIn
 from app.domain.models import (
     Action,
     ActionStatus,
@@ -32,6 +41,7 @@ from app.domain.models import (
     Role,
     ROStatus,
 )
+from app.engine import lot as lot_engine
 from app.engine.actions import OPEN, message_action, open_action, sourcing_action
 from app.engine.audit import record
 from app.engine.detector import evaluate_ro
@@ -51,6 +61,8 @@ StoreId = Literal["downtown", "northgate", "westside"]
 STAFF = {Role.SERVICE_MANAGER, Role.ADVISOR, Role.PARTS_MANAGER}
 FLOOR = STAFF | {Role.TECHNICIAN}
 PLANNERS = {Role.SERVICE_MANAGER, Role.ADVISOR}
+LOT_VIEW = {Role.LOT_ASSOCIATE, Role.SERVICE_MANAGER, Role.ADVISOR, Role.PARTS_MANAGER}
+LOT_LOG = {Role.LOT_ASSOCIATE, Role.SERVICE_MANAGER, Role.ADVISOR}
 GROUP = {"downtown", "northgate", "westside"}
 FORBIDDEN_KEYS = {
     "customer",
@@ -255,6 +267,24 @@ class QuoteVisitArgs(BaseModel):
     year: int = Field(ge=2010, le=2027, description="Model year, e.g. 2019.")
     concern: str = Field(max_length=280, description="What the customer wants or hears, in their words.")
     waiter: bool = Field(True, description="True if the customer waits at the store; false for a drop-off.")
+
+
+class FindVehicleArgs(BaseModel):
+    query: str = Field(
+        min_length=2,
+        max_length=80,
+        description="Stock number (U2404), VIN digits, or words like 'white RAV4 2021'.",
+    )
+
+
+class LotUpdateArgs(BaseModel):
+    stock_no: str = Field(min_length=5, max_length=8, description="Stock number, e.g. U2404 or N1102.")
+    findings: str = Field(
+        "", max_length=280, description="What the car needs, in the associate's words (empty if just seen)."
+    )
+    zone: Literal["A", "B"] | None = Field(None, description="If it moved: zone A (new) or B (used).")
+    row: int | None = Field(None, ge=1, le=9, description="If it moved: the row.")
+    spot: int | None = Field(None, ge=1, le=20, description="If it moved: the spot.")
 
 
 class NoArgs(BaseModel):
@@ -503,6 +533,98 @@ async def quote_visit(ctx: ToolContext, a: QuoteVisitArgs) -> ToolResult:
         f"Read back the first option ({label.lower()}) and ask them to confirm; the quote is on screen."
     )
     return ToolResult(data, label[:80], [BookingCard(quote=q, option_id=best.id, label=label)])
+
+
+def _lot_store(ctx: ToolContext) -> str:
+    sid = ctx.persona.store_id
+    if not ctx.world.lot:
+        raise ToolError("this store has no lot inventory in the demo")
+    return sid
+
+
+def _car_row(c: Any) -> dict[str, Any]:
+    return {
+        "stock_no": c.stock_no,
+        "car": f"{c.label}, {c.color}" if c.color else c.label,
+        "where": c.place,
+        "stage": c.stage.replace("_", " "),
+        "seen": "today" if c.seen_days_ago == 0 else f"{c.seen_days_ago} days ago",
+        "recon": c.recon_note or None,
+        "vin_last_8": c.vin[-8:],
+    }
+
+
+async def find_vehicle(ctx: ToolContext, a: FindVehicleArgs) -> ToolResult:
+    _need(ctx, LOT_VIEW, "look up lot inventory")
+    _lot_store(ctx)
+    found = lot_engine.find(ctx.world, a.query)
+    if not found:
+        return ToolResult(
+            {"found": [], "note": "Nothing on the lot matches; try the stock number."}, "not found"
+        )
+    return ToolResult({"found": [_car_row(c) for c in found]}, f"{found[0].stock_no} at {found[0].place}")
+
+
+async def log_lot_update(ctx: ToolContext, a: LotUpdateArgs) -> ToolResult:
+    _need(ctx, LOT_LOG, "log lot updates")
+    sid = _lot_store(ctx)
+    stock = lot_engine.stock_number(a.stock_no) or a.stock_no.upper()
+    unit = ctx.world.lot.get(stock)
+    if unit is None:
+        raise ToolError(f"there's no stock number {a.stock_no} on this lot; call find_vehicle")
+    ops, cosmetic = lot_engine.read_findings(a.findings)
+    move = ""
+    if a.zone and a.row and a.spot:
+        to = f"{a.zone}{a.row}-{a.spot:02d}"
+        if to != unit.place:
+            move = f"{unit.place} → {to}"
+    work = [OP_CODES[o].description for o in ops]
+    bits = (
+        ([f"{', '.join(w.lower() for w in work)} as recon work"] if work else [])
+        + ([f"{', '.join(cosmetic)} for the body shop"] if cosmetic else [])
+        + ([f"moved to {move.split(' → ')[1]}"] if move else [])
+    )
+    readback = f"Log {stock}: {'; '.join(bits)}" if bits else f"Log {stock} as seen at {unit.place}"
+    update = LotUpdateIn(stock_no=stock, zone=a.zone, row=a.row, spot=a.spot, findings=a.findings, ops=ops)
+    card = LotUpdateCard(
+        store_id=sid,
+        stock_no=stock,
+        label=f"{unit.label} · {unit.color} · {unit.place}",
+        update=update,
+        work=work,
+        cosmetic=cosmetic,
+        move=move,
+        readback=readback,
+    )
+    data = {
+        "status": "prepared, NOT logged yet: nothing changes until the user confirms on screen or out loud",
+        "readback": readback,
+        "car": f"{unit.label}, {unit.color}, at {unit.place}",
+        "would_add": work,
+        "body_shop": cosmetic,
+        "move": move or None,
+        "next_step": f"Read back: '{readback}', and ask them to confirm. It's on screen too.",
+    }
+    return ToolResult(data, readback[:80], [card])
+
+
+async def lot_summary(ctx: ToolContext, _a: NoArgs) -> ToolResult:
+    _need(ctx, LOT_VIEW, "see the lot")
+    sid = _lot_store(ctx)
+    v = lot_engine.view(ctx.world, sid)
+    s = v.summary
+    recon = [c for c in v.cars if c.stage in ("needs_recon", "recon_queued", "in_recon", "waiting_parts")]
+    return ToolResult(
+        {
+            "cars": s.total,
+            "by_stage": s.by_stage,
+            "not_seen_7_days": [_car_row(c) for c in s.not_seen],
+            "in_recon": [_car_row(c) for c in sorted(recon, key=lambda c: -c.days_on_lot)[:5]],
+            "average_days_in_recon": s.recon_days,
+            "recon_queue_cost_per_day": s.holding_cost_per_day,
+        },
+        f"{s.total} cars, {len(s.not_seen)} not seen in a week",
+    )
 
 
 def _confirmable(ctx: ToolContext, action: Action) -> Action:
@@ -1050,6 +1172,34 @@ TOOLS: dict[str, Tool] = {
         ),
         Tool(
             "navigate", "Opening it", "Open a screen in the app for the user.", NavigateArgs, navigate, FLOOR
+        ),
+        Tool(
+            "find_vehicle",
+            "Finding it on the lot",
+            "Find a car on the dealer lot by stock number, VIN digits or description: where it's parked, "
+            "its stage (for sale, needs recon, in recon) and when it was last seen.",
+            FindVehicleArgs,
+            find_vehicle,
+            LOT_VIEW,
+        ),
+        Tool(
+            "log_lot_update",
+            "Preparing the lot update",
+            "A car on the lot walk: mark it seen, record a move, and turn what it needs (wipers, cabin "
+            "filter, battery, brakes, detail...) into recon work. Puts a card on screen; the user confirms "
+            "it there or out loud. Use whenever the user names a stock number with a finding or a spot.",
+            LotUpdateArgs,
+            log_lot_update,
+            LOT_LOG,
+        ),
+        Tool(
+            "lot_summary",
+            "Checking the lot",
+            "The lot at a glance: cars by stage, cars not seen in 7+ days, the recon queue and what it "
+            "costs per day.",
+            NoArgs,
+            lot_summary,
+            LOT_VIEW,
         ),
     ]
 }

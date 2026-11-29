@@ -8,6 +8,7 @@ from pydantic import Field
 
 from app.domain.base import ApiModel
 from app.domain.intake import Quote
+from app.domain.lot import LotUpdateIn
 from app.domain.models import Action, Minute
 
 
@@ -64,8 +65,23 @@ class BookingCard(ApiModel):
     label: str  # the read-back, e.g. "Book the 2019 Camry for 9:30 AM, ready by 11:00 AM"
 
 
+class LotUpdateCard(ApiModel):
+    """A lot-walk update, ready to log: only the person's tap (or spoken confirm) logs it."""
+
+    kind: Literal["lot"] = "lot"
+    store_id: str
+    stock_no: str
+    label: str  # "2019 Camry SE · Super White · B1-01"
+    update: LotUpdateIn
+    work: list[str] = Field(default_factory=list)  # what becomes recon work
+    cosmetic: list[str] = Field(default_factory=list)  # noted for the body shop
+    move: str = ""  # "B1-01 → B3-07"
+    readback: str  # what PartsPilot reads back before "confirm"
+
+
 AgentCard = Annotated[
-    ActionCard | PlanCard | ConfirmLineCard | NavigateCard | BookingCard, Field(discriminator="kind")
+    ActionCard | PlanCard | ConfirmLineCard | NavigateCard | BookingCard | LotUpdateCard,
+    Field(discriminator="kind"),
 ]
 
 
