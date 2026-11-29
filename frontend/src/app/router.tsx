@@ -1,5 +1,4 @@
 import {
-  ChartLineUpIcon,
   DeviceMobileIcon,
   MapTrifoldIcon,
   WrenchIcon,
@@ -39,13 +38,7 @@ export const router = createBrowserRouter([
       },
       {
         path: "impact",
-        element: (
-          <PlannedView
-            title="Impact"
-            icon={ChartLineUpIcon}
-            summary="Idle bay-hours and labor profit recovered, with and without PartsPilot, on the same simulated day."
-          />
-        ),
+        lazy: () => import("@/features/impact/ImpactPage").then((m) => ({ Component: m.ImpactPage })),
       },
       {
         path: "policies",

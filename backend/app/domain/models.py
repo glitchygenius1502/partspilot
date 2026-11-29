@@ -364,6 +364,7 @@ class RepairOrder(Model):
     pinned: bool = False
     declined: list[str] = Field(default_factory=list)  # work the customer said no to
     stall_remaining: Minute | None = None  # minutes of the original work left when the job stalled
+    completed_at: Minute | None = None
     opened_at: Minute | None = None
     booked_at: Minute | None = None
     channel: str = "phone"

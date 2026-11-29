@@ -282,6 +282,15 @@ Event types: `APPOINTMENT_BOOKED`, `VEHICLE_ARRIVED`, `RO_OPENED`, `RO_LINE_ADDE
   - `PartsPilotPolicy`: detector + sourcing + optimizer + policy engine (auto-approves in Auto mode; scripted approvals in headless Monte Carlo).
 - **Monte Carlo:** headless runs of N seeded days per policy (multiprocessing) → metric distributions → `impact_report.json` for the dashboard and deck.
 
+**As built (M5).**
+- **The floor obeys physics.** Time advances in 5-minute slices. A job starts only when its car is in, its technician is free and on shift, and its lift isn't holding a stalled car; otherwise it slides (and everything after it). A tech who goes home has their jobs handed to a free qualified tech, or they wait. A stalled job resumes on its own when its parts arrive and the tech is free; a plan can schedule the resume instead. Walk-ins are squeezed into the first gap. Stock the system shows but the shelf lacks (phantom units) surfaces at the pick.
+- **What happened is logged, not inferred:** work segments per technician, one episode per shortage (when it was seen, at which checkpoint, how and when it was sourced, when it arrived), and counters per store. KPIs (`engine/kpi.py`) are computed only from these.
+- **Live clock** per session (`sim/clock.py`): run, pause, 30×–600×, step, skip ahead, optional random disruptions; reviewing a plan pauses it. A **disruption menu** turns "vendor slips", "no-show", "walk-in", "tech out", "part not on the shelf", "inspection finding" or "OEM backorder" into a concrete ARC event against the current state.
+- **Headless days** (`sim/headless.py`): `Reactive` (the baseline above, plus a foreman who hands idle techs backlog work half the time, and parts ordered only after the customer approves by phone) and `Copilot` (Auto mode at the main store; a manager who clears the inbox within ~5 minutes; re-plans after a material change, kept only if they lower a simple cost of late customers, stalls and idle time). Suppliers, customers and vendors are a seeded `People` object: the same question gets the same answer in both runs.
+- **Random days** (`build_random_day`) generate ~55 repair orders with realistic promises, sister-store days and stock that is *not* topped up; `random_agenda` plans findings (from the add-on rules), walk-ins, no-shows, a sometimes-sick tech and phantom stock — identical for both policies.
+- **Impact today** replays this session's shop events (plus story moments still ahead) both ways to closing time; **Monte Carlo** (`python -m app.sim.montecarlo`) runs 100 paired days into `app/data/reports/impact_report.json` (deterministic solver, reproducible).
+- **Solver weights** were rebalanced so customer promises always outrank backlog: an hour late on a drop-off now costs more than a two-hour recon earns, and sending a customer home "not today" costs $800 plus the lost labor.
+
 ### 5.5 Policy engine and audit (F40–F44)
 - Rules in YAML per store, e.g.
   ```yaml

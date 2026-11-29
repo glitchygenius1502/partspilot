@@ -1,4 +1,4 @@
-import { CaretUpDownIcon, CheckIcon, MagnifyingGlassIcon, PauseIcon, PlayIcon, StorefrontIcon } from "@phosphor-icons/react"
+import { CaretUpDownIcon, CheckIcon, MagnifyingGlassIcon, StorefrontIcon } from "@phosphor-icons/react"
 import { toast } from "sonner"
 
 import { AiMark } from "@/components/brand/AiMark"
@@ -14,10 +14,10 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Kbd } from "@/components/ui/kbd"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { ClockControl } from "@/app/shell/ClockControl"
 import { Notifications } from "@/app/shell/Notifications"
 import { useLive, type LiveStatus } from "@/lib/live"
 import { useStores } from "@/lib/queries"
-import { fmtClock } from "@/lib/time"
 import { useUi, useViewStoreId } from "@/lib/ui"
 
 const LIVE: Record<LiveStatus, { label: string; tone: Tone; detail: string }> = {
@@ -61,29 +61,6 @@ function StoreSwitcher() {
   )
 }
 
-function SimClock() {
-  const clock = useLive((s) => s.clock)
-  const running = useLive((s) => s.running)
-  const speed = useLive((s) => s.speed)
-
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <div
-          className="flex h-8 items-center gap-2 rounded-md border border-border bg-surface-2/60 pr-2.5 pl-2 text-sm"
-          role="timer"
-          aria-label={`Simulated time ${fmtClock(clock)}, ${running ? "running" : "paused"}`}
-        >
-          {running ? <PlayIcon weight="fill" className="size-3 text-ok" /> : <PauseIcon weight="fill" className="size-3 text-fg-3" />}
-          <span className="font-mono text-[0.8125rem] font-medium tabular">{fmtClock(clock)}</span>
-          <span className="text-xs text-fg-3">{running ? `${speed}×` : "Paused"}</span>
-        </div>
-      </TooltipTrigger>
-      <TooltipContent>Simulated shop clock for this session's day</TooltipContent>
-    </Tooltip>
-  )
-}
-
 function LiveIndicator() {
   const status = useLive((s) => s.status)
   const meta = LIVE[status]
@@ -107,7 +84,7 @@ export function TopBar() {
     <header className="flex h-12 shrink-0 items-center gap-3 border-b border-border bg-surface px-3">
       <StoreSwitcher />
       <div className="flex flex-1 justify-center">
-        <SimClock />
+        <ClockControl />
       </div>
       <LiveIndicator />
       <Notifications />

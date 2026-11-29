@@ -209,6 +209,36 @@ const SCREENS = [
       await page.getByText(/Chain broken at entry/).waitFor()
       await page.waitForTimeout(900)
     } },
+  { name: "sim-clock", run: async (page) => {
+      await signIn(page)
+      await page.getByRole("button", { name: /Shop time .* Clock settings/ }).click()
+      await page.getByText("Random disruptions").waitFor()
+      await page.waitForTimeout(400)
+    } },
+  { name: "sim-menu", run: async (page) => {
+      await signIn(page)
+      await page.getByRole("button", { name: "Demo moments" }).click()
+      await page.getByText("Throw a curveball, now").waitFor()
+      await page.getByText("Vendor delivery slips").waitFor()
+      await page.waitForTimeout(400)
+    } },
+  { name: "sim-running", run: async (page) => {
+      await signIn(page)
+      await page.getByRole("button", { name: /Shop time .* Clock settings/ }).click()
+      await page.getByRole("button", { name: "11 AM" }).click()
+      await page.keyboard.press("Escape")
+      await page.waitForTimeout(1200)
+      await page.mouse.move(0, 0)
+    } },
+  { name: "impact", run: async (page) => {
+      await page.setViewportSize({ width: page.viewportSize().width, height: 2300 })
+      await signIn(page)
+      await moment(page, /Online booking/)
+      await page.getByRole("link", { name: "Impact" }).click()
+      await page.getByText("Through the day").waitFor({ timeout: 90000 })
+      await page.getByText("Average day, with the middle 80% of days").waitFor()
+      await page.waitForTimeout(800)
+    } },
   { name: "lab", full: true, widths: [1440], run: async (page) => { await page.goto(`${BASE}/lab`); await page.waitForTimeout(400) } },
 ]
 

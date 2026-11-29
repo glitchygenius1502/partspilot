@@ -33,6 +33,8 @@ class WsClock(ApiModel):
     clock: Minute
     running: bool
     speed: float
+    paused_for: str | None = None
+    disruptions: bool = False
 
 
 class WsPong(ApiModel):

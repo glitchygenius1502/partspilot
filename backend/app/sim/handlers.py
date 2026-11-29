@@ -18,6 +18,7 @@ from app.domain.models import (
     ActionStatus,
     ActionType,
     InboundStatus,
+    Interval,
     InventoryLot,
     LineStatus,
     Minute,
@@ -27,13 +28,15 @@ from app.domain.models import (
     ROLine,
     ROStatus,
 )
+from app.domain.sim import ShortageEpisode
 from app.domain.sourcing import SourceOption, TransferStatus
 from app.domain.ws import WsDelta
 from app.engine.actions import autopilot, human_sourcing, notify
 from app.engine.audit import record
 from app.engine.detector import OPEN_STATUSES, evaluate_store
-from app.engine.eligibility import duration_minutes
+from app.engine.eligibility import bay_fits, duration_minutes, tech_can_do
 from app.engine.fitment import bom_for
+from app.engine.greedy import greedy_schedule
 from app.engine.negotiation import (
     NegotiationError,
     approve_transfer,
@@ -44,9 +47,10 @@ from app.engine.negotiation import (
 from app.engine.optimizer.planner import PlanError, apply_plan
 from app.engine.ordering import OrderError, place_order, use_superseded
 from app.engine.reservations import HOLDING, issue_line_parts, release_ro, reserve_ro, reserved_for_line
-from app.engine.sourcing import find_sources, in_flight
+from app.engine.sourcing import find_sources, in_flight, same_part
 from app.sim import governance_handlers as gov
 from app.sim.effects import Effects
+from app.sim.worklog import close_work, mark_arrived, mark_sourced, open_work
 from app.sim.world import World
 from app.time_fmt import clock
 
@@ -94,8 +98,13 @@ def _authorized(world: World, ro: RepairOrder, t: Minute, fx: Effects, what: str
 
 
 def _stall(world: World, ro: RepairOrder, t: Minute, fx: Effects, text: str) -> None:
+    was_working = ro.status == ROStatus.IN_PROGRESS
     ro.status = ROStatus.WAITING_ON_PARTS
     ro.stalled_at = t
+    ro.resume_at = None
+    if was_working:
+        close_work(world, ro, t)
+    world.bump(f"stalls:{ro.store_id}")
     ro.stall_remaining = max(0, (ro.end or t) - t) if ro.end is not None else None
     world.note(ro.id, t, "stall", text)
     fx.touch(ro, Checkpoint.STALL)
@@ -111,29 +120,235 @@ def _stall(world: World, ro: RepairOrder, t: Minute, fx: Effects, text: str) -> 
     )
 
 
+STEP = 5  # minutes: long jumps are played in slices so starts, pushes and arrivals keep their order
+BLOCKING = (ROStatus.IN_PROGRESS,)
+
+
+def _log_shortage(
+    world: World, ro: RepairOrder, line_id: str, part_no: str, t: Minute, checkpoint: str
+) -> None:
+    if any(
+        e.ro_id == ro.id and e.line_id == line_id and same_part(world, e.part_no, part_no)
+        for e in world.shortages
+    ):
+        return
+    world.shortages.append(
+        ShortageEpisode(
+            id=world.next_id("shg"),
+            store_id=ro.store_id,
+            ro_id=ro.id,
+            ro_number=ro.number,
+            line_id=line_id,
+            part_no=part_no,
+            detected_at=t,
+            checkpoint=checkpoint,
+            job_start=ro.start,
+        )
+    )
+
+
+def log_detected_shortages(world: World, store_ids: set[str]) -> None:
+    """Every part the detector now calls short becomes an episode (first sighting wins)."""
+    if world.mode == "reactive":
+        return  # nobody is looking: in the baseline shortages surface at the bay
+    for risk in world.risks.values():
+        if risk.store_id not in store_ids:
+            continue
+        ro = world.repair_orders.get(risk.ro_id)
+        if ro is None:
+            continue
+        for pc in risk.parts:
+            if pc.coverage == "short":
+                _log_shortage(world, ro, pc.line_id, pc.part_no, world.clock.t, risk.checkpoint.value)
+
+
+def _short_parts(world: World, ro: RepairOrder, authorized_only: bool) -> list[tuple[str, str]]:
+    return [
+        (line.id, lp.part_no)
+        for line in ro.lines
+        if line.authorized or not authorized_only
+        for lp in line.parts
+        if not lp.issued and reserved_for_line(world, ro.id, line.id, lp.part_no) < lp.qty
+    ]
+
+
+def _tech_busy_until(world: World, ro: RepairOrder, t: Minute) -> tuple[Minute | None, str]:
+    tech = world.technicians.get(ro.tech_id or "")
+    if tech is None:
+        return None, ""
+    for other in world.repair_orders.values():
+        if (
+            other.id != ro.id
+            and other.tech_id == tech.id
+            and other.status in BLOCKING
+            and (other.end or t) > t
+        ):
+            return other.end or t + 15, f"{tech.name} is still on RO {other.number}"
+    for brk in tech.shift.breaks:
+        if brk.start <= t < brk.end:
+            return brk.end, f"{tech.name} is on a break"
+    return None, ""
+
+
+def _bay_busy_until(world: World, ro: RepairOrder, t: Minute) -> tuple[Minute | None, str]:
+    bay = world.bays.get(ro.bay_id or "")
+    if bay is None:
+        return None, ""
+    for other in world.repair_orders.values():
+        if other.id == ro.id or other.bay_id != bay.id:
+            continue
+        if other.status in BLOCKING and (other.end or t) > t:
+            return other.end or t + 15, f"{bay.name} is busy with RO {other.number}"
+        if other.status == ROStatus.WAITING_ON_PARTS and other.pinned:
+            return max(t + 15, other.resume_at or t + 15), f"RO {other.number} is stuck on {bay.name}'s lift"
+    return None, ""
+
+
+def _reassign(world: World, ro: RepairOrder, t: Minute) -> bool:
+    """The assigned tech isn't here: hand the job to an eligible tech who is free right now."""
+    for tech in world.technicians_for(ro.store_id):
+        if not tech.available or tech.id == ro.tech_id or not tech_can_do(tech, ro):
+            continue
+        if not (tech.shift.start <= t < tech.shift.end):
+            continue
+        trial = ro.model_copy(update={"tech_id": tech.id})
+        if _tech_busy_until(world, trial, t)[0] is not None:
+            continue
+        old = world.technicians.get(ro.tech_id or "")
+        ro.tech_id = tech.id
+        if tech.home_bay_id and bay_fits(world.bays[tech.home_bay_id], ro):
+            ro.bay_id = tech.home_bay_id
+        world.note(ro.id, t, "plan", f"{tech.name} took over{' from ' + old.name if old else ''}.")
+        world.bump(f"reassigned:{ro.store_id}")
+        return True
+    return False
+
+
+def _push(world: World, ro: RepairOrder, until: Minute, why: str, t: Minute, fx: Effects) -> None:
+    """The job can't start yet: it slides, and everything about it moves with it."""
+    shift = until - (ro.start or t)
+    if shift <= 0:
+        return
+    ro.start = (ro.start or t) + shift
+    if ro.end is not None:
+        ro.end += shift
+    key = f"pushed:{ro.id}"
+    if key not in world.flags:
+        world.flags.add(key)
+        world.bump(f"unplanned_pushes:{ro.store_id}")
+    note_key = f"push-note:{ro.id}:{why}"
+    if note_key not in world.flags:
+        world.flags.add(note_key)
+        world.note(ro.id, t, "plan", f"Start slid to {clock(ro.start)}: {why}.")
+    fx.touch(ro)
+
+
 def _start_job(world: World, ro: RepairOrder, t: Minute, fx: Effects) -> None:
     if ro.status not in (ROStatus.SCHEDULED, ROStatus.CHECKED_IN):
         return
+    if ro.arrival_time > t:
+        return  # the car isn't here yet
+    tech = world.technicians.get(ro.tech_id or "")
+    if tech is not None and not tech.available and not _reassign(world, ro, t):
+        _push(world, ro, t + 30, f"{tech.name} isn't in today and nobody qualified is free", t, fx)
+        return
+    for check in (_tech_busy_until, _bay_busy_until):
+        until, why = check(world, ro, t)
+        if until is not None and until > t:
+            _push(world, ro, until, why, t, fx)
+            return
     if ro.opened_at is None:
         ro.opened_at = min(t, ro.arrival_time)
-    reserve_ro(world, ro, t)
-    if not _parts_ready(world, ro, authorized_only=True):
+    reserve_ro(world, ro, t, pick=True)
+    _reveal_phantoms(world, ro, t)
+    short = _short_parts(world, ro, authorized_only=True)
+    if short:
+        for line_id, part_no in short:
+            _log_shortage(world, ro, line_id, part_no, t, "stall")
         _stall(world, ro, t, fx, "Job couldn't start: parts not on the shelf.")  # the classic stall
         return
     issue_line_parts(world, ro)  # skips work the customer hasn't approved yet
     ro.status = ROStatus.IN_PROGRESS
+    if ro.start != t:
+        ro.end = t + max(5, (ro.end or t) - (ro.start or t))
+        ro.start = t
     for line in ro.lines:
         if line.status == LineStatus.PENDING and line.authorized:
             line.status = LineStatus.IN_PROGRESS
+    open_work(world, ro, t)
     world.note(ro.id, t, "start", "Work started.")
+    fx.touch(ro)
+
+
+def _reveal_phantoms(world: World, ro: RepairOrder, t: Minute) -> None:
+    """Stock the system shows but the shelf doesn't have turns up when the tech goes to pick it."""
+    for line in ro.lines:
+        for lp in line.parts:
+            key = (ro.store_id, lp.part_no)
+            missing = world.phantom.get(key, 0)
+            if not missing or lp.issued:
+                continue
+            lot = world.inventory.get(key)
+            if lot is None:
+                continue
+            world.phantom.pop(key, None)
+            lot.on_hand = max(0, lot.on_hand - missing)
+            lot.last_cycle_count_days = 0
+            world.note(ro.id, t, "count", f"Bin {lot.bin} came up {missing} short at the pick.")
+            for r in [
+                r
+                for r in world.reservations.values()
+                if r.store_id == ro.store_id and r.part_no == lp.part_no
+            ]:
+                world.reservations.pop(r.id, None)
+            for other in world.ros_for(ro.store_id):
+                if other.status in OPEN_STATUSES:
+                    reserve_ro(world, other, t, pick=other.id == ro.id)
+
+
+def _resume(world: World, ro: RepairOrder, t: Minute, fx: Effects) -> None:
+    """Parts are here and the work is approved: back on the lift when the tech is free."""
+    planned = ro.resume_at is not None
+    at = max(t, ro.resume_at) if planned and ro.resume_at is not None else t
+    until, why = _tech_busy_until(world, ro, at)
+    if until is not None and until > at:
+        if ro.resume_at != until:
+            if ro.end is not None and planned and ro.resume_at is not None:
+                ro.end += until - ro.resume_at
+            ro.resume_at = until
+            world.note(ro.id, t, "plan", f"Resume slid to {clock(until)}: {why}.")
+            fx.touch(ro)
+        return
+    issue_line_parts(world, ro)
+    ro.status = ROStatus.IN_PROGRESS
+    if not planned or ro.end is None or ro.end <= at:
+        tech = world.technicians.get(ro.tech_id or "")
+        eff = tech.efficiency if tech else 1.0
+        added = sum(
+            duration_minutes(ln.flat_rate_hours, eff)
+            for ln in ro.lines
+            if ln.added_at is not None and ro.stalled_at is not None and ln.added_at >= ro.stalled_at
+        )
+        ro.end = at + max(15, (ro.stall_remaining or 30) + added)
+    ro.resume_at = at
+    for line in ro.lines:
+        if line.status in (LineStatus.PENDING, LineStatus.WAITING_ON_PARTS) and line.authorized:
+            line.status = LineStatus.IN_PROGRESS
+    if ro.stalled_at is not None:
+        world.bump(f"stall_minutes:{ro.store_id}", max(0, at - ro.stalled_at))
+    open_work(world, ro, at)
+    tech = world.technicians.get(ro.tech_id or "")
+    world.note(ro.id, at, "start", f"Work resumed{' by ' + tech.name if tech else ''}.")
     fx.touch(ro)
 
 
 def _complete_job(world: World, ro: RepairOrder, t: Minute, fx: Effects) -> None:
     ro.status = ROStatus.DONE
+    ro.completed_at = t
     for line in ro.lines:
         line.status = LineStatus.DONE
     release_ro(world, ro.id)
+    close_work(world, ro, t)
     world.note(ro.id, t, "done", "Work complete.")
     fx.touch(ro)
 
@@ -147,6 +362,15 @@ def advance_to(
     fx = fx or Effects()
     if t <= world.clock.t and world.events and not force:
         return fx
+    cursor = world.clock.t
+    while cursor + STEP < t:
+        cursor += STEP
+        _advance_once(world, cursor, fx)
+    _advance_once(world, t, fx)
+    return fx
+
+
+def _advance_once(world: World, t: Minute, fx: Effects) -> None:
     fx.stores |= _progress_transfers(world, t, fx)
     for inbound in sorted(world.inbound.values(), key=lambda i: i.eta_p50):
         if inbound.status in (InboundStatus.ORDERED, InboundStatus.IN_TRANSIT) and inbound.eta_p50 <= t:
@@ -160,22 +384,12 @@ def advance_to(
             world.note(ro.id, ro.arrival_time, "write_up", "Checked in and written up.")
             fx.touch(ro, Checkpoint.WRITE_UP)
         if ro.start is not None and ro.start <= t and ro.status in (ROStatus.SCHEDULED, ROStatus.CHECKED_IN):
-            _start_job(world, ro, ro.start, fx)
-        if (
-            ro.status == ROStatus.WAITING_ON_PARTS
-            and ro.resume_at is not None
-            and ro.resume_at <= t
-            and _parts_ready(world, ro)
-            and _authorized(world, ro, ro.resume_at, fx)
-        ):
-            issue_line_parts(world, ro)
-            ro.status = ROStatus.IN_PROGRESS
-            for line in ro.lines:
-                if line.status in (LineStatus.PENDING, LineStatus.WAITING_ON_PARTS):
-                    line.status = LineStatus.IN_PROGRESS
-            tech = world.technicians.get(ro.tech_id or "")
-            world.note(ro.id, ro.resume_at, "start", f"Work resumed{' by ' + tech.name if tech else ''}.")
-            fx.touch(ro)
+            _start_job(world, ro, max(ro.start, ro.arrival_time), fx)
+        if ro.status == ROStatus.WAITING_ON_PARTS and (ro.resume_at is None or ro.resume_at <= t):
+            if world.mode == "reactive":
+                reserve_ro(world, ro, t, pick=True)
+            if _parts_ready(world, ro) and _authorized(world, ro, t, fx):
+                _resume(world, ro, t, fx)
         if (
             ro.end is not None
             and ro.end <= t
@@ -185,7 +399,6 @@ def advance_to(
             _complete_job(world, ro, ro.end, fx)
     fx.stores |= _progress_transfers(world, t, fx)
     world.clock.t = max(world.clock.t, t)
-    return fx
 
 
 def _progress_transfers(world: World, t: Minute, fx: Effects) -> set[str]:
@@ -234,6 +447,7 @@ def _receive(world: World, inbound_id: str, t: Minute, fx: Effects) -> None:
             else f"Special-order part received ({inbound.part_no})"
         )
         world.note(ro.id, t, "parts", f"{what}.")
+        mark_arrived(world, ro.id, inbound.part_no, t)
         resumable = ro.status == ROStatus.WAITING_ON_PARTS and _parts_ready(world, ro)
         if resumable:
             world.note(ro.id, t, "parts", "Parts arrived. Ready to resume.")
@@ -270,8 +484,12 @@ def _receive(world: World, inbound_id: str, t: Minute, fx: Effects) -> None:
 
 def _book(world: World, event: Event, fx: Effects) -> None:
     payload = dict(event.payload)
+    payload.pop("by", None)
     channel = str(payload.pop("channel", "online"))
-    spec = ROSpec.model_validate({**payload, "channel": channel})
+    try:
+        spec = ROSpec.model_validate({**payload, "channel": channel})
+    except ValueError as exc:
+        raise EventError(f"that booking isn't complete: {exc}") from exc
     if world.ro_by_number(spec.ro) is not None:
         raise EventError(f"RO {spec.ro} already exists")
     ro = ro_from_spec(world, event.store_id, spec, random.Random(f"{world.seed}-{spec.ro}"))
@@ -279,12 +497,36 @@ def _book(world: World, event: Event, fx: Effects) -> None:
     if event.type == EventType.WALK_IN:
         ro.opened_at = event.t
         ro.channel = "walk-in"
+    if ro.start is None and not ro.is_flex:
+        _squeeze_in(world, ro, event.t)
     notes = reserve_ro(world, ro, event.t)
     when = f" for {clock(ro.start)}" if ro.start is not None else ""
     world.note(ro.id, event.t, "booking", f"Booked {channel}{when}.", actor="customer")
     for n in notes:
         world.note(ro.id, event.t, "reserve", n)
     fx.touch(ro, Checkpoint.BOOKING)
+
+
+def _squeeze_in(world: World, ro: RepairOrder, t: Minute) -> None:
+    """No slot given (a walk-in): the advisor puts it in the first gap that fits today."""
+    busy: dict[str, list[Interval]] = {}
+    bay_busy: dict[str, list[Interval]] = {}
+    for other in world.ros_for(ro.store_id):
+        if other.id == ro.id or other.status not in OPEN_STATUSES:
+            continue
+        start = other.resume_at if other.status == ROStatus.WAITING_ON_PARTS else other.start
+        if other.tech_id and start is not None and other.end is not None:
+            busy.setdefault(other.tech_id, []).append(Interval(start=start, end=other.end))
+        if other.bay_id and other.status == ROStatus.WAITING_ON_PARTS and other.pinned:
+            bay_busy.setdefault(other.bay_id, []).append(Interval(start=t, end=other.end or 24 * 60))
+        elif other.bay_id and start is not None and other.end is not None:
+            bay_busy.setdefault(other.bay_id, []).append(Interval(start=start, end=other.end))
+    techs = [x for x in world.technicians_for(ro.store_id) if x.available]
+    greedy_schedule(
+        [ro], techs, world.bays_for(ro.store_id), busy, bay_busy, not_before=max(t, ro.arrival_time)
+    )
+    if ro.start is None:
+        world.note(ro.id, t, "plan", "No slot left today; it waits for a re-plan or tomorrow.")
 
 
 def _next_line_id(ro: RepairOrder) -> str:
@@ -329,6 +571,10 @@ def _add_line(world: World, event: Event, fx: Effects) -> None:
     parts_here = all(reserved_for_line(world, ro.id, line.id, lp.part_no) >= lp.qty for lp in line.parts)
     if not parts_here:
         line.status = LineStatus.WAITING_ON_PARTS
+        for lp in line.parts:
+            if reserved_for_line(world, ro.id, line.id, lp.part_no) < lp.qty:
+                found = "stall" if in_bay or world.mode == "reactive" else "write_up"
+                _log_shortage(world, ro, line.id, lp.part_no, event.t, found)
         if in_bay:
             ro.pinned = code in IMMOBILIZING_OPS
             pinned = " The vehicle can't leave the lift." if ro.pinned else ""
@@ -378,6 +624,7 @@ def _source(world: World, event: Event, fx: Effects) -> dict[str, Any]:
     try:
         if option.method == "superseded":
             use_superseded(world, ro, event.t, by)
+            mark_sourced(world, ro.id, line_id, option.part_no, event.t, "superseded", "shelf", 0.0)
             created["result"] = "Reserved the superseded part on the shelf."
         elif option.method in ("shuttle", "hot_shot", "courier"):
             xfer = request_transfer(world, ro, line_id, option, event.t, by)
@@ -390,6 +637,16 @@ def _source(world: World, event: Event, fx: Effects) -> dict[str, Any]:
                 f"{by} requested {xfer.qty_requested} × {xfer.part_no} from "
                 f"{world.stores[xfer.from_store].short_name}: {xfer.status.value}.",
             )
+            mark_sourced(
+                world,
+                ro.id,
+                line_id,
+                option.part_no,
+                event.t,
+                option.kind.value,
+                option.method,
+                option.freight,
+            )
             created["transfer_id"] = xfer.id
             created["result"] = (
                 xfer.messages[-1].text if xfer.messages else f"Requested from {option.source_name}."
@@ -397,6 +654,16 @@ def _source(world: World, event: Event, fx: Effects) -> dict[str, Any]:
             _tell_supplier(world, xfer, event.t)
         else:
             po = place_order(world, ro, line_id, option, event.t, by)
+            mark_sourced(
+                world,
+                ro.id,
+                line_id,
+                option.part_no,
+                event.t,
+                option.kind.value,
+                option.method,
+                option.freight,
+            )
             created["po_id"] = po.id
             created["result"] = f"Ordered from {po.vendor_name}."
     except (NegotiationError, OrderError) as exc:
@@ -515,6 +782,25 @@ def _apply_plan(world: World, event: Event, fx: Effects) -> dict[str, Any]:
     fx.stores.add(plan.store_id)
     fx.ros |= set(touched)
     moved = [c for c in plan.diff if c.kind != "source"]
+    world.bump(f"replanned_moves:{plan.store_id}", len(moved))
+
+    def noticed(c: Any) -> bool:
+        """A change the customer feels: told "not today", a waiting customer starting 15+ minutes
+        later, or a car now due back after its promise. A later start that still makes the promise
+        on a drop-off is invisible to them."""
+        r = world.repair_orders.get(c.ro_id)
+        if r is None or r.is_flex:
+            return False
+        if c.kind == "unscheduled":
+            return True
+        if c.before is None or c.after is None:
+            return False
+        if r.waiter and c.after.start - c.before.start >= 15:
+            return True
+        return c.after.end > r.promise_time >= c.before.end
+
+    noticed_moves = [c for c in moved if noticed(c)]
+    world.bump(f"customer_moves:{plan.store_id}", len(noticed_moves))
     return {
         "plan_id": plan.id,
         "previous": previous,
@@ -702,11 +988,21 @@ class _Seen:
         )
 
 
-def _settle(world: World, first: list[Event], fx: Effects, strict: Event | None, changed: set[str]) -> None:
-    """Run events, then let the autopilot react, until nothing new happens. Collects changed RO ids."""
+def _settle(
+    world: World,
+    first: list[Event],
+    fx: Effects,
+    strict: Event | None,
+    changed: set[str],
+    react: bool = False,
+) -> None:
+    """Run events, then let the autopilot react, until nothing new happens. Collects changed RO ids.
+
+    `react` runs one look even with no events (time passed and the shop changed on its own)."""
     pending = list(first)
-    for _ in range(MAX_ROUNDS):
-        if not pending:
+    home = first[0].store_id if first else world.main_store_id
+    for round_ in range(MAX_ROUNDS):
+        if not pending and not (react and round_ == 0):
             break
         follow: list[Event] = []
         for ev in pending:
@@ -723,10 +1019,11 @@ def _settle(world: World, first: list[Event], fx: Effects, strict: Event | None,
             world.publish_event(ev)
             follow += out.get("follow_ups", [])
         advance_to(world, world.clock.t, fx=fx, force=True)  # whatever just became possible starts now
-        for store_id in fx.stores or {first[0].store_id}:
+        for store_id in fx.stores or {home}:
             changed.update(evaluate_store(world, store_id, world.clock.t, fx.checkpoints))
         fx.checkpoints.clear()
-        pending = follow + autopilot(world, fx.stores or {first[0].store_id}, world.clock.t)
+        log_detected_shortages(world, fx.stores or {home})
+        pending = follow + autopilot(world, fx.stores or {home}, world.clock.t)
     for ev in pending:  # a runaway chain: whatever didn't get to run waits for a person instead
         action = world.actions.get(str(ev.payload.get("action_id", "")))
         if (
@@ -792,6 +1089,25 @@ def ingest(world: World, event: Event, seen: _Seen | None = None) -> Event:
     finally:
         _publish(world, seen, fx, changed | fx.ros, event.store_id)
     return event
+
+
+def tick(world: World, t: Minute) -> bool:
+    """Time passes with no new event: jobs start and finish, parts arrive, scheduled disruptions
+    land, and the autopilot reacts. Returns whether anything on the floor changed."""
+    if t <= world.clock.t:
+        return False
+    seen = _Seen.of(world)
+    fx = advance_to(world, t)
+    due = sorted((e for e in world.agenda if e.t <= t), key=lambda e: e.t)
+    world.agenda = [e for e in world.agenda if e.t > t]
+    changed: set[str] = set()
+    moved = bool(fx.ros or fx.transfers)
+    if moved:
+        world.version += 1  # the schedule moved under any plan made before now
+    if due or moved:
+        _settle(world, due, fx, strict=None, changed=changed, react=True)
+        _publish(world, seen, fx, changed | fx.ros, world.main_store_id)
+    return moved or bool(due)
 
 
 def snapshot(world: World) -> _Seen:

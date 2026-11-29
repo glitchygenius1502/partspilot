@@ -25,9 +25,14 @@ def reserved_for_line(world: World, ro_id: str, line_id: str, part_no: str) -> i
     return sum(r.qty for r in holds_for(world, ro_id, line_id, part_no))
 
 
-def reserve_ro(world: World, ro: RepairOrder, now: Minute) -> list[str]:
-    """Hold available stock (current number first, then superseded stock) for every open line part."""
+def reserve_ro(world: World, ro: RepairOrder, now: Minute, pick: bool = False) -> list[str]:
+    """Hold available stock (current number first, then superseded stock) for every open line part.
+
+    In the reactive baseline nothing is held ahead of time: stock is grabbed when the tech picks.
+    """
     notes: list[str] = []
+    if world.mode == "reactive" and not pick:
+        return notes
     if ro.status not in HOLDING:
         return notes  # finished, cancelled or no-show jobs never claim stock
     if ro.is_flex and ro.start is None:

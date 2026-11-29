@@ -11,10 +11,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from app import __version__
 from app.api import (
     routes_governance,
+    routes_impact,
     routes_meta,
     routes_plan,
     routes_sessions,
     routes_shop,
+    routes_sim,
     routes_sourcing,
     routes_world,
     ws,
@@ -54,6 +56,8 @@ def create_app() -> FastAPI:
         routes_sourcing.router,
         routes_plan.router,
         routes_governance.router,
+        routes_sim.router,
+        routes_impact.router,
         ws.router,
     ):
         app.include_router(router)

@@ -25,6 +25,7 @@ from app.domain.models import (
     InboundStatus,
     Interval,
     InventoryLot,
+    PayType,
     RepairOrder,
     ROStatus,
     SourceKind,
@@ -301,7 +302,14 @@ def _ensure_main_store_coverage(world: World, spec: ScenarioSpec) -> None:
         lot.on_hand = max(lot.on_hand, qty + lot.safety_stock + 1)
 
 
-def _generate_store_day(world: World, store_id: str, rng: random.Random, count: int) -> None:
+def _generate_store_day(
+    world: World,
+    store_id: str,
+    rng: random.Random,
+    count: int,
+    prefix: str | None = None,
+    realistic_promises: bool = False,
+) -> None:
     ops, weights = zip(*GEN_MIX, strict=True)
     store = world.stores[store_id]
     candidates: list[RepairOrder] = []
@@ -320,14 +328,22 @@ def _generate_store_day(world: World, store_id: str, rng: random.Random, count: 
         if plat.id == "camry25" and code.startswith("BRK-F"):
             code = "OIL-SYN"  # keep the scripted Camry pad story deterministic
         arrive = store.open_time + rng.choice(range(0, 6 * 60, 15))
+        waiter = rng.random() < (0.3 if realistic_promises else 0.25)
+        promise = 17 * 60
+        if realistic_promises:
+            hours = OP_CODES[code].flat_rate_hours
+            promise = min(
+                17 * 60 + 30, arrive + int(hours * 60) + (60 if waiter else rng.choice([120, 180, 240]))
+            )
+            promise = max(promise, arrive + 60)
         spec = ROSpec(
-            ro=f"{store_id[0].upper()}{2300 + n}",
+            ro=f"{prefix or store_id[0].upper()}{2300 + n}",
             cust=f"{rng.choice(FIRST)} {rng.choice(LAST)}",
             veh=(plat.id, year, rng.choice(TRIMS[plat.model]), miles),
             ops=[code],
-            waiter=rng.random() < 0.25,
+            waiter=waiter,
             arrive=f"{arrive // 60:02d}:{arrive % 60:02d}",
-            promise="17:00",
+            promise=f"{promise // 60:02d}:{promise % 60:02d}",
         )
         candidates.append(ro_from_spec(world, store_id, spec, rng))
     busy: dict[str, list[Interval]] = {}
@@ -371,10 +387,8 @@ def _add_inbound(world: World, spec: ScenarioSpec) -> None:
         )
 
 
-def build_world(scenario: str = "demo_day", seed: int = 42) -> World:
-    spec = load_scenario(scenario)
-    rng = random.Random(seed)
-    world = World(seed=seed, scenario=scenario, main_store_id=spec.main_store)
+def _base_world(scenario: str, seed: int, main_store: str, rng: random.Random) -> World:
+    world = World(seed=seed, scenario=scenario, main_store_id=main_store)
     world.stores = {s.id: s.model_copy(deep=True) for s in seed_static.STORES}
     world.bays = {b.id: b.model_copy(deep=True) for b in seed_static.BAYS}
     world.technicians = {t.id: t.model_copy(deep=True) for t in seed_static.TECHNICIANS}
@@ -388,6 +402,28 @@ def build_world(scenario: str = "demo_day", seed: int = 42) -> World:
     world.parts = build_parts()
     _index_parts(world)
     _generate_inventory(world, rng)
+    return world
+
+
+def _open_day(world: World, start: int) -> World:
+    """Morning state: everything booked before today holds its parts; walk-ins reserve at write-up."""
+    world.clock.t = min(ro.arrival_time for ro in world.repair_orders.values())
+    for ro in sorted(world.repair_orders.values(), key=lambda r: (r.opened_at or 0, r.arrival_time)):
+        if ro.opened_at is None:
+            ro.booked_at = 0
+        if ro.status == ROStatus.SCHEDULED and (ro.opened_at is None or ro.opened_at <= start):
+            reserve_ro(world, ro, ro.opened_at or 0)
+    advance_to(world, start, emit=False)
+    world.clock.t = start
+    settle_new_world(world, start)
+    world.events.clear()  # the morning state (including the autopilot's first pass) is the replay baseline
+    return world
+
+
+def build_world(scenario: str = "demo_day", seed: int = 42) -> World:
+    spec = load_scenario(scenario)
+    rng = random.Random(seed)
+    world = _base_world(scenario, seed, spec.main_store, rng)
     _apply_inventory_overrides(world, spec)
 
     for ro_spec in spec.ros:
@@ -404,17 +440,42 @@ def build_world(scenario: str = "demo_day", seed: int = 42) -> World:
         for s in spec.script
     ]
     world.script_payloads = {s.id: s.payload for s in spec.script}
+    return _open_day(world, parse_clock(spec.start_clock))
 
-    # Morning state: everything booked before today holds its parts; walk-ins reserve at write-up.
-    start = parse_clock(spec.start_clock)
-    world.clock.t = min(ro.arrival_time for ro in world.repair_orders.values())
-    for ro in sorted(world.repair_orders.values(), key=lambda r: (r.opened_at or 0, r.arrival_time)):
-        if ro.opened_at is None:
-            ro.booked_at = 0
-        if ro.status == ROStatus.SCHEDULED and (ro.opened_at is None or ro.opened_at <= start):
-            reserve_ro(world, ro, ro.opened_at or 0)
-    advance_to(world, start, emit=False)
-    world.clock.t = start
-    settle_new_world(world, start)
-    world.events.clear()  # the morning state (including the autopilot's first pass) is the replay baseline
-    return world
+
+FLEX_OPS = [("PDI", "New inventory", 2024), ("RECON", "Used inventory", 2020)]
+
+
+def build_random_day(seed: int, main_store: str = "downtown") -> World:
+    """A different, ordinary day at the same dealer group: its own mix of work, stock and walk-ins.
+
+    Background stock is not topped up, so the shortages are whatever the shelf and the day produce."""
+    rng = random.Random(seed)
+    world = _base_world("random_day", seed, main_store, rng)
+    _generate_store_day(world, main_store, rng, 52, prefix="R", realistic_promises=True)
+    for n in range(rng.randint(3, 5)):
+        op, cust, year = FLEX_OPS[n % 2]
+        plat = rng.choice([p for p in PLATFORMS.values() if p.powertrain != "ev"])
+        ro_from_spec(
+            world,
+            main_store,
+            ROSpec(
+                ro=f"I-{5100 + n}",
+                cust=cust,
+                veh=(
+                    plat.id,
+                    year,
+                    rng.choice(TRIMS[plat.model]),
+                    12 if op == "PDI" else rng.randint(30000, 70000),
+                ),
+                ops=[op],
+                pay=PayType.INTERNAL,
+                flex=True,
+                arrive="07:00",
+                promise="18:00",
+            ),
+            rng,
+        )
+    _generate_store_day(world, "northgate", rng, 14)
+    _generate_store_day(world, "westside", rng, 10)
+    return _open_day(world, world.stores[main_store].open_time)

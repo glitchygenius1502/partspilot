@@ -129,6 +129,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/impact/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Report
+         * @description The Monte Carlo report (`python -m app.sim.montecarlo`), with per-day rows trimmed.
+         */
+        get: operations["report_api_impact_report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/impact/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Today
+         * @description Replay this session's day (what has happened plus the moments still scripted) both ways.
+         */
+        post: operations["today_api_impact_today_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/messages/{message_id}/reply": {
         parameters: {
             query?: never;
@@ -448,6 +488,42 @@ export interface paths {
         put?: never;
         /** Count */
         post: operations["count_api_shelf_checks__check_id__count_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sim/clock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Clock */
+        get: operations["get_clock_api_sim_clock_get"];
+        put?: never;
+        /** Control Clock */
+        post: operations["control_clock_api_sim_clock_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sim/disruptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Disruptions */
+        get: operations["disruptions_api_sim_disruptions_get"];
+        put?: never;
+        /** Disrupt */
+        post: operations["disrupt_api_sim_disruptions_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1002,6 +1078,43 @@ export interface components {
          * @enum {string}
          */
         Checkpoint: "booking" | "write_up" | "monitor" | "stall";
+        /** ClockIn */
+        ClockIn: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "play" | "pause" | "step" | "jump" | "disruptions";
+            /** Minutes */
+            minutes?: number | null;
+            /** On */
+            on?: boolean | null;
+            /** Speed */
+            speed?: number | null;
+            /** To */
+            to?: number | null;
+        };
+        /** ClockState */
+        ClockState: {
+            /**
+             * Day Over
+             * @default false
+             */
+            day_over: boolean;
+            /**
+             * Disruptions
+             * @default false
+             */
+            disruptions: boolean;
+            /** Paused For */
+            paused_for: string | null;
+            /** Running */
+            running: boolean;
+            /** Speed */
+            speed: number;
+            /** T */
+            t: number;
+        };
         /** CountIn */
         CountIn: {
             /** Found */
@@ -1076,6 +1189,12 @@ export interface components {
             /** Store Id */
             store_id: string;
         };
+        /** DayRun */
+        DayRun: {
+            /** Hourly */
+            hourly: components["schemas"]["Sample"][];
+            kpis: components["schemas"]["Kpis"];
+        };
         /** DecideIn */
         DecideIn: {
             /** Body */
@@ -1103,6 +1222,37 @@ export interface components {
              * @default
              */
             note: string;
+        };
+        /** DisruptIn */
+        DisruptIn: {
+            /** Kind */
+            kind: string;
+        };
+        /** DisruptOut */
+        DisruptOut: {
+            event: components["schemas"]["Event"];
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+            /** Text */
+            text: string;
+        };
+        /** Disruption */
+        Disruption: {
+            /** Available */
+            available: boolean;
+            /** Detail */
+            detail: string;
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+            /**
+             * Why
+             * @default
+             */
+            why: string;
         };
         /** Event */
         Event: {
@@ -1273,6 +1423,60 @@ export interface components {
             safety_stock: number;
             /** Store Id */
             store_id: string;
+        };
+        /**
+         * Kpis
+         * @description The numbers for one store's day (definitions in docs/IMPLEMENTATION_PLAN.md §5.6).
+         */
+        Kpis: {
+            /** Caught Early */
+            caught_early: number;
+            /** Caught Early Rate */
+            caught_early_rate: number;
+            /**
+             * Customer Moves
+             * @default 0
+             */
+            customer_moves: number;
+            /** Expedite Freight */
+            expedite_freight: number;
+            /** Fill By Source */
+            fill_by_source: {
+                [key: string]: number;
+            };
+            /** Flagged Hours */
+            flagged_hours: number;
+            /** Idle Tech Hours */
+            idle_tech_hours: number;
+            /**
+             * Jobs Done
+             * @default 0
+             */
+            jobs_done: number;
+            /** Labor Gross Profit */
+            labor_gross_profit: number;
+            /** Median Time To Source */
+            median_time_to_source: number | null;
+            /** Promise Kept Rate */
+            promise_kept_rate: number;
+            /** Promises Due */
+            promises_due: number;
+            /** Promises Kept */
+            promises_kept: number;
+            /** Replanned Moves */
+            replanned_moves: number;
+            /** Shortages */
+            shortages: number;
+            /** Stall Minutes */
+            stall_minutes: number;
+            /** Stalls */
+            stalls: number;
+            /** Unplanned Pushes */
+            unplanned_pushes: number;
+            /** Window End */
+            window_end: number;
+            /** Window Start */
+            window_start: number;
         };
         /** LineAuthorization */
         LineAuthorization: {
@@ -1875,6 +2079,8 @@ export interface components {
              * @default phone
              */
             channel: string;
+            /** Completed At */
+            completed_at: number | null;
             /** Customer Id */
             customer_id: string;
             /**
@@ -2029,6 +2235,21 @@ export interface components {
          * @enum {string}
          */
         Role: "service_manager" | "parts_manager" | "advisor" | "technician" | "customer";
+        /** Sample */
+        Sample: {
+            /** Flagged Hours */
+            flagged_hours: number;
+            /** Idle Tech Hours */
+            idle_tech_hours: number;
+            /** Promises Due */
+            promises_due: number;
+            /** Promises Kept */
+            promises_kept: number;
+            /** T */
+            t: number;
+            /** Waiting On Parts */
+            waiting_on_parts: number;
+        };
         /**
          * SchemaBundle
          * @description Not called at runtime; exists so every shared model is emitted into OpenAPI for TS codegen.
@@ -2440,6 +2661,20 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** TodayOut */
+        TodayOut: {
+            /** Clock */
+            clock: number;
+            /** Events Replayed */
+            events_replayed: number;
+            live: components["schemas"]["Kpis"];
+            partspilot: components["schemas"]["DayRun"];
+            reactive: components["schemas"]["DayRun"];
+            /** Scripted Ahead */
+            scripted_ahead: number;
+            /** Store Id */
+            store_id: string;
+        };
         /** TransferBook */
         TransferBook: {
             /** Receiving */
@@ -2653,11 +2888,18 @@ export interface components {
             /** Clock */
             clock: number;
             /**
+             * Disruptions
+             * @default false
+             */
+            disruptions: boolean;
+            /**
              * Kind
              * @default clock
              * @constant
              */
             kind: "clock";
+            /** Paused For */
+            paused_for: string | null;
             /** Running */
             running: boolean;
             /** Speed */
@@ -2961,6 +3203,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Health"];
+                };
+            };
+        };
+    };
+    report_api_impact_report_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    today_api_impact_today_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TodayOut"];
                 };
             };
         };
@@ -3493,6 +3777,112 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ShelfCheck"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_clock_api_sim_clock_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClockState"];
+                };
+            };
+        };
+    };
+    control_clock_api_sim_clock_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClockIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClockState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disruptions_api_sim_disruptions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Disruption"][];
+                };
+            };
+        };
+    };
+    disrupt_api_sim_disruptions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisruptIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisruptOut"];
                 };
             };
             /** @description Validation Error */

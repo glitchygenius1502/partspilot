@@ -13,6 +13,8 @@ interface LiveState {
   clock: number
   running: boolean
   speed: number
+  pausedFor: string | null
+  disruptions: boolean
   events: WorldEvent[]
   lastMessageAt: number | null
 }
@@ -21,7 +23,9 @@ export const useLive = create<LiveState>(() => ({
   status: "idle",
   clock: 450,
   running: false,
-  speed: 1,
+  speed: 60,
+  pausedFor: null,
+  disruptions: false,
   events: [],
   lastMessageAt: null,
 }))
@@ -65,7 +69,13 @@ function handle(message: WsMessage) {
       useLive.setState({ status: "live", clock: message.clock })
       break
     case "clock":
-      useLive.setState({ clock: message.clock, running: message.running, speed: message.speed })
+      useLive.setState({
+        clock: message.clock,
+        running: message.running,
+        speed: message.speed,
+        pausedFor: message.paused_for,
+        disruptions: message.disruptions,
+      })
       break
     case "event": {
       const event = message.event

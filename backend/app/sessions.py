@@ -10,6 +10,7 @@ from uuid import uuid4
 
 from app.data.adapter import MockArc
 from app.data.scenario import build_world
+from app.sim.clock import SimRunner
 from app.sim.world import World
 
 
@@ -20,9 +21,20 @@ class Session:
     arc: MockArc
     created_at: float = field(default_factory=time.time)
     last_seen: float = field(default_factory=time.time)
+    _runner: SimRunner | None = None
 
     def touch(self) -> None:
         self.last_seen = time.time()
+
+    @property
+    def runner(self) -> SimRunner:
+        if self._runner is None:
+            self._runner = SimRunner(self.world)
+        return self._runner
+
+    def close(self) -> None:
+        if self._runner is not None:
+            self._runner.pause()
 
 
 class SessionLimitReached(Exception):
@@ -51,6 +63,7 @@ class SessionManager:
             return None
         if time.time() - session.last_seen > self._ttl_s:
             self._sessions.pop(session_id, None)
+            session.close()
             return None
         session.touch()
         return session
@@ -59,7 +72,9 @@ class SessionManager:
         now = time.time()
         expired = [sid for sid, s in self._sessions.items() if now - s.last_seen > self._ttl_s]
         for sid in expired:
-            self._sessions.pop(sid, None)
+            gone = self._sessions.pop(sid, None)
+            if gone is not None:
+                gone.close()
         return len(expired)
 
     def __len__(self) -> int:

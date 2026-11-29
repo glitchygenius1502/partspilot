@@ -38,6 +38,9 @@
   --brand: #00c3b4;
   --brand-hover: #00b2a4;
   --brand-ink: #007a71;
+  /* Charts (validated: scripts/validate_palette.js; baseline gray is the de-emphasis role) */
+  --chart-accent: #008e81;
+  --chart-base: #c4beb8;
   --brand-contrast: #021f1d;
   --brand-soft: color-mix(in oklab, #00c3b4 13%, transparent);
 
@@ -117,6 +120,8 @@
   --brand: #00c3b4;
   --brand-hover: #19d3c4;
   --brand-ink: #3fd9cc;
+  --chart-accent: #14a99c;
+  --chart-base: #55524f;
   --brand-contrast: #021f1d;
   --brand-soft: color-mix(in oklab, #00c3b4 16%, transparent);
 

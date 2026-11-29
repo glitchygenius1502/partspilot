@@ -17,6 +17,7 @@ from app.engine.optimizer.cpsat import solve
 from app.engine.optimizer.planner import PlanError, make_plan
 from app.engine.optimizer.problem import Pin, build_problem
 from app.engine.optimizer.run import replan
+from app.sim.clock import REVIEW
 from app.sim.handlers import EventError, publish_changes, snapshot
 from app.sim.world import World
 from app.time_fmt import clock
@@ -64,6 +65,8 @@ async def propose(store_id: str, body: PlanRequest, ctx: Ctx) -> Plan:
             raise HTTPException(status.HTTP_409_CONFLICT, reason)
     pins = [Pin(**p.model_dump()) for p in body.pins]
     forced = {(f.ro_id, f.line_id, f.part_no): f.option_id for f in body.forced}
+    if ctx.session.runner.running:  # the shop shouldn't move while a person reviews a plan for it
+        ctx.session.runner.pause(REVIEW)
     base_version = w.version  # anything that lands during the solve makes this plan stale, not wrong
     problem, solution = await asyncio.to_thread(replan, w, store_id, w.clock.t, pins, forced)
     try:
@@ -116,6 +119,7 @@ async def apply(plan_id: str, ctx: Ctx) -> Plan:
         ctx.session.arc.ingest(event, seen)
     except EventError as exc:
         raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
+    ctx.session.runner.resume_after(REVIEW)
     return plan
 
 
@@ -127,6 +131,7 @@ async def discard(plan_id: str, ctx: Ctx) -> Plan:
     _require(ctx, plan.store_id)
     if plan.status == "proposed":
         plan.status = "discarded"
+    ctx.session.runner.resume_after(REVIEW)
     return plan
 
 

@@ -691,6 +691,123 @@
         "title": "Checkpoint",
         "type": "string"
       },
+      "ClockIn": {
+        "properties": {
+          "action": {
+            "enum": [
+              "play",
+              "pause",
+              "step",
+              "jump",
+              "disruptions"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "maximum": 240.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes"
+          },
+          "on": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "On"
+          },
+          "speed": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 600.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speed"
+          },
+          "to": {
+            "anyOf": [
+              {
+                "maximum": 1440.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "ClockIn",
+        "type": "object"
+      },
+      "ClockState": {
+        "properties": {
+          "day_over": {
+            "default": false,
+            "title": "Day Over",
+            "type": "boolean"
+          },
+          "disruptions": {
+            "default": false,
+            "title": "Disruptions",
+            "type": "boolean"
+          },
+          "paused_for": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paused For"
+          },
+          "running": {
+            "title": "Running",
+            "type": "boolean"
+          },
+          "speed": {
+            "title": "Speed",
+            "type": "number"
+          },
+          "t": {
+            "title": "T",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "t",
+          "running",
+          "speed",
+          "paused_for",
+          "disruptions",
+          "day_over"
+        ],
+        "title": "ClockState",
+        "type": "object"
+      },
       "CountIn": {
         "properties": {
           "found": {
@@ -906,6 +1023,26 @@
         "title": "CustomerMessage",
         "type": "object"
       },
+      "DayRun": {
+        "properties": {
+          "hourly": {
+            "items": {
+              "$ref": "#/components/schemas/Sample"
+            },
+            "title": "Hourly",
+            "type": "array"
+          },
+          "kpis": {
+            "$ref": "#/components/schemas/Kpis"
+          }
+        },
+        "required": [
+          "kpis",
+          "hourly"
+        ],
+        "title": "DayRun",
+        "type": "object"
+      },
       "DecideIn": {
         "properties": {
           "body": {
@@ -961,6 +1098,81 @@
           "decision"
         ],
         "title": "DecisionIn",
+        "type": "object"
+      },
+      "DisruptIn": {
+        "properties": {
+          "kind": {
+            "maxLength": 40,
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "DisruptIn",
+        "type": "object"
+      },
+      "DisruptOut": {
+        "properties": {
+          "event": {
+            "$ref": "#/components/schemas/Event"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "label",
+          "text",
+          "event"
+        ],
+        "title": "DisruptOut",
+        "type": "object"
+      },
+      "Disruption": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "why": {
+            "default": "",
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "label",
+          "detail",
+          "available",
+          "why"
+        ],
+        "title": "Disruption",
         "type": "object"
       },
       "Event": {
@@ -1426,6 +1638,127 @@
           "adjustment_rate"
         ],
         "title": "InventoryLot",
+        "type": "object"
+      },
+      "Kpis": {
+        "description": "The numbers for one store's day (definitions in docs/IMPLEMENTATION_PLAN.md \u00a75.6).",
+        "properties": {
+          "caught_early": {
+            "title": "Caught Early",
+            "type": "integer"
+          },
+          "caught_early_rate": {
+            "title": "Caught Early Rate",
+            "type": "number"
+          },
+          "customer_moves": {
+            "default": 0,
+            "title": "Customer Moves",
+            "type": "integer"
+          },
+          "expedite_freight": {
+            "title": "Expedite Freight",
+            "type": "number"
+          },
+          "fill_by_source": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Fill By Source",
+            "type": "object"
+          },
+          "flagged_hours": {
+            "title": "Flagged Hours",
+            "type": "number"
+          },
+          "idle_tech_hours": {
+            "title": "Idle Tech Hours",
+            "type": "number"
+          },
+          "jobs_done": {
+            "default": 0,
+            "title": "Jobs Done",
+            "type": "integer"
+          },
+          "labor_gross_profit": {
+            "title": "Labor Gross Profit",
+            "type": "number"
+          },
+          "median_time_to_source": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Time To Source"
+          },
+          "promise_kept_rate": {
+            "title": "Promise Kept Rate",
+            "type": "number"
+          },
+          "promises_due": {
+            "title": "Promises Due",
+            "type": "integer"
+          },
+          "promises_kept": {
+            "title": "Promises Kept",
+            "type": "integer"
+          },
+          "replanned_moves": {
+            "title": "Replanned Moves",
+            "type": "integer"
+          },
+          "shortages": {
+            "title": "Shortages",
+            "type": "integer"
+          },
+          "stall_minutes": {
+            "title": "Stall Minutes",
+            "type": "integer"
+          },
+          "stalls": {
+            "title": "Stalls",
+            "type": "integer"
+          },
+          "unplanned_pushes": {
+            "title": "Unplanned Pushes",
+            "type": "integer"
+          },
+          "window_end": {
+            "title": "Window End",
+            "type": "integer"
+          },
+          "window_start": {
+            "title": "Window Start",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "window_start",
+          "window_end",
+          "idle_tech_hours",
+          "flagged_hours",
+          "labor_gross_profit",
+          "promises_due",
+          "promises_kept",
+          "promise_kept_rate",
+          "stalls",
+          "stall_minutes",
+          "shortages",
+          "caught_early",
+          "caught_early_rate",
+          "median_time_to_source",
+          "expedite_freight",
+          "unplanned_pushes",
+          "replanned_moves",
+          "customer_moves",
+          "fill_by_source",
+          "jobs_done"
+        ],
+        "title": "Kpis",
         "type": "object"
       },
       "LineAuthorization": {
@@ -2984,6 +3317,17 @@
             "title": "Channel",
             "type": "string"
           },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
           "customer_id": {
             "title": "Customer Id",
             "type": "string"
@@ -3161,6 +3505,7 @@
           "pinned",
           "declined",
           "stall_remaining",
+          "completed_at",
           "opened_at",
           "booked_at",
           "channel",
@@ -3400,6 +3745,44 @@
         ],
         "title": "Role",
         "type": "string"
+      },
+      "Sample": {
+        "properties": {
+          "flagged_hours": {
+            "title": "Flagged Hours",
+            "type": "number"
+          },
+          "idle_tech_hours": {
+            "title": "Idle Tech Hours",
+            "type": "number"
+          },
+          "promises_due": {
+            "title": "Promises Due",
+            "type": "integer"
+          },
+          "promises_kept": {
+            "title": "Promises Kept",
+            "type": "integer"
+          },
+          "t": {
+            "title": "T",
+            "type": "integer"
+          },
+          "waiting_on_parts": {
+            "title": "Waiting On Parts",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "t",
+          "flagged_hours",
+          "idle_tech_hours",
+          "waiting_on_parts",
+          "promises_due",
+          "promises_kept"
+        ],
+        "title": "Sample",
+        "type": "object"
       },
       "SchemaBundle": {
         "description": "Not called at runtime; exists so every shared model is emitted into OpenAPI for TS codegen.",
@@ -4421,6 +4804,46 @@
         "title": "TimelineEntry",
         "type": "object"
       },
+      "TodayOut": {
+        "properties": {
+          "clock": {
+            "title": "Clock",
+            "type": "integer"
+          },
+          "events_replayed": {
+            "title": "Events Replayed",
+            "type": "integer"
+          },
+          "live": {
+            "$ref": "#/components/schemas/Kpis"
+          },
+          "partspilot": {
+            "$ref": "#/components/schemas/DayRun"
+          },
+          "reactive": {
+            "$ref": "#/components/schemas/DayRun"
+          },
+          "scripted_ahead": {
+            "title": "Scripted Ahead",
+            "type": "integer"
+          },
+          "store_id": {
+            "title": "Store Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "store_id",
+          "clock",
+          "events_replayed",
+          "scripted_ahead",
+          "reactive",
+          "partspilot",
+          "live"
+        ],
+        "title": "TodayOut",
+        "type": "object"
+      },
       "TransferBook": {
         "properties": {
           "receiving": {
@@ -4971,11 +5394,27 @@
             "title": "Clock",
             "type": "integer"
           },
+          "disruptions": {
+            "default": false,
+            "title": "Disruptions",
+            "type": "boolean"
+          },
           "kind": {
             "const": "clock",
             "default": "clock",
             "title": "Kind",
             "type": "string"
+          },
+          "paused_for": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paused For"
           },
           "running": {
             "title": "Running",
@@ -4990,7 +5429,9 @@
           "kind",
           "clock",
           "running",
-          "speed"
+          "speed",
+          "paused_for",
+          "disruptions"
         ],
         "title": "WsClock",
         "type": "object"
@@ -5543,6 +5984,62 @@
         "summary": "Health",
         "tags": [
           "meta"
+        ]
+      }
+    },
+    "/api/impact/report": {
+      "get": {
+        "description": "The Monte Carlo report (`python -m app.sim.montecarlo`), with per-day rows trimmed.",
+        "operationId": "report_api_impact_report_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Report Api Impact Report Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Report",
+        "tags": [
+          "impact"
+        ]
+      }
+    },
+    "/api/impact/today": {
+      "post": {
+        "description": "Replay this session's day (what has happened plus the moments still scripted) both ways.",
+        "operationId": "today_api_impact_today_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodayOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Today",
+        "tags": [
+          "impact"
         ]
       }
     },
@@ -6389,6 +6886,150 @@
         "summary": "Count",
         "tags": [
           "governance"
+        ]
+      }
+    },
+    "/api/sim/clock": {
+      "get": {
+        "operationId": "get_clock_api_sim_clock_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClockState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Clock",
+        "tags": [
+          "simulator"
+        ]
+      },
+      "post": {
+        "operationId": "control_clock_api_sim_clock_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClockIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClockState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Control Clock",
+        "tags": [
+          "simulator"
+        ]
+      }
+    },
+    "/api/sim/disruptions": {
+      "get": {
+        "operationId": "disruptions_api_sim_disruptions_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Disruption"
+                  },
+                  "title": "Response Disruptions Api Sim Disruptions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Disruptions",
+        "tags": [
+          "simulator"
+        ]
+      },
+      "post": {
+        "operationId": "disrupt_api_sim_disruptions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisruptIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisruptOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Disrupt",
+        "tags": [
+          "simulator"
         ]
       }
     },

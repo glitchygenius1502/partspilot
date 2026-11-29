@@ -41,6 +41,7 @@ from app.engine.eligibility import duration_minutes
 from app.engine.policy import decide
 from app.engine.reservations import issue_line_parts, reserve_ro, reserved_for_line
 from app.sim.effects import Effects
+from app.sim.worklog import open_work
 from app.sim.world import World
 from app.time_fmt import clock
 
@@ -571,6 +572,7 @@ def authorize_line(
                 ln.status = LineStatus.IN_PROGRESS
         ro.resume_at = t
         ro.end = t + max(15, ro.stall_remaining or 15)
+        open_work(world, ro, t)
         world.note(ro.id, t, "start", "Back to the rest of the work.")
     elif ro.status == ROStatus.IN_PROGRESS and ro.end is not None and ro.end < t:
         ro.end = t

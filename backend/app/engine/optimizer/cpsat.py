@@ -25,15 +25,17 @@ CENTS = 100
 GRID = 5
 WORKERS = max(4, min(12, (os.cpu_count() or 4) - 2))
 DETERMINISTIC_UNITS_PER_S = 1.0  # single-worker CP-SAT work units per second of budget
-LATE_PER_MIN = {True: 2.50, False: 0.50}  # waiter, drop-off ($/minute late)
-BREACH = {True: 150.0, False: 60.0}  # fixed cost of missing a promise at all
+# Customer promises outrank internal work: an hour late on a drop-off ($240) costs more than a
+# two-hour recon is worth today ($127), so backlog only ever fills time customers don't need.
+LATE_PER_MIN = {True: 3.00, False: 1.50}  # waiter, drop-off ($/minute late)
+BREACH = {True: 250.0, False: 150.0}  # fixed cost of missing a promise at all (CSI, a call, maybe a loaner)
 SWITCH_PENALTY = 45.0  # moving a planned job to another tech or bay
 LATER_PER_MIN = 1.00  # pushing planned work later (customers and techs planned around it)
 EARLIER_PER_MIN = 0.10  # pulling planned work earlier (cheap: customers like early)
 HANDOFF_PENALTY = 25.0  # a different tech picking up a half-done job
 MOVE_FIXED = 10.0  # any time move at all: people have to be told
 EARLY_BONUS_PER_MIN = 0.01  # tie-breaker: finish customer work earlier when it's free to
-UNSCHEDULED_PENALTY = 300.0  # rebooking a customer, on top of the lost labor
+UNSCHEDULED_PENALTY = 800.0  # telling a customer "not today", on top of the lost labor
 OVERNIGHT_PENALTY = (
     450.0  # a torn-down car stuck overnight: rental, CSI hit, and its lift blocked tomorrow morning
 )
@@ -67,7 +69,7 @@ def _horizon(p: Problem) -> int:
     return max(end for end, _ in ((s[1], 0) for s in p.techs.values())) if p.techs else p.close
 
 
-def solve(p: Problem, time_limit: float = 3.0) -> Solution:
+def solve(p: Problem, time_limit: float = 3.0, deterministic: bool | None = None) -> Solution:
     started = time.perf_counter()
     m = cp_model.CpModel()
     horizon = _horizon(p)  # nothing can run past the last shift
@@ -258,7 +260,7 @@ def solve(p: Problem, time_limit: float = 3.0) -> Solution:
 
     solver = cp_model.CpSolver()
     solver.parameters.random_seed = 7
-    if get_settings().solver_deterministic:
+    if get_settings().solver_deterministic if deterministic is None else deterministic:
         solver.parameters.num_workers = 1
         solver.parameters.max_deterministic_time = time_limit * DETERMINISTIC_UNITS_PER_S
         solver.parameters.max_time_in_seconds = time_limit * 20  # a safety net only

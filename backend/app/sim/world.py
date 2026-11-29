@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass, field
 from typing import Any
+from uuid import uuid4
 
 from app.domain.events import Event
 from app.domain.governance import CustomerMessage, Notification, ShelfCheck, StorePolicy
@@ -28,6 +29,7 @@ from app.domain.models import (
     Vehicle,
     Vendor,
 )
+from app.domain.sim import ShortageEpisode, WorkSegment
 from app.domain.sourcing import PurchaseOrder, SharePolicy, TransferRequest
 from app.domain.ws import WsClock, WsDelta, WsEvent, WsHello, WsPong, WsResync
 
@@ -39,7 +41,7 @@ SUBSCRIBER_BUFFER = 1000
 class Clock:
     t: Minute = 450
     running: bool = False
-    speed: float = 1.0
+    speed: float = 60.0  # simulated seconds per real second (60× = a shop minute each second)
 
 
 @dataclass
@@ -80,7 +82,17 @@ class World:
     notifications: list[Notification] = field(default_factory=list)
     shelf_checks: dict[str, ShelfCheck] = field(default_factory=dict)
     audit_originals: dict[int, str] = field(default_factory=dict)  # tamper-test bookkeeping (demo only)
+    uid: str = field(default_factory=lambda: uuid4().hex)  # stable identity (object ids get reused)
     flags: set[str] = field(default_factory=set)  # one-time notes already written (keeps timelines quiet)
+    # Simulation: how the shop runs and what actually happened.
+    mode: str = "partspilot"  # or "reactive": the baseline, how dealers work without PartsPilot
+    work_log: list[WorkSegment] = field(default_factory=list)
+    shortages: list[ShortageEpisode] = field(default_factory=list)
+    metrics: dict[str, int] = field(default_factory=dict)
+    phantom: dict[tuple[str, str], int] = field(
+        default_factory=dict
+    )  # units the system shows but the shelf lacks
+    agenda: list[Event] = field(default_factory=list)  # disruptions waiting for their time (random days)
     script_payloads: dict[str, dict[str, Any]] = field(default_factory=dict)
     version: int = 0  # bumps on every ingested event; plans are only valid for the version they saw
     plans_seq: int = 0
@@ -129,6 +141,9 @@ class World:
         self.publish(WsEvent(event=event))
 
     # --- Read helpers --------------------------------------------------------------------------
+
+    def bump(self, metric: str, by: int = 1) -> None:
+        self.metrics[metric] = self.metrics.get(metric, 0) + by
 
     def next_id(self, prefix: str) -> str:
         self._seq += 1
