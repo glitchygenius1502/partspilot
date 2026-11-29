@@ -2,6 +2,7 @@ import { Toaster as Sonner, type ToasterProps } from "sonner"
 import { CheckCircleIcon, InfoIcon, WarningIcon, XCircleIcon, SpinnerIcon } from "@phosphor-icons/react"
 import { useSyncExternalStore } from "react"
 
+import { useStory } from "@/lib/story"
 import { useTheme } from "@/lib/theme"
 
 const NARROW = "(max-width: 640px)"
@@ -15,12 +16,13 @@ const Toaster = ({ ...props }: ToasterProps) => {
   const theme = useTheme((s) => s.resolved)
   // On a phone the bottom is where you type and hold the mic, so toasts drop in from the top.
   const narrow = useSyncExternalStore(subscribe, () => window.matchMedia(NARROW).matches, () => false)
+  const story = useStory((s) => s.playing) // the story's captions own the bottom of the screen
 
   return (
     <Sonner
       theme={theme}
       className="toaster group"
-      position={narrow ? "top-center" : "bottom-center"}
+      position={narrow || story ? "top-center" : "bottom-center"}
       icons={{
         success: <CheckCircleIcon weight="fill" className="size-4 text-ok" />,
         info: <InfoIcon weight="fill" className="size-4 text-info" />,

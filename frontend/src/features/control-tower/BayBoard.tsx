@@ -119,6 +119,7 @@ export function BayBoard({
       ref={ref}
       className="relative"
       role="grid"
+      data-tour="board"
       aria-label="Bay timeline"
       aria-rowcount={ordered.length + 1}
       style={{ width: LABEL_W + timelineWidth }}

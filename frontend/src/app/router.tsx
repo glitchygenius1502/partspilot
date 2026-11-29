@@ -2,10 +2,14 @@ import { createBrowserRouter, Navigate, Outlet } from "react-router"
 
 import { RequireSession } from "@/app/shell/RequireSession"
 import { RouteError } from "@/app/shell/RouteError"
-
-// Every screen loads on demand: the landing page and the persona picker don't pay for the app.
+import { Root } from "@/app/Root"
+import { SeatSwitch } from "@/features/story/StoryHost"
 
 export const router = createBrowserRouter([
+  {
+    element: <Root />,
+    errorElement: <RouteError />,
+    children: [
   { path: "/", errorElement: <RouteError />, lazy: () => import("@/features/landing/LandingPage").then((m) => ({ Component: m.LandingPage })) },
   { path: "/start", errorElement: <RouteError />, lazy: () => import("@/features/start/StartPage").then((m) => ({ Component: m.StartPage })) },
   { path: "/lab", errorElement: <RouteError />, lazy: () => import("@/features/lab/LabPage").then((m) => ({ Component: m.LabPage })) },
@@ -74,5 +78,8 @@ export const router = createBrowserRouter([
     element: <RequireSession><Outlet /></RequireSession>,
     children: [{ index: true, lazy: () => import("@/features/status/StatusPage").then((m) => ({ Component: m.StatusPage })) }],
   },
+  { path: "/switching", element: <SeatSwitch /> },
   { path: "*", element: <Navigate to="/start" replace /> },
+    ],
+  },
 ])

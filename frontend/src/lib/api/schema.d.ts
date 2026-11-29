@@ -4613,6 +4613,11 @@ export interface components {
         };
         /** TurnIn */
         TurnIn: {
+            /**
+             * Offline
+             * @default false
+             */
+            offline: boolean;
             /** Text */
             text: string;
             /**

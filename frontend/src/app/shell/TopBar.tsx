@@ -96,6 +96,7 @@ export function TopBar() {
         type="button"
         onClick={() => setCommandOpen(true)}
         aria-label="Search or run a command"
+        data-tour="search"
         className="flex h-8 shrink-0 items-center gap-2 rounded-md border border-border bg-background px-2.5 text-sm whitespace-nowrap text-fg-3 transition-colors hover:border-border-strong hover:text-fg-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none @[960px]:w-52"
       >
         <MagnifyingGlassIcon className="size-4" />
@@ -105,6 +106,7 @@ export function TopBar() {
       <Button
         variant="outline"
         size="sm"
+        data-tour="ask"
         className="shrink-0 gap-2"
         onClick={() => useAgent.getState().toggle()}
         aria-keyshortcuts="Meta+J"

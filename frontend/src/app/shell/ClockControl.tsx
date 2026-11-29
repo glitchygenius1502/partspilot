@@ -35,7 +35,7 @@ export function ClockControl() {
     control.mutate(body, { onError: (e) => toast.error("The clock didn't move", { description: e instanceof ApiError ? e.detail : undefined }) })
 
   return (
-    <div className="flex h-8 shrink-0 items-center rounded-md border border-border bg-surface-2/60 text-sm whitespace-nowrap" role="group" aria-label="Shop clock">
+    <div className="flex h-8 shrink-0 items-center rounded-md border border-border bg-surface-2/60 text-sm whitespace-nowrap" role="group" aria-label="Shop clock" data-tour="clock">
       <button
         type="button"
         disabled={!canRun || over || control.isPending}

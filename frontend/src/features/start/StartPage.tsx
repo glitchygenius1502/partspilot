@@ -2,6 +2,7 @@ import {
   ArrowRightIcon,
   ClipboardTextIcon,
   CarIcon,
+  PlayCircleIcon,
   DeviceMobileIcon,
   HeadsetIcon,
   PackageIcon,
@@ -25,6 +26,7 @@ import { api } from "@/lib/api/client"
 import type { Persona, Role, SessionOut } from "@/lib/api/types"
 import { usePersonas } from "@/lib/queries"
 import { useSession } from "@/lib/session"
+import { requestStory } from "@/lib/story"
 import { cn } from "@/lib/utils"
 
 const ROLE_ICON: Record<Role, Icon> = {
@@ -186,6 +188,17 @@ export function StartPage() {
           <p className="mt-1.5 text-sm text-fg-3">
             Everyone shares the same simulated day. You can switch seats at any time.
           </p>
+          <button
+            type="button"
+            onClick={requestStory}
+            className="ring-ai mt-4 flex w-full items-center gap-3 rounded-lg bg-surface px-4 py-3 text-left transition-colors hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          >
+            <PlayCircleIcon weight="fill" className="size-7 shrink-0 text-brand" />
+            <span className="min-w-0">
+              <span className="block text-sm font-medium text-foreground">First time? Watch the story</span>
+              <span className="block text-xs text-fg-3">Three minutes, narrated: the whole day across all seven seats. You can stop at any point and explore.</span>
+            </span>
+          </button>
 
           {notice && (
             <div className="mt-5 flex items-start gap-2 rounded-md border border-warn/30 bg-warn-soft px-3 py-2.5 text-sm text-foreground">

@@ -28,7 +28,7 @@ export function MomentsMenu() {
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm" className="gap-1.5">
+        <Button data-tour="moments" variant="outline" size="sm" className="gap-1.5">
           <FilmSlateIcon /> Demo moments
         </Button>
       </DropdownMenuTrigger>

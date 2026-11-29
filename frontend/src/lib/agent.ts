@@ -91,7 +91,8 @@ export async function ask(
   text: string,
   view: Screen,
   onCard: (card: AgentCard) => void,
-  via: "text" | "voice" = "text"
+  via: "text" | "voice" = "text",
+  offline = false // story mode: the offline engine, so the story plays the same every time
 ): Promise<ChatTurn | undefined> {
   const token = useSession.getState().token
   if (!token || useAgent.getState().busy) return
@@ -109,7 +110,7 @@ export async function ask(
     const res = await fetch("/api/agent/turn", {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/x-ndjson", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ text, view, via }),
+      body: JSON.stringify({ text, view, via, offline }),
       signal: controller.signal,
     })
     if (res.status === 401) useSession.getState().clear("Your demo session expired. Pick a seat to start a fresh day.")

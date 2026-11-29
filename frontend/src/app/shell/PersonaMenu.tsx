@@ -51,10 +51,10 @@ export function PersonaMenu() {
   async function switchTo(p: Persona) {
     try {
       const out = await api.post<SessionOut>("/api/sessions/persona", { persona_id: p.id })
+      navigate(homeFor(out.persona.role)) // leave the old screen first: its queries mustn't refetch as the new seat
       setSession(out)
       useUi.setState({ viewStoreId: null })
-      qc.invalidateQueries()
-      navigate(homeFor(out.persona.role))
+      window.setTimeout(() => void qc.invalidateQueries(), 0)
       toast.success(`You're now ${out.persona.name}`, { description: `${out.persona.title} · same simulated day` })
     } catch (e) {
       toast.error("Couldn't switch seats", { description: e instanceof Error ? e.message : undefined })

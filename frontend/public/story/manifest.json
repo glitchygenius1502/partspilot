@@ -1,0 +1,135 @@
+{
+ "s01": {
+  "caption": "132510fe05b5",
+  "seconds": 12.12,
+  "match": 1.0,
+  "file": "s01.m4a",
+  "heard": "It's seven forty-five at Summit Auto Downtown. Forty-four repair orders, twelve bays, eight technicians. PartsPilot has already checked every job against the shelf."
+ },
+ "s02": {
+  "caption": "4940495354f6",
+  "seconds": 7.6,
+  "match": 1.0,
+  "file": "s02.m4a",
+  "heard": "This is the day as it stands. Every job knows its bay, its technician, and whether its parts are really there."
+ },
+ "s03": {
+  "caption": "9efa6a313d34",
+  "seconds": 12.79,
+  "match": 1.0,
+  "file": "s03.m4a",
+  "heard": "An online booking arrives: front brakes on a Camry. The last set of pads is already promised to another job. PartsPilot catches it at booking, hours before a bay is committed."
+ },
+ "s04": {
+  "caption": "219469f0e734",
+  "seconds": 8.32,
+  "match": 1.0,
+  "file": "s04.m4a",
+  "heard": "It found pads at Northgate, a sister store ten miles away, and drafted the transfer. In Assist mode, a person approves."
+ },
+ "s05": {
+  "caption": "28735d321552",
+  "seconds": 3.01,
+  "match": 1.0,
+  "file": "s05.m4a",
+  "heard": "One click, and the request goes to Northgate."
+ },
+ "s06": {
+  "caption": "860046d6ac99",
+  "seconds": 9.99,
+  "match": 1.0,
+  "file": "s06.m4a",
+  "heard": "At Northgate, the store's own agent checks its promises first. It can spare one set, but the value is over the parts manager's limit, so Nora signs off."
+ },
+ "s07": {
+  "caption": "13ef20b09d24",
+  "seconds": 5.36,
+  "match": 1.0,
+  "file": "s07.m4a",
+  "heard": "Approved. A driver is booked, and Downtown's plan updates by itself."
+ },
+ "s08": {
+  "caption": "03d75f28d0a6",
+  "seconds": 12.33,
+  "match": 1.0,
+  "file": "s08.m4a",
+  "heard": "A customer won't make it in. The dispatcher agent re-plans the day on its own, inside the store's guardrails. No customer notices, and idle bays fill with backlog work."
+ },
+ "s09": {
+  "caption": "19a61c2e37ff",
+  "seconds": 4.64,
+  "match": 1.0,
+  "file": "s09.m4a",
+  "heard": "Every move is explained and audited, and one click undoes it."
+ },
+ "s10": {
+  "caption": "17733e93bd19",
+  "seconds": 8.58,
+  "match": 1.0,
+  "file": "s10.m4a",
+  "heard": "Maria finds a leaking water pump on Elena's RAV4. She just says it, and PartsPilot matches the work and the parts."
+ },
+ "s11": {
+  "caption": "d6b2e798098d",
+  "seconds": 6.99,
+  "match": 1.0,
+  "file": "s11.m4a",
+  "heard": "Confirmed. Before anything is ordered, PartsPilot drafts a text asking Elena, in her own language."
+ },
+ "s12": {
+  "caption": "82ad58a2971b",
+  "seconds": 2.59,
+  "match": 1.0,
+  "file": "s12.m4a",
+  "heard": "Alex reviews the text, and sends it."
+ },
+ "s13": {
+  "caption": "858e79bd314d",
+  "seconds": 7.89,
+  "match": 1.0,
+  "file": "s13.m4a",
+  "heard": "Elena sees exactly what was found and what it costs, and approves it from her phone. The part is already on its way."
+ },
+ "s14": {
+  "caption": "9630faeed049",
+  "seconds": 7.02,
+  "match": 1.0,
+  "file": "s14.m4a",
+  "heard": "Jordan walks the used lot. One sentence turns into a reconditioning job, with its parts checked."
+ },
+ "s15": {
+  "caption": "fcea9ea5f442",
+  "seconds": 8.48,
+  "match": 1.0,
+  "file": "s15.m4a",
+  "heard": "Logged. The dispatcher puts it in an idle bay, so the car is for sale sooner. Every day in recon costs the store money."
+ },
+ "s16": {
+  "caption": "4909c22a2a43",
+  "seconds": 8.24,
+  "match": 1.0,
+  "file": "s16.m4a",
+  "heard": "A walk-in at the service drive. In seconds: the work, whether the parts are here, and a ready-by time the plan will keep."
+ },
+ "s17": {
+  "caption": "9851e68e0c12",
+  "seconds": 4.93,
+  "match": 1.0,
+  "file": "s17.m4a",
+  "heard": "Booked. The same engine checks its parts and keeps its promise."
+ },
+ "s18": {
+  "caption": "9ef98e0f19c5",
+  "seconds": 14.96,
+  "match": 1.0,
+  "file": "s18.m4a",
+  "heard": "Across a hundred simulated days, the same rules keep ninety-three percent of promises instead of seventy-three, cut stalls by more than three quarters, and recover about nine hundred and eighty dollars a day for one store."
+ },
+ "s19": {
+  "caption": "32dd117112cc",
+  "seconds": 11.17,
+  "match": 1.0,
+  "file": "s19.m4a",
+  "heard": "That's PartsPilot: the parts shortage resolver inside Tekion ARC, with the dispatcher and the lot walk on the same engine. The day is yours to explore."
+ }
+}

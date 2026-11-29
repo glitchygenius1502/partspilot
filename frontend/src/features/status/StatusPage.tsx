@@ -171,7 +171,7 @@ export function StatusPage() {
       </header>
       <ReconnectBanner />
       <main className="mx-auto max-w-md space-y-5 px-4 pt-5 pb-16">
-        <section className="space-y-4 rounded-xl border border-border bg-surface p-4 shadow-panel" aria-label={t("cust.ro", { ro: s.ro_number })}>
+        <section data-tour="status-card" className="space-y-4 rounded-xl border border-border bg-surface p-4 shadow-panel" aria-label={t("cust.ro", { ro: s.ro_number })}>
           <div>
             <p className="text-sm text-fg-2">{t("cust.hello", { name: s.first_name })}</p>
             <h1 className="mt-0.5 flex items-center gap-2 text-lg font-semibold text-foreground">
@@ -196,7 +196,7 @@ export function StatusPage() {
           )}
         </section>
 
-        <section aria-label={t("cust.messages")}>
+        <section data-tour="status-messages" aria-label={t("cust.messages")}>
           <h2 className="mb-2 flex items-center gap-1.5 text-2xs font-medium tracking-wide text-fg-3 uppercase">
             <ChatCircleTextIcon className="size-4" /> {t("cust.messages")}
           </h2>

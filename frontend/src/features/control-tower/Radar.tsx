@@ -95,7 +95,7 @@ export function Radar({
   const red = risks.filter((r) => r.level === "red").length
   const amber = risks.length - red
   return (
-    <section aria-label="Shortage radar" className="flex min-h-0 flex-col border-r border-border bg-surface">
+    <section data-tour="radar" aria-label="Shortage radar" className="flex min-h-0 flex-col border-r border-border bg-surface">
       <header className="flex h-9 shrink-0 items-center justify-between border-b border-border px-4">
         <span className="text-2xs font-medium tracking-wide text-fg-3 uppercase">Shortage radar</span>
         <span className="flex items-center gap-2 font-mono text-2xs tabular">

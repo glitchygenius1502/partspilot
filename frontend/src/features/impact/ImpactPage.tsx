@@ -338,7 +338,7 @@ export function ImpactPage() {
       <PageHeader title="Impact" meta="The same day, with and without PartsPilot" />
       <div className="min-h-0 flex-1 overflow-auto">
         <div className="mx-auto max-w-[1180px] space-y-8 px-6 py-6">
-          <section aria-labelledby="hero" className="flex flex-wrap items-end justify-between gap-6 border-b border-border pb-6">
+          <section data-tour="impact-hero" aria-labelledby="hero" className="flex flex-wrap items-end justify-between gap-6 border-b border-border pb-6">
             <div>
               <h2 id="hero" className="text-sm text-fg-3">
                 Extra labor gross profit per store, per year

@@ -1,4 +1,4 @@
-.PHONY: setup dev test lint typecheck gen-api check shots
+.PHONY: setup dev test lint typecheck gen-api check shots story-voice story-video
 
 setup:            ## Install backend and frontend dependencies
 	cd backend && uv sync
@@ -26,3 +26,9 @@ check: lint typecheck test
 
 shots:            ## Screenshot key screens (light/dark, 3 widths) into .shots/
 	cd frontend && npm run shots --silent
+
+story-voice:      ## Record story mode's narration (Gemini voice; needs GEMINI_API_KEY)
+	cd backend && uv run python scripts/story_voice.py
+
+story-video:      ## Record story mode as a narrated MP4 into docs/media/ (dev servers running)
+	cd frontend && npm run story:video --silent

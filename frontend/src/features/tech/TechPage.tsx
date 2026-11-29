@@ -119,7 +119,7 @@ function JobCard({ job, t, onScan, onReport }: { job: TechJob; t: T; onScan: () 
     })
   const risk = job.risk === "red" ? "bg-danger" : job.risk === "amber" ? "bg-warn" : null
   return (
-    <article className="overflow-hidden rounded-xl border border-border bg-surface shadow-panel" aria-label={`RO ${job.ro_number}`}>
+    <article data-tour="tech-job" className="overflow-hidden rounded-xl border border-border bg-surface shadow-panel" aria-label={`RO ${job.ro_number}`}>
       <div className="px-4 pt-4">
         <div className="flex items-center gap-2">
           <span className={cn("rounded-sm px-1.5 py-0.5 text-2xs font-medium", STATUS_TONE[job.status])}>{t(`status.${job.status}` as Key)}</span>
@@ -173,10 +173,10 @@ function JobCard({ job, t, onScan, onReport }: { job: TechJob; t: T; onScan: () 
             </Button>
           )}
           <div className="grid grid-cols-2 gap-2">
-            <Button size="lg" variant="outline" className="h-12" onClick={onScan}>
+            <Button data-tour="tech-scan" size="lg" variant="outline" className="h-12" onClick={onScan}>
               <BarcodeIcon /> {t("tech.scan")}
             </Button>
-            <Button size="lg" variant="outline" className="ring-ai h-12 border-transparent" onClick={onReport}>
+            <Button data-tour="tech-report" size="lg" variant="outline" className="ring-ai h-12 border-transparent" onClick={onReport}>
               <AiMark className="size-4" /> {t("tech.report")}
             </Button>
           </div>

@@ -9022,6 +9022,11 @@
       },
       "TurnIn": {
         "properties": {
+          "offline": {
+            "default": false,
+            "title": "Offline",
+            "type": "boolean"
+          },
           "text": {
             "maxLength": 500,
             "minLength": 1,

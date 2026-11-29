@@ -131,7 +131,7 @@ export function LotPage() {
       <ReconnectBanner />
 
       <main className="mx-auto max-w-md space-y-6 px-4 pt-4 pb-16">
-        <section aria-labelledby="log-h" className="rounded-2xl border border-border bg-surface px-4 pt-4 pb-4">
+        <section data-tour="lot-log" aria-labelledby="log-h" className="rounded-2xl border border-border bg-surface px-4 pt-4 pb-4">
           <h1 id="log-h" className="text-2xs font-medium tracking-wide text-fg-3 uppercase">
             {t("lot.log")}
           </h1>
@@ -178,7 +178,7 @@ export function LotPage() {
           </form>
         </section>
 
-        <section aria-labelledby="find-h">
+        <section data-tour="lot-find" aria-labelledby="find-h">
           <h2 id="find-h" className="mb-2 text-2xs font-medium tracking-wide text-fg-3 uppercase">
             {t("lot.find")}
           </h2>
@@ -224,7 +224,7 @@ export function LotPage() {
                 </ul>
               </section>
             )}
-            <section aria-labelledby="map-h" className="space-y-3">
+            <section data-tour="lot-map" aria-labelledby="map-h" className="space-y-3">
               <h2 id="map-h" className="text-2xs font-medium tracking-wide text-fg-3 uppercase">
                 {t("lot.map")}
               </h2>

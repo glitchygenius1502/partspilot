@@ -46,7 +46,7 @@ export function AgentsButton() {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button variant="ghost" size="sm" className="relative shrink-0 gap-1.5 text-fg-2" onClick={() => setOpen(true)} aria-label={`Agents${waiting ? `, ${waiting} waiting on you` : ""}`}>
+        <Button data-tour="agents" variant="ghost" size="sm" className="relative shrink-0 gap-1.5 text-fg-2" onClick={() => setOpen(true)} aria-label={`Agents${waiting ? `, ${waiting} waiting on you` : ""}`}>
           <AiMark className="size-3.5" active={working} />
           <span className="hidden @[880px]:inline">Agents</span>
           {waiting > 0 && <span className="ml-0.5 rounded-full bg-warn px-1.5 font-mono text-2xs leading-4 text-black tabular">{waiting}</span>}

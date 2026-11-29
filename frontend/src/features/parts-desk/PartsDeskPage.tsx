@@ -188,7 +188,7 @@ export function PartsDeskPage() {
         {ownStore && <Kpi label="Bins to count" value={openChecks.length} tone="warn" />}
       </div>
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-5 overflow-auto p-5">
-        <section aria-label="Requests from other stores" className="min-w-0">
+        <section data-tour="requests" aria-label="Requests from other stores" className="min-w-0">
           <h2 className="mb-3 text-2xs font-medium tracking-wide text-fg-3 uppercase">Requests from other stores</h2>
           {isLoading && <Skeleton className="h-48 rounded-lg" />}
           {!isLoading && supplying.length === 0 && (
@@ -206,7 +206,7 @@ export function PartsDeskPage() {
         </section>
         <div className="min-w-0 space-y-5">
           {ownStore && (checks ?? []).length > 0 && (
-            <section className="rounded-lg border border-border bg-surface" aria-label="Shelf counts">
+            <section data-tour="counts" className="rounded-lg border border-border bg-surface" aria-label="Shelf counts">
               <header className="flex items-center justify-between border-b border-border px-4 py-2.5">
                 <span className="text-2xs font-medium tracking-wide text-fg-3 uppercase">Shelf counts</span>
                 <span className="text-2xs text-fg-3">The system's count is stale; a quick look avoids a surprise at the bay</span>

@@ -13,9 +13,12 @@ import {
   SquaresFourIcon,
   TruckIcon,
   WrenchIcon,
+  PlayCircleIcon,
 } from "@phosphor-icons/react"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "react-router"
+
+import { requestStory } from "@/lib/story"
 
 import { AiMark } from "@/components/brand/AiMark"
 import { Wordmark } from "@/components/brand/Logo"
@@ -123,8 +126,8 @@ export function LandingPage() {
                     Launch the live demo <ArrowRightIcon />
                   </Link>
                 </Button>
-                <Button asChild size="lg" variant="ghost" className="h-11 text-base">
-                  <a href="#results">See the results</a>
+                <Button size="lg" variant="outline" className="ring-ai h-11 gap-2 text-base" onClick={requestStory}>
+                  <PlayCircleIcon weight="fill" /> Watch the story · 3 min
                 </Button>
               </div>
               <p className="mt-4 text-xs text-fg-3">No sign-up. Each visit gets its own private, simulated dealership day.</p>

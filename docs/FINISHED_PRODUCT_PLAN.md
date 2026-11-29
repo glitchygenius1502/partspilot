@@ -200,6 +200,32 @@ Each phase ends with tests, CI green, a review of the screenshots, and a commit.
 - **D4. Video:** Playwright records story mode at 1440×900. The narration is muxed in with a bundled static ffmpeg (`imageio-ffmpeg`, dev-only) → `docs/media/partspilot-story.mp4`.
 - **Acceptance:** story mode runs start to finish unattended, deterministically, in light and dark themes, and is also the end-to-end test.
 
+#### Phase D as built
+- **Tour** (`features/tour/`):
+  - It is in-house, built on the design system: a spotlight on `data-tour` targets with Back / Next / Skip, progress dots and arrow keys.
+  - Each seat gets its own tour: 8 steps for the manager and advisor, 5 for parts, 3 each for the technician and the lot associate, 2 for the customer.
+  - It is offered once per seat ("New here?" with Take the tour / Skip) and can be restarted from Help. Finished and skipped tours are remembered on the device.
+- **Story mode** (`features/story/`):
+  - **Length:** 19 steps in 9 chapters, about 3 minutes narrated.
+  - **How it runs:**
+    - It starts a fresh seed-42 session, drives the real API and presses the same buttons a person would.
+    - Agent turns use the offline engine (`offline: true` on `/api/agent/turn`).
+    - Seat switches go through a data-free "Now in the seat of …" title card, so no screen ever fetches as the wrong seat.
+  - **Director bar:** chapter progress, the current seat, play/pause (Space), next (→), skip chapter, mute, and exit (Esc). Exiting leaves the day as it is, ready to explore.
+  - **Where it starts:** the landing page, the start page and Help.
+  - **Toasts** move to the top while it plays.
+  - **Bugs found and fixed while building it:**
+    - The gradient ring painted over what it highlighted.
+    - Seat switches refetched with the other seat's token. The same window existed in the persona menu, now fixed too.
+- **Narration** (`backend/scripts/story_voice.py`, `make story-voice`):
+  - Each caption is recorded with Gemini Live in the agent's own voice ("Kore"). Dead air is trimmed, and the transcript is checked letter by letter against the caption, with a retake if it drifts.
+  - All 19 clips match exactly: 157 s of audio, 1.4 MB of AAC.
+  - A frontend test fails if a caption changes without being re-recorded.
+  - A browser voice reads any missing clip.
+- **Video** (`frontend/scripts/story-video.mjs`, `make story-video`):
+  - Playwright records story mode at 1440×900. Each clip's start time is logged, and the bundled ffmpeg (`imageio-ffmpeg`, dev only) lays the voice track at exactly those moments.
+  - Output: `docs/media/partspilot-story.mp4`, 3:13, 6.5 MB.
+
 ### Phase E: M10 hardening (no deploy)
 - **E1. End-to-end tests** (Playwright test runner, `make e2e`):
   - landing and start;

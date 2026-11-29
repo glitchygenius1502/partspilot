@@ -28,6 +28,7 @@ dependencies = [
 dev = [
     "httpx>=0.29.0",
     "hypothesis>=6.170.23",
+    "imageio-ffmpeg>=0.8.2",
     "mypy>=2.4.1",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",

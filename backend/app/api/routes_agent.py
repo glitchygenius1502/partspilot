@@ -59,6 +59,17 @@ class TurnIn(BaseModel):
     text: str = Field(min_length=1, max_length=500)
     view: Screen | None = None
     via: Literal["text", "voice"] = "text"  # voice: the browser's own speech recognition (fallback)
+    offline: bool = False  # answer with the offline engine (story mode: the same answer every time)
+
+
+class _Offline:
+    """No language model: the turn is answered by PartsPilot's offline engine."""
+
+    def available(self) -> list[str]:
+        return []
+
+    def step(self, *_: object) -> AsyncIterator[str]:
+        raise RuntimeError("the offline engine never calls a model")
 
 
 @router.post("/turn")
@@ -73,7 +84,7 @@ async def turn(body: TurnIn, ctx: Ctx) -> StreamingResponse:
             async for event in run_turn(
                 tool_ctx,
                 convo,
-                provider(),
+                _Offline() if body.offline else provider(),
                 body.text.strip(),
                 body.view,
                 turn_id,

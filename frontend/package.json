@@ -12,7 +12,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "gen:api": "cd ../backend && uv run python scripts/export_openapi.py && cd ../frontend && npx -y -p typescript@5 -p openapi-typescript@7 openapi-typescript src/lib/api/openapi.json -o src/lib/api/schema.d.ts",
-    "shots": "node scripts/screenshots.mjs"
+    "shots": "node scripts/screenshots.mjs",
+    "story:video": "node scripts/story-video.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.0",

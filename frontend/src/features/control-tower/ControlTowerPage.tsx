@@ -343,12 +343,12 @@ export function ControlTowerPage() {
           <>
             <MomentsMenu />
             {canPlan && (
-              <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setWalkIn(true)} disabled={!board}>
+              <Button data-tour="walkin" size="sm" variant="outline" className="gap-1.5" onClick={() => setWalkIn(true)} disabled={!board}>
                 <CarProfileIcon /> New walk-in
               </Button>
             )}
             {canPlan && (
-              <Button size="sm" variant="outline" className="ring-ai gap-1.5" onClick={() => runPlan()} disabled={propose.isPending || !board}>
+              <Button data-tour="replan" size="sm" variant="outline" className="ring-ai gap-1.5" onClick={() => runPlan()} disabled={propose.isPending || !board}>
                 <AiMark className="size-3.5" />
                 {propose.isPending ? "Re-planning…" : "Re-plan day"}
               </Button>
@@ -412,7 +412,7 @@ export function ControlTowerPage() {
           </div>
           <FlexTray ros={flex} onSelect={select} />
         </div>
-        <aside className="flex min-h-0 w-[380px] flex-col border-l border-border bg-surface xl:w-[420px]">
+        <aside data-tour="inbox" className="flex min-h-0 w-[380px] flex-col border-l border-border bg-surface xl:w-[420px]">
           <AnimatePresence mode="wait" initial={false}>
             {propose.isPending ? (
               <motion.div key="planning" className="flex min-h-0 flex-1 flex-col" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
