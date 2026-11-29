@@ -27,8 +27,8 @@
   /* Text */
   --foreground: #0d0d0d;
   --fg-2: #45423f;
-  --fg-3: #75716d;
-  --fg-4: #a19c97;
+  --fg-3: #5f5b56; /* 5.9:1 on surface-2 (WCAG AA for text) */
+  --fg-4: #6b6762; /* 4.9:1 on surface-2: the faintest text still passes AA */
 
   /* Lines */
   --border: #e7e3df;
@@ -45,15 +45,15 @@
   --brand-soft: color-mix(in oklab, #00c3b4 13%, transparent);
 
   /* Status */
-  --ok: #15803d;
+  --ok: #136c33; /* status text passes AA (4.5:1) even on its own tint and on surface-2 */
   --ok-soft: color-mix(in oklab, #16a34a 12%, transparent);
-  --warn: #b45309;
+  --warn: #9a4a07;
   --warn-soft: color-mix(in oklab, #f59e0b 16%, transparent);
-  --danger: #c81e1e;
+  --danger: #b91c1c;
   --danger-soft: color-mix(in oklab, #dc2626 11%, transparent);
   --info: #1d4ed8;
   --info-soft: color-mix(in oklab, #2563eb 11%, transparent);
-  --idle: #c81e1e;
+  --idle: #b91c1c;
 
   /* AI presence (Tekion gradient tokens) */
   --ai-1: #087aff;
@@ -112,7 +112,7 @@
   --foreground: #fffbf7;
   --fg-2: #e0dbd7;
   --fg-3: #a8a4a0;
-  --fg-4: #6f6c69;
+  --fg-4: #93908c; /* 5.2:1 on surface-2: the faintest text still passes AA */
 
   --border: #222833;
   --border-strong: #2f3744;

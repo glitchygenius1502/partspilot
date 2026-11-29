@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -33,7 +34,9 @@ from app.api import (
 )
 from app.config import get_settings
 from app.mcp_server import build as build_mcp
+from app.ratelimit import RateLimit
 from app.sessions import SessionManager
+from app.web import SecurityHeaders, SinglePageApp
 
 
 def create_app() -> FastAPI:
@@ -53,6 +56,7 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
     app.state.sessions = SessionManager(settings.session_ttl_minutes, settings.max_sessions)
+    app.state.session_limit = RateLimit(settings.session_rate_per_client, settings.session_rate_total)
     mcp, mcp_app = build_mcp(app.state.sessions)
     app.add_middleware(
         CORSMiddleware,
@@ -85,6 +89,12 @@ def create_app() -> FastAPI:
     ):
         app.include_router(router)
     app.mount("/mcp", mcp_app)  # PartsPilot's tools for other agents (app.mcp_server)
+    if settings.static_dir:
+        dist = Path(settings.static_dir)
+        if not (dist / "index.html").is_file():
+            raise RuntimeError(f"PP_STATIC_DIR={dist} has no index.html; build the frontend first")
+        app.mount("/", SinglePageApp(dist), name="frontend")  # last: API routes win
+    app.add_middleware(SecurityHeaders)
     return app
 
 

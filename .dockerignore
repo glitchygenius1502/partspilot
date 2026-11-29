@@ -1,0 +1,19 @@
+# Never in the image: secrets, local state, build output and the repo's own history.
+**/.env
+**/.env.*
+!**/.env.example
+.git
+.github
+.shots
+docs/media
+**/node_modules
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+frontend/dist
+frontend/test-results
+frontend/playwright-report
+**/*.log
+.DS_Store

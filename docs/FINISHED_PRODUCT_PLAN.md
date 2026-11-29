@@ -250,6 +250,32 @@ Each phase ends with tests, CI green, a review of the screenshots, and a commit.
   - a compose file that publishes to 127.0.0.1 only;
   - env templates with fail-fast secret references.
 
+#### Phase E as built
+The details and measured numbers are in [HARDENING.md](HARDENING.md).
+- **E1:** `make e2e` runs Playwright on its own loopback servers, with no LLM key, so the offline engine answers. It covers:
+  - landing → seat;
+  - the manager flow (booking → transfer → re-plan → undo);
+  - walk-in quote and booking;
+  - the technician finding;
+  - the customer approving from their phone;
+  - the lot walk;
+  - the dispatcher and Agents undo;
+  - the full story as a regression test.
+
+  CI runs it as a third job.
+- **E2:** axe (WCAG 2.1 A/AA) on 13 screens in both themes, with zero serious or critical issues. Faint text and the light status colours were raised to 4.5:1, the timeline's ARIA grid was fixed, two dropdowns were named, and reduced motion now covers JavaScript animations.
+- **E3:** no sideways scrolling at 1440 and 1024 (every screen), nor at 390 (landing, start and the three phone apps).
+- **E4:** `make load` runs 5 sessions × 3 rounds with no errors. The event-loop probe has a 7 ms p95. Solves queue behind the two-at-a-time cap: p50 6.0 s, p95 9.0 s.
+- **E5:**
+  - security headers on every response;
+  - an enforcing CSP on the packaged app (hashed inline script), with 0 violations across a browser pass;
+  - a rate limit on session creation;
+  - the static files are traversal-proof;
+  - isolation tests, including a forged token being refused and one sandbox's changes never showing in another;
+  - pip-audit and npm audit are clean;
+  - the sweep found only loopback binds.
+- **E6:** `Dockerfile` and `compose.yaml` publish on `127.0.0.1` only, with a read-only filesystem, all capabilities dropped and no credential in any file. There is an env template and a `.dockerignore`. The image itself was not built, because Docker isn't installed here.
+
 ### Phase F: Documentation and story (M11)
 - **README:** what it is, a 60-second quick start, a feature tour with screenshots, architecture, results and method, the eval, honesty notes, and the repo map.
 - **docs:** ARCHITECTURE.md, JUDGE_FAQ.md, and DEMO_SCRIPT.md (matching story mode).

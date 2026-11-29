@@ -50,6 +50,11 @@ class Settings(BaseSettings):
     # The Dispatcher agent listens to each session's live stream and re-plans on its own. Tests turn
     # the background loop off (timing-free) and drive the dispatcher's looks directly.
     dispatcher_live: bool = Field(default=True, alias="PP_DISPATCHER_LIVE")
+    # Starting a demo session (the one anonymous write) is rate-limited: per client and in total, a minute.
+    session_rate_per_client: int = Field(default=12, alias="PP_SESSION_RATE_PER_CLIENT")
+    session_rate_total: int = Field(default=240, alias="PP_SESSION_RATE_TOTAL")
+    # The packaged app serves the built frontend itself (with a strict CSP); unset in development.
+    static_dir: str | None = Field(default=None, alias="PP_STATIC_DIR")
 
     @field_validator("cors_origins", "llm_models", "mcp_hosts", mode="before")
     @classmethod

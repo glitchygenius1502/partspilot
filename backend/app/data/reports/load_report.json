@@ -1,0 +1,80 @@
+{
+ "users": 5,
+ "rounds": 3,
+ "wall_s": 24.5,
+ "endpoints": {
+  "agent turn": {
+   "n": 15,
+   "p50_ms": 3,
+   "p95_ms": 15,
+   "max_ms": 15
+  },
+  "agents": {
+   "n": 15,
+   "p50_ms": 2,
+   "p95_ms": 14,
+   "max_ms": 20
+  },
+  "board": {
+   "n": 60,
+   "p50_ms": 5,
+   "p95_ms": 42,
+   "max_ms": 73
+  },
+  "clock step": {
+   "n": 15,
+   "p50_ms": 13,
+   "p95_ms": 22,
+   "max_ms": 24
+  },
+  "discard": {
+   "n": 15,
+   "p50_ms": 7,
+   "p95_ms": 20,
+   "max_ms": 21
+  },
+  "disruption": {
+   "n": 15,
+   "p50_ms": 4,
+   "p95_ms": 20,
+   "max_ms": 26
+  },
+  "health (loop probe)": {
+   "n": 119,
+   "p50_ms": 2,
+   "p95_ms": 7,
+   "max_ms": 59
+  },
+  "lot": {
+   "n": 15,
+   "p50_ms": 2,
+   "p95_ms": 5,
+   "max_ms": 14
+  },
+  "plan (solve)": {
+   "n": 15,
+   "p50_ms": 6032,
+   "p95_ms": 9031,
+   "max_ms": 9054
+  },
+  "script": {
+   "n": 5,
+   "p50_ms": 7,
+   "p95_ms": 43,
+   "max_ms": 43
+  },
+  "session": {
+   "n": 5,
+   "p50_ms": 122,
+   "p95_ms": 155,
+   "max_ms": 155
+  },
+  "walk-in quote": {
+   "n": 15,
+   "p50_ms": 4,
+   "p95_ms": 8,
+   "max_ms": 11
+  }
+ },
+ "errors": {}
+}

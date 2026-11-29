@@ -1,0 +1,23 @@
+# Local packaging check, not a deployment: `docker compose up --build`, then http://127.0.0.1:8000
+#
+# The port is published on this machine's loopback only. To look at it from another machine, use an
+# SSH tunnel (ssh -L 8000:127.0.0.1:8000 you@this-host); never widen the publish.
+# Both settings below are optional and come from your environment or a .env next to this file;
+# no value is written here.
+services:
+  partspilot:
+    build: .
+    image: partspilot:local
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-} # empty: the offline agent answers (no LLM, no voice)
+      PP_SESSION_SECRET: ${PP_SESSION_SECRET:-} # empty: a random secret per process (sessions are in memory)
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped

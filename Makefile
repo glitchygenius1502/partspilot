@@ -1,4 +1,4 @@
-.PHONY: setup dev test lint typecheck gen-api check shots story-voice story-video
+.PHONY: setup dev test lint typecheck gen-api check shots story-voice story-video e2e load
 
 setup:            ## Install backend and frontend dependencies
 	cd backend && uv sync
@@ -32,3 +32,9 @@ story-voice:      ## Record story mode's narration (Gemini voice; needs GEMINI_A
 
 story-video:      ## Record story mode as a narrated MP4 into docs/media/ (dev servers running)
 	cd frontend && npm run story:video --silent
+
+e2e:              ## End-to-end, accessibility (axe) and responsive tests in a browser, on their own servers
+	cd frontend && npx playwright test
+
+load:             ## Load test: 5 parallel sessions against a throwaway loopback server
+	./scripts/load.sh --users 5 --rounds 3

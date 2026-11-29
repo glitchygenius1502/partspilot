@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Request, status
 from pydantic import BaseModel
 
 from app.api.deps import Ctx, Manager
@@ -41,8 +41,16 @@ def _persona_or_404(persona_id: str) -> Persona:
 
 
 @router.post("", response_model=SessionOut, status_code=status.HTTP_201_CREATED)
-async def create_session(body: SessionCreate, manager: Manager) -> SessionOut:
+async def create_session(body: SessionCreate, manager: Manager, request: Request) -> SessionOut:
     persona = _persona_or_404(body.persona_id)
+    client = request.client.host if request.client else "unknown"
+    wait = request.app.state.session_limit.check(client)
+    if wait is not None:
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            "too many new demo sessions from here; try again in a minute",
+            headers={"Retry-After": str(int(wait))},
+        )
     try:
         session = manager.create(body.scenario, body.seed)
     except SessionLimitReached as exc:

@@ -169,7 +169,7 @@ function Trial({ storeId, tier, rules }: { storeId: string; tier: AutonomyTier; 
       </header>
       <div className="flex flex-wrap items-center gap-2 px-4 py-3">
         <Select value={type} onValueChange={(v) => setType(v as ActionType)}>
-          <SelectTrigger size="sm" className="h-7 w-44 text-xs">
+          <SelectTrigger size="sm" className="h-7 w-44 text-xs" aria-label="Kind of action to try">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -443,7 +443,7 @@ export function PoliciesPage() {
             {editable && (
               <div className="flex items-center gap-2 border-t border-border px-4 py-2.5">
                 <Select value={adding} onValueChange={(v) => setAdding(v as ActionType)}>
-                  <SelectTrigger size="sm" className="h-7 w-40 text-xs">
+                  <SelectTrigger size="sm" className="h-7 w-40 text-xs" aria-label="Kind of action for the new rule">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

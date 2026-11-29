@@ -189,7 +189,7 @@ export function BayBoard({
                   <div className="truncate text-2xs text-fg-3">{owner ? owner.name.split(" ")[0] : BAY_TYPE_LABEL[bay.type]}</div>
                 </div>
               </div>
-              <div className="relative flex-1 transition-colors group-hover:bg-surface-2/30">
+              <div role="gridcell" aria-label={`${bay.name} schedule`} className="relative flex-1 transition-colors group-hover:bg-surface-2/30">
                 {gaps
                   .filter((g) => g.bayId === bay.id)
                   .map((g) => (
@@ -198,6 +198,7 @@ export function BayBoard({
                       key={`${g.start}`}
                       className="absolute top-1.5 bottom-1.5 flex items-center justify-center overflow-hidden rounded-md border border-dashed border-danger/45 bg-[repeating-linear-gradient(135deg,transparent_0_5px,var(--danger-soft)_5px_7px)]"
                       style={{ left: `${pct(g.start)}%`, width: `${pct(g.end) - pct(g.start)}%` }}
+                      role="img"
                       aria-label={`Idle ${fmtDuration(g.end - g.start)}`}
                     >
                       {(g.end - g.start) * pxPerMinute >= 64 && (

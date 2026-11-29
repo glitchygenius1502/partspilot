@@ -90,7 +90,6 @@ export function JobBlock({
           layoutId={`job-${ro.id}`}
           transition={{ type: "spring", stiffness: 420, damping: 38 }}
           type="button"
-          role="gridcell"
           {...pointer}
           aria-label={`RO ${ro.number}, ${ro.vehicle_label}, ${STATUS_LABEL[ro.status]}${flagged ? `, ${risk.headline}` : ""}`}
           aria-pressed={selected}
