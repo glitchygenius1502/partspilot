@@ -8,19 +8,21 @@ approval is not a tool, and a person's click is the only thing that executes.
 
 from __future__ import annotations
 
-import asyncio
 import json
 import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
+from fastapi import HTTPException
 from pydantic import BaseModel, Field, ValidationError
 
+from app.api.routes_intake import make_quote
 from app.data.catalog import OP_CODES
-from app.domain.agent import ActionCard, AgentCard, ConfirmLineCard, NavigateCard, PlanCard
+from app.domain.agent import ActionCard, AgentCard, BookingCard, ConfirmLineCard, NavigateCard, PlanCard
 from app.domain.governance import MessageIntent
 from app.domain.insight import Checkpoint
+from app.domain.intake import QuoteIn
 from app.domain.models import (
     Action,
     ActionStatus,
@@ -37,7 +39,7 @@ from app.engine.fitment import bom_for
 from app.engine.impact import delay_impact
 from app.engine.kpi import compute
 from app.engine.optimizer.planner import PlanError, make_plan
-from app.engine.optimizer.run import replan
+from app.engine.optimizer.run import replan_async
 from app.engine.optimizer.whatif import WhatIfError, evaluate
 from app.engine.policy import decide
 from app.engine.sourcing import find_sources
@@ -248,6 +250,13 @@ class NavigateArgs(BaseModel):
     store_id: StoreId | None = Field(None, description="Which store to show; leave out for the user's own.")
 
 
+class QuoteVisitArgs(BaseModel):
+    model: str = Field(min_length=2, max_length=40, description="Vehicle model, e.g. Camry, RAV4 hybrid.")
+    year: int = Field(ge=2010, le=2027, description="Model year, e.g. 2019.")
+    concern: str = Field(max_length=280, description="What the customer wants or hears, in their words.")
+    waiter: bool = Field(True, description="True if the customer waits at the store; false for a drop-off.")
+
+
 class NoArgs(BaseModel):
     pass
 
@@ -432,7 +441,7 @@ async def propose_plan(ctx: ToolContext, a: StoreArgs) -> ToolResult:
     if ctx.session.runner.running:
         ctx.session.runner.pause("reviewing a plan")
     base = w.version
-    problem, sol = await asyncio.to_thread(replan, w, sid, w.clock.t)
+    problem, sol = await replan_async(w, sid, w.clock.t)
     try:
         plan = make_plan(w, problem, sol)
     except PlanError as exc:
@@ -452,6 +461,48 @@ async def propose_plan(ctx: ToolContext, a: StoreArgs) -> ToolResult:
         plan.headline[:80],
         [PlanCard(plan_id=plan.id, store_id=sid, headline=plan.headline, changes=moves)],
     )
+
+
+async def quote_visit(ctx: ToolContext, a: QuoteVisitArgs) -> ToolResult:
+    _need(ctx, PLANNERS, "book visits")
+    sid = _store(ctx, None, own=True)
+    try:
+        q = make_quote(ctx, sid, QuoteIn(model=a.model, year=a.year, concern=a.concern, waiter=a.waiter))
+    except HTTPException as exc:
+        raise ToolError(str(exc.detail)) from exc
+    data: dict[str, Any] = {
+        "vehicle": q.vehicle_label,
+        "work": q.matched,
+        "parts": [
+            f"{p.description}: {p.source}"
+            + (f", ready {clock(p.ready)}" if p.ready and p.status != "on_shelf" else "")
+            for ln in q.lines
+            for p in ln.parts
+        ],
+        "options": [
+            {
+                "option": o.label,
+                "start": clock(o.start),
+                "ready_by": clock(o.promise),
+                "tech": o.tech_name,
+                "bay": o.bay_name,
+                "note": o.note,
+            }
+            for o in q.options
+        ],
+        "warnings": q.warnings,
+    }
+    if not q.options:
+        return ToolResult({**data, "next_step": "No slot today; say so plainly."}, "no slot today")
+    best = q.options[0]
+    label = (
+        f"Book the {q.vehicle_label} for {clock(best.start)} with {best.tech_name.split()[0]}, "
+        f"ready by {clock(best.promise)}"
+    )
+    data["next_step"] = (
+        f"Read back the first option ({label.lower()}) and ask them to confirm; the quote is on screen."
+    )
+    return ToolResult(data, label[:80], [BookingCard(quote=q, option_id=best.id, label=label)])
 
 
 def _confirmable(ctx: ToolContext, action: Action) -> Action:
@@ -761,8 +812,21 @@ async def get_policy(ctx: ToolContext, a: StoreArgs) -> ToolResult:
         }
         for r in p.rules
     ]
+    d = p.dispatch
+    dispatcher = {
+        "mode": d.mode,
+        "moves_it_may_make_on_its_own": d.max_moves,
+        "never_delays_a_waiting_customer_without_asking": d.protect_waiters,
+        "asks_first_for_minutes_after_a_person_changes_the_schedule": d.quiet_minutes,
+        "note": "Re-plans a customer would notice always wait for a person; backlog fills aren't moves.",
+    }
     return ToolResult(
-        {"store": ctx.world.stores[sid].short_name, "autonomy": p.tier.value, "rules": rules},
+        {
+            "store": ctx.world.stores[sid].short_name,
+            "autonomy": p.tier.value,
+            "rules": rules,
+            "dispatcher": dispatcher,
+        },
         f"{p.tier.value} mode",
     )
 
@@ -904,6 +968,17 @@ TOOLS: dict[str, Tool] = {
             ProposeSourcingArgs,
             propose_sourcing,
             STAFF,
+        ),
+        Tool(
+            "quote_visit",
+            "Checking bays, techs and parts",
+            "Quote a walk-in or same-day visit: reads the concern as operations, checks each part (on the "
+            "shelf, or when it can be here), and offers slots with a ready-by time. Puts the quote on "
+            "screen; the user books it there or by confirming out loud. Use for 'walk-in', 'can you fit "
+            "in', 'book a', 'customer waiting for'.",
+            QuoteVisitArgs,
+            quote_visit,
+            PLANNERS,
         ),
         Tool(
             "draft_customer_message",

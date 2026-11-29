@@ -29,11 +29,11 @@ import unicodedata
 from dataclasses import dataclass
 from typing import Literal
 
-from app.domain.agent import ActionCard, AgentCard, ConfirmLineCard, PlanCard
+from app.domain.agent import ActionCard, AgentCard, BookingCard, ConfirmLineCard, PlanCard
 from app.domain.models import ActionStatus
 
 Answer = Literal["confirm", "cancel"]
-ArmedKind = Literal["action", "plan", "line"]
+ArmedKind = Literal["action", "plan", "line", "booking"]
 
 ARM_TTL_S = 180.0
 MAX_WORDS = 8
@@ -131,7 +131,7 @@ class Armed:
     """The one item waiting for a spoken answer in this conversation."""
 
     kind: ArmedKind
-    ref: str  # action id, plan id, or "<ro id>:<op code>" for new work
+    ref: str  # action id, plan id, "<ro id>:<op code>" for new work, "<quote id>:<option>" to book
     label: str  # what was read back
     store_id: str
     card: AgentCard
@@ -163,6 +163,9 @@ def arm_from(cards: list[AgentCard], reply: int) -> Armed | None:
         if isinstance(card, ConfirmLineCard):
             label = f"Add {card.description.lower()} to RO {card.ro_number}"
             return Armed("line", f"{card.ro_id}:{card.op_code}", label, "", card, now, reply)
+        if isinstance(card, BookingCard) and card.option_id:
+            ref = f"{card.quote.id}:{card.option_id}"
+            return Armed("booking", ref, card.label, card.quote.store_id, card, now, reply)
     return None
 
 

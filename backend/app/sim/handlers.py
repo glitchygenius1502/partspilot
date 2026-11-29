@@ -31,9 +31,18 @@ from app.domain.models import (
 from app.domain.sim import ShortageEpisode
 from app.domain.sourcing import SourceOption, TransferStatus
 from app.domain.ws import WsDelta
-from app.engine.actions import autopilot, human_sourcing, notify
+from app.engine.actions import (
+    AUTO_ACTORS,
+    autopilot,
+    human_sourcing,
+    notify,
+    open_action,
+    propose,
+    sourcing_action,
+)
 from app.engine.audit import record
 from app.engine.detector import OPEN_STATUSES, evaluate_store
+from app.engine.dispatch import noticed
 from app.engine.eligibility import bay_fits, duration_minutes, tech_can_do
 from app.engine.fitment import bom_for
 from app.engine.greedy import greedy_schedule
@@ -747,6 +756,23 @@ def _slot(ro: RepairOrder) -> dict[str, Any]:
     }
 
 
+def _governed_pick(
+    world: World, ro: RepairOrder, line_id: str, part_no: str, option_id: str, t: Minute, out: list[Event]
+) -> list[str]:
+    """An automatically applied plan's parts pick: proposed under policy, never self-approved.
+    Returns the id of an action that ran (so undoing the plan can cancel it)."""
+    action = sourcing_action(world, ro, line_id, part_no, t, option_id=option_id, by="PartsPilot (via plan)")
+    if action is None:
+        world.note(ro.id, t, "plan", "Not sourced as planned: that option is gone.")
+        return []
+    existing = open_action(world, action.dedupe_key)
+    if existing is not None:
+        return []  # a draft for this part is already waiting on the rules or a person
+    events = propose(world, action, t)
+    out += events
+    return [action.id] if events else []
+
+
 def _apply_plan(world: World, event: Event, fx: Effects) -> dict[str, Any]:
     plan = world.plans.get(str(event.payload.get("plan_id", "")))
     if plan is None:
@@ -760,12 +786,18 @@ def _apply_plan(world: World, event: Event, fx: Effects) -> dict[str, Any]:
         raise EventError(str(exc)) from exc
     applied = [_slot(world.repair_orders[i]) for i in touched if i in world.repair_orders]
     # The plan's sourcing choices go through governance like any other pick: block rules still bind,
-    # each one gets its own reversible action, and undoing the plan can cancel them.
+    # each one gets its own reversible action, and undoing the plan can cancel them. A person who
+    # applied the plan approved its picks; a plan the policy applied on its own doesn't approve
+    # anything else, so its picks are proposed like any of PartsPilot's and the rules decide them.
     follow_ups: list[Event] = []
     source_actions: list[str] = []
+    automatic = by in AUTO_ACTORS
     for ro_id, line_id, part_no, option_id in todo:
         ro = world.repair_orders.get(ro_id)
         if ro is None:
+            continue
+        if automatic:
+            source_actions += _governed_pick(world, ro, line_id, part_no, option_id, event.t, follow_ups)
             continue
         try:
             action, events = human_sourcing(
@@ -784,22 +816,7 @@ def _apply_plan(world: World, event: Event, fx: Effects) -> dict[str, Any]:
     moved = [c for c in plan.diff if c.kind != "source"]
     world.bump(f"replanned_moves:{plan.store_id}", len(moved))
 
-    def noticed(c: Any) -> bool:
-        """A change the customer feels: told "not today", a waiting customer starting 15+ minutes
-        later, or a car now due back after its promise. A later start that still makes the promise
-        on a drop-off is invisible to them."""
-        r = world.repair_orders.get(c.ro_id)
-        if r is None or r.is_flex:
-            return False
-        if c.kind == "unscheduled":
-            return True
-        if c.before is None or c.after is None:
-            return False
-        if r.waiter and c.after.start - c.before.start >= 15:
-            return True
-        return c.after.end > r.promise_time >= c.before.end
-
-    noticed_moves = [c for c in moved if noticed(c)]
+    noticed_moves = [c for c in moved if noticed(world, c)]
     world.bump(f"customer_moves:{plan.store_id}", len(noticed_moves))
     return {
         "plan_id": plan.id,

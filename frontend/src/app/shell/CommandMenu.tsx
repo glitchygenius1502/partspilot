@@ -1,4 +1,4 @@
-import { FlaskIcon, MoonIcon, PackageIcon, SignOutIcon, StorefrontIcon, SunIcon, UserIcon, WrenchIcon } from "@phosphor-icons/react"
+import { CarProfileIcon, FlaskIcon, MoonIcon, PackageIcon, RobotIcon, SignOutIcon, StorefrontIcon, SunIcon, UserIcon, WrenchIcon } from "@phosphor-icons/react"
 import { useQuery } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
 import { useNavigate } from "react-router"
@@ -15,6 +15,7 @@ import {
   CommandShortcut,
 } from "@/components/ui/command"
 import { ACTION_TYPE } from "@/features/governance/labels"
+import { useAgentsPanel, useCanSeeAgents } from "@/lib/agents"
 import { api } from "@/lib/api/client"
 import type { SearchResults } from "@/lib/api/types"
 import { useActions, useOwnStore } from "@/lib/governance"
@@ -65,6 +66,9 @@ export function CommandMenu() {
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
   }, [setOpen])
+
+  const canSeeAgents = useCanSeeAgents()
+  const canBook = !!own.persona && ["service_manager", "advisor"].includes(own.persona.role)
 
   const run = (fn: () => void) => () => {
     setOpen(false)
@@ -143,6 +147,30 @@ export function CommandMenu() {
             Design lab
           </CommandItem>
         </CommandGroup>
+        {(canBook || canSeeAgents) && (
+          <CommandGroup heading="Do">
+            {canBook && (
+              <CommandItem
+                value="new walk-in book a visit same day appointment quote"
+                onSelect={run(() => {
+                  if (own.persona) setViewStore(own.persona.store_id)
+                  navigate("/app/control-tower?walkin=1")
+                })}
+              >
+                <CarProfileIcon />
+                New walk-in
+                <span className="text-fg-3">— quote work, parts and a slot</span>
+              </CommandItem>
+            )}
+            {canSeeAgents && (
+              <CommandItem value="agents dispatcher parts comms count what are the agents doing" onSelect={run(() => useAgentsPanel.getState().setOpen(true))}>
+                <RobotIcon />
+                Agents
+                <span className="text-fg-3">— what each agent did, and may do</span>
+              </CommandItem>
+            )}
+          </CommandGroup>
+        )}
         {pending.length > 0 && (
           <>
             <CommandSeparator />

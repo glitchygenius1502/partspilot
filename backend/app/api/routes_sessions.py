@@ -51,7 +51,10 @@ async def create_session(body: SessionCreate, manager: Manager) -> SessionOut:
         ) from exc
     except ValueError as exc:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc)) from exc
-    token, exp = issue_token(session.id, persona, get_settings().session_token_hours * 60)
+    settings = get_settings()
+    if settings.dispatcher_live:
+        session.dispatcher.start()
+    token, exp = issue_token(session.id, persona, settings.session_token_hours * 60)
     w = session.world
     return SessionOut(
         token=token,

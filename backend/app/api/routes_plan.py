@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
-
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, Field
 
@@ -14,7 +12,7 @@ from app.engine.actions import propose as propose_action
 from app.engine.eligibility import bay_fits, bay_types_for, duration_minutes, tech_can_do
 from app.engine.optimizer.planner import PlanError, make_plan
 from app.engine.optimizer.problem import Pin
-from app.engine.optimizer.run import replan
+from app.engine.optimizer.run import replan_async
 from app.engine.optimizer.whatif import WhatIf, WhatIfError, evaluate
 from app.sim.clock import REVIEW
 from app.sim.handlers import EventError, publish_changes, snapshot
@@ -66,8 +64,9 @@ async def propose(store_id: str, body: PlanRequest, ctx: Ctx) -> Plan:
     forced = {(f.ro_id, f.line_id, f.part_no): f.option_id for f in body.forced}
     if ctx.session.runner.running:  # the shop shouldn't move while a person reviews a plan for it
         ctx.session.runner.pause(REVIEW)
+    ctx.session.dispatcher.hold(store_id)  # ...and the dispatcher doesn't re-plan under them
     base_version = w.version  # anything that lands during the solve makes this plan stale, not wrong
-    problem, solution = await asyncio.to_thread(replan, w, store_id, w.clock.t, pins, forced)
+    problem, solution = await replan_async(w, store_id, w.clock.t, pins, forced)
     try:
         plan = make_plan(w, problem, solution)
         plan.base_version = base_version
@@ -135,32 +134,15 @@ def apply_plan(ctx: SessionContext, plan_id: str, by: str | None = None) -> Plan
     except EventError as exc:
         raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
     ctx.session.runner.resume_after(REVIEW)
+    ctx.session.dispatcher.release(plan.store_id)
     return plan
 
 
 async def draft_replan(ctx: SessionContext, store_id: str, reason: str) -> Action | None:
-    """Something outside the plan changed (a customer took a loaner or moved their pickup):
-    PartsPilot re-plans and puts the result through the store's policy like any other action
-    (Assist: a card waiting for approval; Auto: applied if the rules allow)."""
-    w = ctx.session.world
-    base = w.version
-    problem, solution = await asyncio.to_thread(replan, w, store_id, w.clock.t)
-    try:
-        plan = make_plan(w, problem, solution)
-    except PlanError:
-        return None
-    plan.base_version = base
-    if w.version != base or not [c for c in plan.diff if c.kind != "source"]:
-        return None  # the shop moved during the solve, or there's nothing to change
-    action = plan_action(w, plan, w.clock.t)
-    action.rationale = f"{reason} {plan.headline}"
-    seen = snapshot(w)
-    events = propose_action(w, action, w.clock.t)
-    if events:
-        ctx.session.arc.ingest(events[0], seen)
-    else:
-        publish_changes(w, seen, store_id)
-    return action
+    """Something outside the plan changed (a customer took a loaner or moved their pickup): the
+    Dispatcher agent re-plans and puts the result through the store's policy like any other action."""
+    look = await ctx.session.dispatcher.look(store_id, reason)
+    return ctx.session.world.actions.get(look.action_id) if look.action_id else None
 
 
 @router.post("/plans/{plan_id}/discard", response_model=Plan)
@@ -172,6 +154,7 @@ async def discard(plan_id: str, ctx: Ctx) -> Plan:
     if plan.status == "proposed":
         plan.status = "discarded"
     ctx.session.runner.resume_after(REVIEW)
+    ctx.session.dispatcher.release(plan.store_id)
     return plan
 
 

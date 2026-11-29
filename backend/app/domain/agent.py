@@ -7,6 +7,7 @@ from typing import Annotated, Any, Literal
 from pydantic import Field
 
 from app.domain.base import ApiModel
+from app.domain.intake import Quote
 from app.domain.models import Action, Minute
 
 
@@ -54,7 +55,18 @@ class NavigateCard(ApiModel):
     store_id: str | None = None
 
 
-AgentCard = Annotated[ActionCard | PlanCard | ConfirmLineCard | NavigateCard, Field(discriminator="kind")]
+class BookingCard(ApiModel):
+    """A quoted visit, ready to book: only the person's click (or spoken confirm) books it."""
+
+    kind: Literal["booking"] = "booking"
+    quote: Quote
+    option_id: str  # the option read back (and booked by a spoken confirm)
+    label: str  # the read-back, e.g. "Book the 2019 Camry for 9:30 AM, ready by 11:00 AM"
+
+
+AgentCard = Annotated[
+    ActionCard | PlanCard | ConfirmLineCard | NavigateCard | BookingCard, Field(discriminator="kind")
+]
 
 
 class TextDelta(ApiModel):

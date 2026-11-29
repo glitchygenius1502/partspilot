@@ -456,6 +456,8 @@ class Action(Model):
     distance_mi: float | None = None
     same_group: bool = True
     changes: int = 0
+    customer_visible: int = 0  # schedule commits: moves a customer would notice
+    ask_first: str = ""  # the proposer wants a person to decide even if the rules would allow it
     proposed_by: str = "PartsPilot"
     policy: PolicyDecision | None = None
     status: ActionStatus = ActionStatus.PROPOSED

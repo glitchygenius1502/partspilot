@@ -169,7 +169,10 @@ def build_problem(
     now: Minute,
     pins: list[Pin] | None = None,
     forced: dict[tuple[str, str, str], str] | None = None,
+    heads_up: int = 0,
 ) -> Problem:
+    """`heads_up`: work that isn't already due can't be moved to start sooner than this many minutes
+    from now (an automatic re-plan gives people time to hear about it, and time to undo it)."""
     store = world.stores[store_id]
     now = _round_up(now)
     techs = [t for t in world.technicians_for(store_id) if t.available]
@@ -267,6 +270,8 @@ def build_problem(
             )
             continue
         release = max(now, ro.arrival_time + 10 if not ro.is_flex else now, inbound_release)
+        if heads_up and (current is None or current[2] >= now + heads_up):
+            release = max(release, now + heads_up)
         jobs.append(
             Job(
                 ro=ro,

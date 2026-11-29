@@ -33,7 +33,7 @@ from app.engine.audit import record
 from app.engine.comms import draft
 from app.engine.eligibility import duration_minutes
 from app.engine.impact import delay_impact
-from app.engine.policy import decide
+from app.engine.policy import DISPATCHER, decide
 from app.engine.sourcing import find_sources, in_flight
 from app.sim.world import World
 from app.time_fmt import clock
@@ -41,6 +41,8 @@ from app.time_fmt import clock
 OPEN = {ActionStatus.PROPOSED, ActionStatus.PENDING_APPROVAL}
 TRIED = {ActionStatus.REJECTED, ActionStatus.UNDONE, ActionStatus.FAILED, ActionStatus.BLOCKED}
 AUTO_ACTOR = "PartsPilot (auto)"
+DISPATCHER_AUTO = f"{DISPATCHER} (auto)"
+AUTO_ACTORS = {AUTO_ACTOR, DISPATCHER_AUTO}  # who runs an action when the policy (not a person) approved it
 FINISHED_RO = {ROStatus.DONE, ROStatus.NO_SHOW, ROStatus.CANCELLED}
 ACTIVE_RO = {ROStatus.SCHEDULED, ROStatus.CHECKED_IN, ROStatus.IN_PROGRESS, ROStatus.WAITING_ON_PARTS}
 
@@ -119,12 +121,13 @@ def expire(world: World, action: Action, t: Minute, why: str) -> None:
 
 
 def run_event(action: Action, t: Minute, human: str | None) -> Event:
+    agent = DISPATCHER_AUTO if action.proposed_by == DISPATCHER else AUTO_ACTOR
     return Event(
         type=EventType.ACTION_DECIDED,
         store_id=action.store_id,
         t=t,
         source="user" if human else "agent",
-        payload={"action_id": action.id, "decision": "approve", "by": human or AUTO_ACTOR},
+        payload={"action_id": action.id, "decision": "approve", "by": human or agent},
     )
 
 
@@ -139,7 +142,7 @@ def propose(world: World, action: Action, t: Minute, human: str | None = None) -
     record(
         world,
         t,
-        human or "PartsPilot",
+        human or action.proposed_by,
         "action.proposed",
         action.summary,
         store_id=action.store_id,

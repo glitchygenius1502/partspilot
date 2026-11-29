@@ -190,7 +190,11 @@ export function AuditPage() {
                         </td>
                         <td className="py-2.5 font-mono whitespace-nowrap text-fg-2 tabular">{fmtClock(e.t)}</td>
                         <td className="truncate py-2.5 pr-3">
-                          {e.actor.startsWith("PartsPilot") ? <AiAttribution>{e.actor === "PartsPilot (auto)" ? "PartsPilot · auto" : "PartsPilot"}</AiAttribution> : <span className="text-foreground">{e.actor}</span>}
+                          {e.actor.startsWith("PartsPilot") || e.actor.startsWith("Dispatcher agent") ? (
+                            <AiAttribution>{e.actor.replace(" (auto)", " · auto")}</AiAttribution>
+                          ) : (
+                            <span className="text-foreground">{e.actor}</span>
+                          )}
                         </td>
                         <td className="py-2.5 pr-3">
                           <span className="flex min-w-0 items-center gap-2">

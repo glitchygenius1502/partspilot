@@ -26,7 +26,7 @@ from app.domain.models import (
 )
 from app.domain.sourcing import TransferStatus
 from app.engine.actions import (
-    AUTO_ACTOR,
+    AUTO_ACTORS,
     OPEN,
     close_draft_message,
     expire,
@@ -76,7 +76,7 @@ def decide_action(world: World, event: Event, run: SubApply, fx: Effects) -> lis
     if action.status not in OPEN:
         raise GovernanceError(f"this action is already {action.status.value.replace('_', ' ')}")
     by = str(event.payload.get("by", "someone"))
-    auto = by == AUTO_ACTOR
+    auto = by in AUTO_ACTORS
     _touch_ro(world, action.ro_id, fx)
     fx.stores.add(action.store_id)
     if event.payload.get("decision") == "reject":
@@ -696,11 +696,13 @@ def count_verified(world: World, event: Event, fx: Effects) -> list[Event]:
 
 
 def update_policy(world: World, event: Event, fx: Effects) -> list[Event]:
-    raw = event.payload.get("policy", {})
+    given = event.payload.get("policy")
+    raw: dict[str, Any] = dict(given) if isinstance(given, dict) else {}
+    before = world.policies[event.store_id]
+    if raw.get("dispatch") is None:  # a client that only edits tier and rules keeps the dispatcher's
+        raw["dispatch"] = before.dispatch.model_dump()
     try:
-        policy = StorePolicy.model_validate(
-            {**(raw if isinstance(raw, dict) else {}), "store_id": event.store_id}
-        )
+        policy = StorePolicy.model_validate({**raw, "store_id": event.store_id})
     except ValueError as exc:
         raise GovernanceError("that policy isn't valid") from exc
     ids = [r.id for r in policy.rules]
@@ -708,14 +710,14 @@ def update_policy(world: World, event: Event, fx: Effects) -> list[Event]:
         raise GovernanceError("each rule needs its own id")
     policy.updated_by = str(event.payload.get("by", "someone"))
     policy.updated_at = event.t
-    before = world.policies[event.store_id]
     world.policies[event.store_id] = policy
     fx.stores.add(event.store_id)
-    tier = (
-        f"autonomy {before.tier.value} → {policy.tier.value}"
-        if before.tier != policy.tier
-        else f"{len(policy.rules)} rules"
-    )
+    if before.tier != policy.tier:
+        tier = f"autonomy {before.tier.value} → {policy.tier.value}"
+    elif before.dispatch != policy.dispatch:
+        tier = f"dispatcher {policy.dispatch.mode}, up to {policy.dispatch.max_moves} moves"
+    else:
+        tier = f"{len(policy.rules)} rules"
     record(
         world,
         event.t,

@@ -5,14 +5,18 @@ Assist  PartsPilot drafts actions into the inbox; humans approve them. Low-risk 
 Auto    PartsPilot runs actions that match the store's rules; everything else waits.
 Customer-facing messages always wait for a human unless a rule explicitly allows them.
 Block rules apply in every tier.
+
+The Dispatcher agent's re-plans follow the store's dispatcher guardrails instead of the tier rules:
+internal moves within the limits run, anything a customer would notice waits for a person.
 """
 
 from __future__ import annotations
 
-from app.domain.governance import PolicyRule, StorePolicy
+from app.domain.governance import DispatchRules, PolicyRule, StorePolicy
 from app.domain.models import Action, ActionType, AutonomyTier, PolicyDecision, PolicyMode
 
 LOW_RISK = {ActionType.VERIFY_PICK}
+DISPATCHER = "Dispatcher agent"
 
 DEFAULT_RULES: list[PolicyRule] = [
     PolicyRule(
@@ -31,13 +35,7 @@ DEFAULT_RULES: list[PolicyRule] = [
         max_cost=120,
         note="Vendor orders up to $120",
     ),
-    PolicyRule(
-        id="light-replans",
-        action_type=ActionType.SCHEDULE_COMMIT,
-        mode=PolicyMode.AUTO,
-        max_changes=3,
-        note="Re-plans with at most 3 changes",
-    ),
+    # Re-plans have their own guardrails: StorePolicy.dispatch (the Dispatcher agent's limits).
     PolicyRule(
         id="verify-picks", action_type=ActionType.VERIFY_PICK, mode=PolicyMode.AUTO, note="Shelf-count checks"
     ),
@@ -47,7 +45,12 @@ TIER_LABEL = {AutonomyTier.ADVISE: "Advise", AutonomyTier.ASSIST: "Assist", Auto
 
 
 def default_policy(store_id: str, tier: AutonomyTier) -> StorePolicy:
-    return StorePolicy(store_id=store_id, tier=tier, rules=[r.model_copy() for r in DEFAULT_RULES])
+    return StorePolicy(
+        store_id=store_id,
+        tier=tier,
+        rules=[r.model_copy() for r in DEFAULT_RULES],
+        dispatch=DispatchRules(mode="off" if tier == AutonomyTier.ADVISE else "auto"),
+    )
 
 
 def _matches(rule: PolicyRule, action: Action) -> bool:
@@ -86,6 +89,8 @@ def decide(policy: StorePolicy, action: Action, human: str | None = None) -> Pol
             )
     if human:
         return PolicyDecision(mode=PolicyMode.AUTO, matched_rule=None, reason=f"Approved by {human}.")
+    if action.type == ActionType.SCHEDULE_COMMIT and action.proposed_by == DISPATCHER:
+        return _dispatch(policy, action)
     if action.type == ActionType.CUSTOMER_MSG:
         allowed = next((r for r in policy.rules if r.mode == PolicyMode.AUTO and _matches(r, action)), None)
         if allowed is None or policy.tier != AutonomyTier.AUTO:
@@ -123,4 +128,33 @@ def decide(policy: StorePolicy, action: Action, human: str | None = None) -> Pol
     why = _limits_missed(near, action) if near else "no auto rule covers this kind of action"
     return PolicyDecision(
         mode=PolicyMode.APPROVE, matched_rule=near.id if near else None, reason=f"Needs approval: {why}."
+    )
+
+
+def _dispatch(policy: StorePolicy, action: Action) -> PolicyDecision:
+    rules = policy.dispatch
+
+    def ask(reason: str) -> PolicyDecision:
+        return PolicyDecision(mode=PolicyMode.APPROVE, matched_rule="dispatcher", reason=reason)
+
+    if policy.tier == AutonomyTier.ADVISE:
+        return ask("Advise mode: PartsPilot recommends, you decide.")
+    if rules.mode != "auto":
+        return ask("The dispatcher is set to suggest: it drafts re-plans for you to approve.")
+    if action.customer_visible:
+        n = action.customer_visible
+        return ask(f"Needs approval: {n} customer{'s' if n != 1 else ''} would notice.")
+    if action.changes > rules.max_moves:
+        return ask(
+            f"Needs approval: {action.changes} moves is more than the {rules.max_moves} the dispatcher "
+            "makes on its own."
+        )
+    if action.ask_first:
+        return ask(action.ask_first)
+    n = action.changes
+    moved = f"{n} job move{'s' if n != 1 else ''}" if n else "backlog work only"
+    return PolicyDecision(
+        mode=PolicyMode.AUTO,
+        matched_rule="dispatcher",
+        reason=f"Within the dispatcher's guardrails: {moved}, and no customer would notice.",
     )

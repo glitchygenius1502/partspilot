@@ -1,4 +1,4 @@
-import { StackIcon } from "@phosphor-icons/react"
+import { CarProfileIcon, StackIcon } from "@phosphor-icons/react"
 import { AnimatePresence, motion } from "motion/react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useSearchParams } from "react-router"
@@ -9,6 +9,7 @@ import { AiMark } from "@/components/brand/AiMark"
 import { PageHeader } from "@/components/common/PageHeader"
 import { Button } from "@/components/ui/button"
 import { ActionInbox } from "@/features/governance/ActionInbox"
+import { WalkInSheet } from "@/features/intake/WalkInSheet"
 import { Planning, PlanPanel } from "@/features/plan/PlanPanel"
 import { useActions } from "@/lib/governance"
 import { useAgent } from "@/lib/agent"
@@ -176,6 +177,19 @@ export function ControlTowerPage() {
 
   const persona = useSession((s) => s.persona)
   const canPlan = !!persona && persona.store_id === storeId && ["service_manager", "advisor"].includes(persona.role)
+  const walkInOpen = canPlan && params.get("walkin") === "1"
+  const setWalkIn = useCallback(
+    (on: boolean) =>
+      setParams(
+        (p) => {
+          if (on) p.set("walkin", "1")
+          else p.delete("walkin")
+          return p
+        },
+        { replace: true }
+      ),
+    [setParams]
+  )
   const hasInbox = !!persona && persona.store_id === storeId && ["service_manager", "advisor", "parts_manager"].includes(persona.role)
   const { data: actions } = useActions(storeId, hasInbox)
   const waiting = (actions ?? []).filter((a) => a.status === "pending_approval").length
@@ -319,6 +333,23 @@ export function ControlTowerPage() {
   }
   return (
     <div className="flex h-full min-h-0 flex-col">
+      {canPlan && (
+        <WalkInSheet
+          open={walkInOpen}
+          onOpenChange={setWalkIn}
+          storeId={storeId}
+          onBooked={(roId) =>
+            setParams(
+              (p) => {
+                p.delete("walkin") // one update: close the sheet and open the new RO together
+                p.set("ro", roId)
+                return p
+              },
+              { replace: true }
+            )
+          }
+        />
+      )}
       <PageHeader
         title="Control Tower"
         meta={
@@ -329,6 +360,11 @@ export function ControlTowerPage() {
         actions={
           <>
             <MomentsMenu />
+            {canPlan && (
+              <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setWalkIn(true)} disabled={!board}>
+                <CarProfileIcon /> New walk-in
+              </Button>
+            )}
             {canPlan && (
               <Button size="sm" variant="outline" className="ring-ai gap-1.5" onClick={() => runPlan()} disabled={propose.isPending || !board}>
                 <AiMark className="size-3.5" />

@@ -9,7 +9,9 @@ const toggleVariants = cva(
     variants: {
       variant: {
         default: "bg-transparent",
-        outline: "border border-input bg-transparent hover:bg-muted",
+        // Selected reads at a glance: brand edge and tint, not just a slightly lighter grey.
+        outline:
+          "border border-input bg-transparent hover:bg-muted data-[state=on]:border-brand/70 data-[state=on]:bg-brand-soft data-[state=on]:text-foreground",
       },
       size: {
         default:

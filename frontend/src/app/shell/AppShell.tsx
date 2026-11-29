@@ -1,5 +1,6 @@
 import { Outlet } from "react-router"
 
+import { AgentsPanel } from "@/app/shell/AgentsPanel"
 import { CommandMenu } from "@/app/shell/CommandMenu"
 import { ShortcutsDialog } from "@/app/shell/Shortcuts"
 import { AgentDock } from "@/features/agent/AgentDock"
@@ -34,6 +35,7 @@ export function AppShell() {
       </div>
       <CommandMenu />
       <ShortcutsDialog />
+      <AgentsPanel />
       <AgentDock />
     </div>
   )

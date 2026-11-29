@@ -1,11 +1,14 @@
-import { ArrowRightIcon, CalendarCheckIcon, CheckIcon, PlusCircleIcon } from "@phosphor-icons/react"
+import { ArrowRightIcon, CalendarCheckIcon, CarProfileIcon, CheckIcon, PlusCircleIcon } from "@phosphor-icons/react"
 import { useState } from "react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import { ActionCard } from "@/features/governance/ActionCard"
 import { api, ApiError } from "@/lib/api/client"
-import type { AgentCard, ConfirmLineCardT, PlanCardT } from "@/lib/api/types"
+import { OptionPicker, QuoteSummary } from "@/features/intake/QuoteView"
+import type { AgentCard, BookingCardT, ConfirmLineCardT, PlanCardT } from "@/lib/api/types"
+import { useBookVisit } from "@/lib/intake"
+import { fmtClock } from "@/lib/time"
 import { useActions, useCanDecide } from "@/lib/governance"
 import { useSession } from "@/lib/session"
 import { useVoice } from "@/lib/voice"
@@ -85,6 +88,52 @@ function ConfirmLineView({ card }: { card: ConfirmLineCardT }) {
   )
 }
 
+function BookingView({ card }: { card: BookingCardT }) {
+  const q = card.quote
+  const book = useBookVisit(q.store_id)
+  const [option, setOption] = useState<string | null>(card.option_id || q.options[0]?.id || null)
+  const [booked, setBooked] = useState<string | null>(null)
+  const byVoice = useVoice((s) => s.decided[`${q.id}:${card.option_id}`])
+  const done = booked ?? (byVoice?.outcome === "done" ? byVoice.message : null)
+  const chosen = q.options.find((o) => o.id === option)
+  const submit = () => {
+    if (!option) return
+    book.mutate(
+      { quote_id: q.id, option_id: option as "soonest" | "least", customer: "Walk-in", lang: "en" },
+      {
+        onSuccess: (b) => {
+          setBooked([b.summary, b.dispatcher].filter(Boolean).join(" "))
+          toast.success(`RO ${b.ro_number} booked`, { description: b.summary })
+        },
+        onError: (e) => toast.error("Couldn't book it", { description: e instanceof ApiError ? e.detail : undefined }),
+      }
+    )
+  }
+  return (
+    <div className="space-y-2.5 rounded-lg border border-warn/40 bg-surface px-3.5 py-3">
+      <div className="flex items-center gap-2 text-2xs font-medium tracking-wide text-fg-3 uppercase">
+        <CarProfileIcon className="size-3.5" /> Visit quote · {q.vehicle_label} · {q.request.waiter ? "waiting" : "drop-off"}
+      </div>
+      <QuoteSummary quote={q} compact />
+      {done ? (
+        <p className="flex items-start gap-1 text-xs text-ok">
+          <CheckIcon className="mt-px shrink-0" /> {done}
+        </p>
+      ) : q.options.length > 0 ? (
+        <>
+          <OptionPicker options={q.options} value={option} onChange={setOption} disabled={book.isPending} />
+          <div className="flex items-center gap-2">
+            <Button size="sm" data-primary-action disabled={!chosen || book.isPending} onClick={submit}>
+              {book.isPending ? "Booking…" : chosen ? `Book for ${fmtClock(chosen.start)}` : "Pick a slot"}
+            </Button>
+            <span className="text-2xs text-fg-3">Nothing is booked until you confirm.</span>
+          </div>
+        </>
+      ) : null}
+    </div>
+  )
+}
+
 function LiveActionCard({ card }: { card: Extract<AgentCard, { kind: "action" }> }) {
   const { data: actions } = useActions(card.action.store_id)
   const canDecide = useCanDecide()
@@ -108,6 +157,8 @@ export function AgentCardView({ card, onOpenPlan }: { card: AgentCard; onOpenPla
       return <PlanCardView card={card} onOpen={onOpenPlan} />
     case "confirm_line":
       return <ConfirmLineView card={card} />
+    case "booking":
+      return <BookingView card={card} />
     case "navigate":
       return (
         <div className="flex items-center gap-1.5 text-2xs text-fg-3">

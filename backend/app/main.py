@@ -11,9 +11,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from app import __version__
 from app.api import (
     routes_agent,
+    routes_agents,
     routes_governance,
     routes_impact,
     routes_insights,
+    routes_intake,
     routes_meta,
     routes_plan,
     routes_public,
@@ -75,6 +77,8 @@ def create_app() -> FastAPI:
         routes_status.router,
         routes_insights.router,
         routes_search.router,
+        routes_intake.router,
+        routes_agents.router,
         ws.router,
     ):
         app.include_router(router)

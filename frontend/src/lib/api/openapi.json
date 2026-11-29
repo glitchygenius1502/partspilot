@@ -5,6 +5,11 @@
         "additionalProperties": false,
         "description": "Anything PartsPilot does to the outside world, governed by store policy.",
         "properties": {
+          "ask_first": {
+            "default": "",
+            "title": "Ask First",
+            "type": "string"
+          },
           "changes": {
             "default": 0,
             "title": "Changes",
@@ -17,6 +22,11 @@
           },
           "created_at": {
             "title": "Created At",
+            "type": "integer"
+          },
+          "customer_visible": {
+            "default": 0,
+            "title": "Customer Visible",
             "type": "integer"
           },
           "decided_at": {
@@ -172,6 +182,8 @@
           "distance_mi",
           "same_group",
           "changes",
+          "customer_visible",
+          "ask_first",
           "proposed_by",
           "policy",
           "status",
@@ -358,6 +370,65 @@
         "title": "AddonRate",
         "type": "object"
       },
+      "AgentActivity": {
+        "properties": {
+          "action_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action Id"
+          },
+          "can_undo": {
+            "default": false,
+            "title": "Can Undo",
+            "type": "boolean"
+          },
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          },
+          "ro_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ro Id"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "t": {
+            "title": "T",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "t",
+          "summary",
+          "status",
+          "reason",
+          "action_id",
+          "ro_id",
+          "can_undo"
+        ],
+        "title": "AgentActivity",
+        "type": "object"
+      },
       "AgentMessage": {
         "additionalProperties": false,
         "properties": {
@@ -411,6 +482,87 @@
           "text"
         ],
         "title": "AgentMessage",
+        "type": "object"
+      },
+      "AgentProfile": {
+        "properties": {
+          "does": {
+            "title": "Does",
+            "type": "string"
+          },
+          "done": {
+            "title": "Done",
+            "type": "integer"
+          },
+          "id": {
+            "enum": [
+              "parts",
+              "dispatcher",
+              "comms",
+              "count",
+              "stores"
+            ],
+            "title": "Id",
+            "type": "string"
+          },
+          "last_look": {
+            "default": "",
+            "title": "Last Look",
+            "type": "string"
+          },
+          "may": {
+            "title": "May",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "recent": {
+            "items": {
+              "$ref": "#/components/schemas/AgentActivity"
+            },
+            "title": "Recent",
+            "type": "array"
+          },
+          "state": {
+            "enum": [
+              "watching",
+              "working",
+              "paused",
+              "suggesting",
+              "off"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "state_label": {
+            "title": "State Label",
+            "type": "string"
+          },
+          "waiting": {
+            "title": "Waiting",
+            "type": "integer"
+          },
+          "watches": {
+            "title": "Watches",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "does",
+          "watches",
+          "may",
+          "state",
+          "state_label",
+          "done",
+          "waiting",
+          "last_look",
+          "recent"
+        ],
+        "title": "AgentProfile",
         "type": "object"
       },
       "AgentStatus": {
@@ -471,6 +623,31 @@
           "voice_model"
         ],
         "title": "AgentStatus",
+        "type": "object"
+      },
+      "AgentsView": {
+        "properties": {
+          "agents": {
+            "items": {
+              "$ref": "#/components/schemas/AgentProfile"
+            },
+            "title": "Agents",
+            "type": "array"
+          },
+          "store_id": {
+            "title": "Store Id",
+            "type": "string"
+          },
+          "tier": {
+            "$ref": "#/components/schemas/AutonomyTier"
+          }
+        },
+        "required": [
+          "store_id",
+          "tier",
+          "agents"
+        ],
+        "title": "AgentsView",
         "type": "object"
       },
       "AgingStock": {
@@ -916,6 +1093,125 @@
         "title": "BomItem",
         "type": "object"
       },
+      "BookIn": {
+        "properties": {
+          "customer": {
+            "default": "Walk-in",
+            "maxLength": 40,
+            "minLength": 1,
+            "pattern": "^[A-Za-z][A-Za-z .'-]*$",
+            "title": "Customer",
+            "type": "string"
+          },
+          "lang": {
+            "default": "en",
+            "enum": [
+              "en",
+              "es",
+              "hi"
+            ],
+            "title": "Lang",
+            "type": "string"
+          },
+          "option_id": {
+            "enum": [
+              "soonest",
+              "least"
+            ],
+            "title": "Option Id",
+            "type": "string"
+          },
+          "quote_id": {
+            "title": "Quote Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quote_id",
+          "option_id"
+        ],
+        "title": "BookIn",
+        "type": "object"
+      },
+      "Booked": {
+        "properties": {
+          "bay_name": {
+            "title": "Bay Name",
+            "type": "string"
+          },
+          "dispatcher": {
+            "default": "",
+            "title": "Dispatcher",
+            "type": "string"
+          },
+          "promise": {
+            "title": "Promise",
+            "type": "integer"
+          },
+          "ro_id": {
+            "title": "Ro Id",
+            "type": "string"
+          },
+          "ro_number": {
+            "title": "Ro Number",
+            "type": "string"
+          },
+          "start": {
+            "title": "Start",
+            "type": "integer"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "tech_name": {
+            "title": "Tech Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ro_id",
+          "ro_number",
+          "start",
+          "promise",
+          "tech_name",
+          "bay_name",
+          "summary",
+          "dispatcher"
+        ],
+        "title": "Booked",
+        "type": "object"
+      },
+      "BookingCard": {
+        "description": "A quoted visit, ready to book: only the person's click (or spoken confirm) books it.",
+        "properties": {
+          "kind": {
+            "const": "booking",
+            "default": "booking",
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "option_id": {
+            "title": "Option Id",
+            "type": "string"
+          },
+          "quote": {
+            "$ref": "#/components/schemas/Quote"
+          }
+        },
+        "required": [
+          "kind",
+          "quote",
+          "option_id",
+          "label"
+        ],
+        "title": "BookingCard",
+        "type": "object"
+      },
       "Briefing": {
         "properties": {
           "at": {
@@ -998,6 +1294,7 @@
             "discriminator": {
               "mapping": {
                 "action": "#/components/schemas/ActionCard",
+                "booking": "#/components/schemas/BookingCard",
                 "confirm_line": "#/components/schemas/ConfirmLineCard",
                 "navigate": "#/components/schemas/NavigateCard",
                 "plan": "#/components/schemas/PlanCard"
@@ -1016,6 +1313,9 @@
               },
               {
                 "$ref": "#/components/schemas/NavigateCard"
+              },
+              {
+                "$ref": "#/components/schemas/BookingCard"
               }
             ],
             "title": "Card"
@@ -1810,6 +2110,86 @@
           "type"
         ],
         "title": "Disarmed",
+        "type": "object"
+      },
+      "DispatchRules-Input": {
+        "additionalProperties": false,
+        "description": "Guardrails for the Dispatcher agent, which re-plans the day when something changes.\n\n`auto` applies plans of internal moves only (bay and tech swaps, earlier starts, backlog fills)\nwithin these limits; anything a customer would notice becomes a card for a person.",
+        "properties": {
+          "max_moves": {
+            "default": 4,
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Max Moves",
+            "type": "integer"
+          },
+          "mode": {
+            "default": "auto",
+            "enum": [
+              "off",
+              "suggest",
+              "auto"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "protect_waiters": {
+            "default": true,
+            "title": "Protect Waiters",
+            "type": "boolean"
+          },
+          "quiet_minutes": {
+            "default": 15,
+            "maximum": 120.0,
+            "minimum": 0.0,
+            "title": "Quiet Minutes",
+            "type": "integer"
+          }
+        },
+        "title": "DispatchRules",
+        "type": "object"
+      },
+      "DispatchRules-Output": {
+        "additionalProperties": false,
+        "description": "Guardrails for the Dispatcher agent, which re-plans the day when something changes.\n\n`auto` applies plans of internal moves only (bay and tech swaps, earlier starts, backlog fills)\nwithin these limits; anything a customer would notice becomes a card for a person.",
+        "properties": {
+          "max_moves": {
+            "default": 4,
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Max Moves",
+            "type": "integer"
+          },
+          "mode": {
+            "default": "auto",
+            "enum": [
+              "off",
+              "suggest",
+              "auto"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "protect_waiters": {
+            "default": true,
+            "title": "Protect Waiters",
+            "type": "boolean"
+          },
+          "quiet_minutes": {
+            "default": 15,
+            "maximum": 120.0,
+            "minimum": 0.0,
+            "title": "Quiet Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mode",
+          "max_moves",
+          "protect_waiters",
+          "quiet_minutes"
+        ],
+        "title": "DispatchRules",
         "type": "object"
       },
       "DisruptIn": {
@@ -4059,6 +4439,16 @@
       },
       "PolicyIn": {
         "properties": {
+          "dispatch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DispatchRules-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "rules": {
             "items": {
               "$ref": "#/components/schemas/PolicyRule-Input"
@@ -4431,6 +4821,344 @@
           "substituted_for"
         ],
         "title": "PurchaseOrder",
+        "type": "object"
+      },
+      "Quote": {
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/QuoteLine"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "matched": {
+            "title": "Matched",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/QuoteOption"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "parts_ready": {
+            "title": "Parts Ready",
+            "type": "integer"
+          },
+          "platform_id": {
+            "title": "Platform Id",
+            "type": "string"
+          },
+          "request": {
+            "$ref": "#/components/schemas/QuoteIn-Output"
+          },
+          "store_id": {
+            "title": "Store Id",
+            "type": "string"
+          },
+          "vehicle_label": {
+            "title": "Vehicle Label",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "store_id",
+          "created_at",
+          "version",
+          "request",
+          "platform_id",
+          "vehicle_label",
+          "matched",
+          "lines",
+          "parts_ready",
+          "options",
+          "warnings"
+        ],
+        "title": "Quote",
+        "type": "object"
+      },
+      "QuoteIn-Input": {
+        "properties": {
+          "arrive": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrive"
+          },
+          "concern": {
+            "default": "",
+            "maxLength": 280,
+            "title": "Concern",
+            "type": "string"
+          },
+          "model": {
+            "maxLength": 40,
+            "minLength": 2,
+            "title": "Model",
+            "type": "string"
+          },
+          "ops": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 6,
+            "title": "Ops",
+            "type": "array"
+          },
+          "waiter": {
+            "default": true,
+            "title": "Waiter",
+            "type": "boolean"
+          },
+          "year": {
+            "maximum": 2027.0,
+            "minimum": 2010.0,
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "model",
+          "year"
+        ],
+        "title": "QuoteIn",
+        "type": "object"
+      },
+      "QuoteIn-Output": {
+        "properties": {
+          "arrive": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrive"
+          },
+          "concern": {
+            "default": "",
+            "maxLength": 280,
+            "title": "Concern",
+            "type": "string"
+          },
+          "model": {
+            "maxLength": 40,
+            "minLength": 2,
+            "title": "Model",
+            "type": "string"
+          },
+          "ops": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 6,
+            "title": "Ops",
+            "type": "array"
+          },
+          "waiter": {
+            "default": true,
+            "title": "Waiter",
+            "type": "boolean"
+          },
+          "year": {
+            "maximum": 2027.0,
+            "minimum": 2010.0,
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "model",
+          "year",
+          "concern",
+          "ops",
+          "waiter",
+          "arrive"
+        ],
+        "title": "QuoteIn",
+        "type": "object"
+      },
+      "QuoteLine": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "hours": {
+            "title": "Hours",
+            "type": "number"
+          },
+          "op_code": {
+            "title": "Op Code",
+            "type": "string"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/QuotePart"
+            },
+            "title": "Parts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "op_code",
+          "description",
+          "hours",
+          "parts"
+        ],
+        "title": "QuoteLine",
+        "type": "object"
+      },
+      "QuoteOption": {
+        "properties": {
+          "bay_id": {
+            "title": "Bay Id",
+            "type": "string"
+          },
+          "bay_name": {
+            "title": "Bay Name",
+            "type": "string"
+          },
+          "bumps": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Bumps",
+            "type": "array"
+          },
+          "end": {
+            "title": "End",
+            "type": "integer"
+          },
+          "id": {
+            "enum": [
+              "soonest",
+              "least"
+            ],
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          },
+          "promise": {
+            "title": "Promise",
+            "type": "integer"
+          },
+          "start": {
+            "title": "Start",
+            "type": "integer"
+          },
+          "tech_id": {
+            "title": "Tech Id",
+            "type": "string"
+          },
+          "tech_name": {
+            "title": "Tech Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "start",
+          "end",
+          "promise",
+          "tech_id",
+          "tech_name",
+          "bay_id",
+          "bay_name",
+          "bumps",
+          "note"
+        ],
+        "title": "QuoteOption",
+        "type": "object"
+      },
+      "QuotePart": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "part_no": {
+            "title": "Part No",
+            "type": "string"
+          },
+          "qty": {
+            "title": "Qty",
+            "type": "integer"
+          },
+          "ready": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ready"
+          },
+          "source": {
+            "default": "",
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "on_shelf",
+              "transfer",
+              "order",
+              "unavailable"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "part_no",
+          "description",
+          "qty",
+          "status",
+          "ready",
+          "source"
+        ],
+        "title": "QuotePart",
         "type": "object"
       },
       "RODetail": {
@@ -6540,6 +7268,9 @@
       "StorePolicy": {
         "additionalProperties": false,
         "properties": {
+          "dispatch": {
+            "$ref": "#/components/schemas/DispatchRules-Output"
+          },
           "rules": {
             "items": {
               "$ref": "#/components/schemas/PolicyRule-Output"
@@ -6569,6 +7300,7 @@
           "store_id",
           "tier",
           "rules",
+          "dispatch",
           "updated_by",
           "updated_at"
         ],
@@ -7538,6 +8270,13 @@
             "title": "Cost",
             "type": "number"
           },
+          "customer_visible": {
+            "default": 0,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Customer Visible",
+            "type": "integer"
+          },
           "distance_mi": {
             "anyOf": [
               {
@@ -7550,6 +8289,15 @@
               }
             ],
             "title": "Distance Mi"
+          },
+          "proposed_by": {
+            "default": "PartsPilot",
+            "enum": [
+              "PartsPilot",
+              "Dispatcher agent"
+            ],
+            "title": "Proposed By",
+            "type": "string"
           },
           "same_group": {
             "default": true,
@@ -7757,6 +8505,7 @@
               "discriminator": {
                 "mapping": {
                   "action": "#/components/schemas/ActionCard",
+                  "booking": "#/components/schemas/BookingCard",
                   "confirm_line": "#/components/schemas/ConfirmLineCard",
                   "navigate": "#/components/schemas/NavigateCard",
                   "plan": "#/components/schemas/PlanCard"
@@ -7775,6 +8524,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/NavigateCard"
+                },
+                {
+                  "$ref": "#/components/schemas/BookingCard"
                 }
               ]
             },
@@ -7974,6 +8726,32 @@
           "drivable"
         ],
         "title": "Vehicle",
+        "type": "object"
+      },
+      "VehicleModel": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "years": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Years",
+            "type": "array"
+          }
+        },
+        "required": [
+          "label",
+          "model",
+          "years"
+        ],
+        "title": "VehicleModel",
         "type": "object"
       },
       "Vendor": {
@@ -9038,6 +9816,37 @@
         "summary": "Today",
         "tags": [
           "impact"
+        ]
+      }
+    },
+    "/api/intake/vehicles": {
+      "get": {
+        "description": "The models this demo's synthetic catalog covers (what a quote can price).",
+        "operationId": "vehicles_api_intake_vehicles_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/VehicleModel"
+                  },
+                  "title": "Response Vehicles Api Intake Vehicles Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Vehicles",
+        "tags": [
+          "intake"
         ]
       }
     },
@@ -10321,6 +11130,53 @@
         ]
       }
     },
+    "/api/stores/{store_id}/agents": {
+      "get": {
+        "operationId": "agents_api_stores__store_id__agents_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "store_id",
+            "required": true,
+            "schema": {
+              "title": "Store Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentsView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Agents",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
     "/api/stores/{store_id}/bays": {
       "get": {
         "operationId": "list_bays_api_stores__store_id__bays_get",
@@ -10463,6 +11319,121 @@
         "summary": "Insights",
         "tags": [
           "insights"
+        ]
+      }
+    },
+    "/api/stores/{store_id}/intake/book": {
+      "post": {
+        "operationId": "book_visit_api_stores__store_id__intake_book_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "store_id",
+            "required": true,
+            "schema": {
+              "title": "Store Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Booked"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Book Visit",
+        "tags": [
+          "intake"
+        ]
+      }
+    },
+    "/api/stores/{store_id}/intake/quote": {
+      "post": {
+        "description": "Which work it is, whether the parts are here, and up to two slots. Changes nothing.",
+        "operationId": "quote_visit_api_stores__store_id__intake_quote_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "store_id",
+            "required": true,
+            "schema": {
+              "title": "Store Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuoteIn-Input"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Quote"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Quote Visit",
+        "tags": [
+          "intake"
         ]
       }
     },

@@ -14,6 +14,7 @@ from app.domain.events import Event, EventType
 from app.domain.governance import (
     ChainCheck,
     CustomerMessage,
+    DispatchRules,
     MessageIntent,
     Notification,
     PolicyRule,
@@ -117,6 +118,9 @@ def decide_as(
 
 @router.post("/actions/{action_id}/decision", response_model=Action)
 async def decide_action(action_id: str, body: DecideIn, ctx: Ctx) -> Action:
+    if body.decision == "approve":
+        authorized_action(ctx, action_id)  # who may decide is checked before any re-planning
+        await ctx.session.dispatcher.refresh(action_id)
     return decide_as(ctx, action_id, body.decision, body.note, body.body)
 
 
@@ -187,6 +191,7 @@ async def get_policy(store_id: str, ctx: Ctx) -> PolicyView:
 class PolicyIn(BaseModel):
     tier: AutonomyTier
     rules: list[PolicyRule] = Field(max_length=24)
+    dispatch: DispatchRules | None = None  # omitted: keep the dispatcher's current guardrails
 
 
 @router.put("/stores/{store_id}/policy", response_model=PolicyView)
@@ -211,6 +216,8 @@ class TrialAction(BaseModel):
     distance_mi: float | None = Field(None, ge=0, le=2_000)
     same_group: bool = True
     changes: int = Field(0, ge=0, le=100)
+    customer_visible: int = Field(0, ge=0, le=100)
+    proposed_by: Literal["PartsPilot", "Dispatcher agent"] = "PartsPilot"
 
 
 class TrialIn(BaseModel):
@@ -225,7 +232,13 @@ async def trial(store_id: str, body: TrialIn, ctx: Ctx) -> PolicyDecision:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "unknown store")
     if ctx.persona.role not in STAFF:
         raise _forbid("only store staff can see autonomy policies")
-    draft = StorePolicy(store_id=store_id, tier=body.policy.tier, rules=body.policy.rules)
+    current = ctx.session.world.policies[store_id]
+    draft = StorePolicy(
+        store_id=store_id,
+        tier=body.policy.tier,
+        rules=body.policy.rules,
+        dispatch=body.policy.dispatch or current.dispatch,
+    )
     action = Action(id="trial", store_id=store_id, summary="trial", created_at=0, **body.action.model_dump())
     return decide(draft, action)
 

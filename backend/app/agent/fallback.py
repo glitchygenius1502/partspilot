@@ -47,8 +47,31 @@ def _has(text: str, pattern: str) -> bool:
     return re.search(pattern, text, re.IGNORECASE) is not None
 
 
+WALK_IN = (
+    r"walk-?in|fit (it|them|her|him) in|squeeze|book (a|an|her|him|them)\b|"
+    r"sin cita|agendar|agenda (un|una)|वॉक-इन|बुक कर"
+)
+MODELS = r"camry|corolla|rav ?4|highlander|tacoma|prius|sienna|bz4x"
+
+
+def _visit(t: str) -> Intent:
+    model = re.search(MODELS, t, re.IGNORECASE)
+    year = re.search(r"\b(20[12]\d)\b", t)
+    args: dict[str, Any] = {
+        "model": (model.group(0) + (" hybrid" if _has(t, r"hybrid|híbrido") else "")) if model else "",
+        "year": int(year.group(1)) if year else 2020,
+        "concern": t,
+        "waiter": not _has(t, r"drop.?off|leav(e|ing) it|deja|छोड़"),
+    }
+    return Intent("quote_visit", args)
+
+
 def parse(text: str) -> Intent:
     t = text.strip()
+    if _has(t, WALK_IN) or (
+        _has(t, MODELS) and re.search(r"\b20[12]\d\b", t) and not re.search(r"\bRO\b", t)
+    ):
+        return _visit(t)
     ro = next(
         (m.group(1).upper() for m in RO_RE.finditer(t) if not re.match(r"\d{1,2}:\d{2}", m.group(0))), None
     )
@@ -127,6 +150,9 @@ T: dict[Lang, dict[str, str]] = {
         "sources": "Best option for the {part}: {source} ({method}), ready by {ready}, ${cost} landed.",
         "alt": "Also: {source}, ready by {ready}.",
         "plan": "{headline} It's on screen to apply or discard.",
+        "quote": "{vehicle}: {work} Soonest is {start} with {tech}, ready by {ready}. Shall I book it?",
+        "quote_none": "{vehicle}: {work} There's no room left today.",
+        "quote_car": "Which car is it? Say the year and model, like a 2019 Camry.",
         "prepared": "Prepared: {action}. Confirm it on screen.",
         "blocked": "That's blocked by your policy: {reason}",
         "drafted": "I drafted the text in {lang}. Review and send it on screen.",
@@ -153,6 +179,9 @@ T: dict[Lang, dict[str, str]] = {
         "sources": "Mejor opción para {part}: {source} ({method}), lista a las {ready}, ${cost} puesta en tienda.",
         "alt": "También: {source}, lista a las {ready}.",
         "plan": "{headline} Está en pantalla para aplicarlo o descartarlo.",
+        "quote": "{vehicle}: {work} Lo antes posible es a las {start} con {tech}, listo a las {ready}. ¿Lo agendo?",
+        "quote_none": "{vehicle}: {work} Hoy ya no hay espacio.",
+        "quote_car": "¿Qué auto es? Dime el año y el modelo, por ejemplo un Camry 2019.",
         "prepared": "Preparado: {action}. Confírmalo en pantalla.",
         "blocked": "Tu política lo bloquea: {reason}",
         "drafted": "Redacté el mensaje en {lang}. Revísalo y envíalo en pantalla.",
@@ -180,6 +209,9 @@ T: dict[Lang, dict[str, str]] = {
         "sources": "{part} के लिए सबसे अच्छा विकल्प: {source} ({method}), {ready} तक तैयार, ${cost}।",
         "alt": "दूसरा विकल्प: {source}, {ready} तक।",
         "plan": "{headline} प्लान स्क्रीन पर है, लागू करें या हटाएँ।",
+        "quote": "{vehicle}: {work} सबसे जल्दी {start} बजे {tech} के साथ, {ready} तक तैयार। बुक कर दूँ?",
+        "quote_none": "{vehicle}: {work} आज जगह नहीं बची है।",
+        "quote_car": "कौन सी गाड़ी है? साल और मॉडल बताइए, जैसे 2019 Camry।",
         "prepared": "तैयार है: {action}। स्क्रीन पर पुष्टि करें।",
         "blocked": "आपकी नीति इसे रोकती है: {reason}",
         "drafted": "संदेश {lang} में तैयार है। स्क्रीन पर देखकर भेजें।",
@@ -247,6 +279,18 @@ def render(lang: Lang, tool: str | None, data: dict[str, Any]) -> str:
         return "\n".join(found)
     if tool == "propose_plan":
         return t["plan"].format(headline=data.get("headline", ""))
+    if tool == "quote_visit":
+        options = data.get("options") or []
+        if not options:
+            return t["quote_none"].format(vehicle=data.get("vehicle", ""), work=data.get("work", ""))
+        o = options[0]
+        return t["quote"].format(
+            vehicle=data.get("vehicle", ""),
+            work=data.get("work", ""),
+            start=o["start"],
+            tech=str(o["tech"]).split()[0],
+            ready=o["ready_by"],
+        )
     if tool == "propose_sourcing":
         if data.get("status") == "blocked by policy":
             return t["blocked"].format(reason=data.get("reason", ""))
@@ -294,6 +338,10 @@ def render(lang: Lang, tool: str | None, data: dict[str, Any]) -> str:
     if tool == "navigate":
         return t["navigate"].format(label=data.get("status", "").removeprefix("opened ").strip() or "it")
     return t["help"]
+
+
+def ask_for_car(lang: Lang) -> str:
+    return T.get(lang, T["en"])["quote_car"]
 
 
 def render_error(lang: Lang, error: str) -> str:

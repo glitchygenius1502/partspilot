@@ -95,6 +95,40 @@ Each phase ends with tests, CI green, a review of the screenshots, and a commit.
   - A walk-in quote names a promise time that the plan then keeps.
   - Monte Carlo results are unchanged (same seeds, same numbers).
 
+#### Phase B as built
+- **One brain.** `app/engine/dispatch.py` holds the trigger signature, the worth-it test, the day cost and the "would a customer notice" check. The headless Copilot imports it. On seeds 1000–1011, before and after, the Monte Carlo output is byte-identical, and a test pins seed 1000.
+- **The Dispatcher agent** (`app/agent/dispatcher.py`) subscribes to the session's live stream.
+  - It debounces bursts, so a walk-in and a no-show a second apart become one re-plan.
+  - It solves off the event loop.
+  - It counts **job moves** separately from **backlog fills**. Recon placed into idle time moves nobody's plan, so it isn't counted against the limit.
+  - Anything it moves starts at least 10 minutes out, so people hear about it and undo still works.
+  - On the demo day:
+    - **Applied on its own:** no-show, walk-in, empty bin, inspection finding.
+    - **Card:** tech out (waiting customers would be delayed), vendor slip, backorder.
+  - Approving a stale card re-plans first and applies what is true now.
+  - It holds off while a person reviews their own plan.
+  - It asks first for 15 minutes after a person changed the schedule (including an undo).
+- **Guardrails** live in `StorePolicy.dispatch`:
+  - mode off / suggest / auto;
+  - max moves;
+  - "never delay a waiting customer without asking";
+  - a quiet period.
+  - The old "Re-plans ≤ 3 changes" tier rule was removed, so re-plans have one set of limits. Older clients that omit `dispatch` keep the current guardrails.
+- **Fixed on the way:**
+  1. A plan applied by policy (not by a person) used to approve its own parts orders. Its picks now go through the store's rules like any other draft.
+  2. Live re-plans used to read the world from a worker thread. The problem is now built on the loop, and at most two solves run at once.
+- **Walk-in intake** (`app/engine/intake.py`, `/api/stores/{id}/intake/quote` and `/book`):
+  - Concerns are read as op codes, and each part is on the shelf, a transfer or an order, with an ETA.
+  - Slots are *least disruption* (nobody moves) and *soonest* (backlog yields).
+  - Booking re-checks the quote and raises the same `WALK_IN` / `APPOINTMENT_BOOKED` event ARC would.
+  - The agent's `quote_visit` tool, the offline engine (EN/ES/HI) and a spoken "confirm" (kind `booking`) all book through the same code. The eval is now 64/64.
+- **UI:**
+  - a "New walk-in" sheet in the Control Tower (also from ⌘K);
+  - an **Agents** panel in the top bar, covering parts, dispatcher, comms, count and store agents, with what each may do under policy, recent actions and undo;
+  - the dispatcher guardrails on Policies;
+  - a booking card in chat;
+  - the audit log and action rows label "Dispatcher · auto".
+
 ### Phase C: Lot walk (use case 3)
 - **C1. Lot inventory** (generated with its own seeded RNG, so the existing demo day is untouched):
   - About 70 units at Downtown (new, used and customer cars in the service lot).

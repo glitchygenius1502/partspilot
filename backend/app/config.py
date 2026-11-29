@@ -47,6 +47,9 @@ class Settings(BaseSettings):
     # Reproducible re-plans (tests, CI, recorded demos): one search worker and a work budget
     # instead of a wall-clock one, so every machine finds the same plan.
     solver_deterministic: bool = Field(default=False, alias="PP_SOLVER_DETERMINISTIC")
+    # The Dispatcher agent listens to each session's live stream and re-plans on its own. Tests turn
+    # the background loop off (timing-free) and drive the dispatcher's looks directly.
+    dispatcher_live: bool = Field(default=True, alias="PP_DISPATCHER_LIVE")
 
     @field_validator("cors_origins", "llm_models", "mcp_hosts", mode="before")
     @classmethod

@@ -2,13 +2,10 @@
 
 from __future__ import annotations
 
-import asyncio
-
 from app.domain.base import ApiModel
 from app.domain.models import RepairOrder
-from app.engine.optimizer.cpsat import solve
 from app.engine.optimizer.problem import build_problem
-from app.engine.optimizer.run import replan
+from app.engine.optimizer.run import replan_async, solve_async
 from app.sim.world import World
 from app.time_fmt import clock
 
@@ -31,7 +28,7 @@ class WhatIf(ApiModel):
 async def evaluate(world: World, ro: RepairOrder, line_id: str, part_no: str, option_id: str) -> WhatIf:
     key = (ro.id, line_id, part_no)
     # Compare against the plan the user is looking at, and seed the alternative from it.
-    _, base = await asyncio.to_thread(replan, world, ro.store_id, world.clock.t)
+    _, base = await replan_async(world, ro.store_id, world.clock.t)
     forced_p = build_problem(world, ro.store_id, world.clock.t, forced={key: option_id})
     if not any(
         c.option_id == option_id
@@ -41,7 +38,7 @@ async def evaluate(world: World, ro: RepairOrder, line_id: str, part_no: str, op
         for c in n.choices
     ):
         raise WhatIfError("that option isn't one of the top choices for this part")
-    forced = await asyncio.to_thread(solve, forced_p, 3.0)
+    forced = await solve_async(forced_p, 3.0)
     if forced.status in ("infeasible", "timeout") or base.status in ("infeasible", "timeout"):
         raise WhatIfError("couldn't evaluate that alternative in time")
     delta = round(forced.objective - base.objective, 2)

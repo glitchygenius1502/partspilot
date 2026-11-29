@@ -60,3 +60,8 @@
 - {lang: hi, text: "हमारी नीति क्या है?", tool: get_policy}
 - {lang: hi, text: "ऑडिट खोलो", tool: navigate}
 - {lang: hi, text: "RO 4485 दिखाओ", tool: navigate, args: {ro_number: "4485"}, also: [explain_ro]}
+# v3: walk-in and same-day intake (dispatch orchestrator)
+- {lang: en, text: "Walk-in: 2019 Camry, brakes grinding, the customer is waiting", tool: quote_visit, args: {year: "2019", model: "CAMRY"}}
+- {lang: en, text: "Can you fit in a 2021 RAV4 for an oil change this morning?", tool: quote_visit, args: {year: "2021"}}
+- {lang: es, text: "Cliente sin cita: Corolla 2020 con la luz de check engine encendida", tool: quote_visit, args: {year: "2020", model: "COROLLA"}}
+- {lang: hi, text: "वॉक-इन: 2019 Camry, ब्रेक से आवाज़ आ रही है", tool: quote_visit, args: {year: "2019", model: "CAMRY"}}

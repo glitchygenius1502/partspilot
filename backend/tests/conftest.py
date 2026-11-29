@@ -5,6 +5,8 @@ from collections.abc import Iterator
 
 # Same plan on every machine: CI runners have fewer cores than a laptop.
 os.environ.setdefault("PP_SOLVER_DETERMINISTIC", "1")
+# No background re-planning in tests: the dispatcher's looks are driven directly (timing-free).
+os.environ.setdefault("PP_DISPATCHER_LIVE", "0")
 
 import pytest
 from fastapi.testclient import TestClient

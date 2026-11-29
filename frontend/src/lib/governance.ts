@@ -7,6 +7,7 @@ import type {
   Role,
   AuditPage,
   CustomerMessage,
+  DispatchRules,
   Notification,
   PolicyRule,
   PolicyView,
@@ -106,7 +107,8 @@ export function useSavePolicy(storeId: string) {
   const qc = useQueryClient()
   const sid = useSession((s) => s.sessionId)
   return useMutation({
-    mutationFn: (body: { tier: AutonomyTier; rules: PolicyRule[] }) => api.put<PolicyView>(`/api/stores/${storeId}/policy`, body),
+    mutationFn: (body: { tier: AutonomyTier; rules: PolicyRule[]; dispatch?: DispatchRules }) =>
+      api.put<PolicyView>(`/api/stores/${storeId}/policy`, body),
     onSuccess: (view) => {
       qc.setQueryData(govKeys.policy(sid, storeId), view)
       qc.invalidateQueries({ queryKey: ["audit", sid] })

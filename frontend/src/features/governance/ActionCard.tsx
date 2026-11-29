@@ -199,7 +199,8 @@ export function ActionRow({ action, canUndo, onFocusRo, compact = false }: { act
   const meta = ACTION_TYPE[action.type]
   const status = ACTION_STATUS[action.status]
   const Icon = meta.icon
-  const auto = action.decided_by === "PartsPilot (auto)"
+  const auto = !!action.decided_by?.endsWith("(auto)")
+  const autoLabel = action.decided_by?.startsWith("Dispatcher") ? "dispatcher · auto" : "auto"
   const undoable = action.status === "executed" && action.reversible
   const row = useRef<HTMLLIElement>(null)
   return (
@@ -220,7 +221,7 @@ export function ActionRow({ action, canUndo, onFocusRo, compact = false }: { act
           </Badge>
         </div>
         <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-2xs text-fg-3">
-          {auto ? <AiAttribution className="h-4 shrink-0 px-1">auto</AiAttribution> : action.decided_by && <span className="shrink-0">{action.decided_by}</span>}
+          {auto ? <AiAttribution className="h-4 shrink-0 px-1">{autoLabel}</AiAttribution> : action.decided_by && <span className="shrink-0">{action.decided_by}</span>}
           {action.decided_at != null && <span className="shrink-0 font-mono whitespace-nowrap tabular">{fmtClock(action.decided_at)}</span>}
           {action.result && <span className="min-w-0 truncate">· {action.result}</span>}
         </div>

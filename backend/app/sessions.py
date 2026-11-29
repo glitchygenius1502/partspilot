@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from typing import Any
 from uuid import uuid4
 
+from app.agent.dispatcher import Dispatcher
 from app.data.adapter import MockArc
 from app.data.scenario import build_world
 from app.sim.clock import SimRunner
@@ -23,7 +24,9 @@ class Session:
     created_at: float = field(default_factory=time.time)
     last_seen: float = field(default_factory=time.time)
     _runner: SimRunner | None = None
+    _dispatcher: Dispatcher | None = None
     agent: dict[str, Any] = field(default_factory=dict)  # persona id -> Conversation
+    quotes: dict[str, Any] = field(default_factory=dict)  # quote id -> intake Quote (recent only)
 
     def touch(self) -> None:
         self.last_seen = time.time()
@@ -34,9 +37,17 @@ class Session:
             self._runner = SimRunner(self.world)
         return self._runner
 
+    @property
+    def dispatcher(self) -> Dispatcher:
+        if self._dispatcher is None:
+            self._dispatcher = Dispatcher(self)
+        return self._dispatcher
+
     def close(self) -> None:
         if self._runner is not None:
             self._runner.pause()
+        if self._dispatcher is not None:
+            self._dispatcher.stop()
 
 
 class SessionLimitReached(Exception):

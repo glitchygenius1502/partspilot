@@ -241,6 +241,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/intake/vehicles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Vehicles
+         * @description The models this demo's synthetic catalog covers (what a quote can price).
+         */
+        get: operations["vehicles_api_intake_vehicles_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/messages/{message_id}/reply": {
         parameters: {
             query?: never;
@@ -729,6 +749,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stores/{store_id}/agents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Agents */
+        get: operations["agents_api_stores__store_id__agents_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stores/{store_id}/bays": {
         parameters: {
             query?: never;
@@ -774,6 +811,43 @@ export interface paths {
         get: operations["insights_api_stores__store_id__insights_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stores/{store_id}/intake/book": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Book Visit */
+        post: operations["book_visit_api_stores__store_id__intake_book_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stores/{store_id}/intake/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Quote Visit
+         * @description Which work it is, whether the parts are here, and up to two slots. Changes nothing.
+         */
+        post: operations["quote_visit_api_stores__store_id__intake_quote_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1090,6 +1164,11 @@ export interface components {
          */
         Action: {
             /**
+             * Ask First
+             * @default
+             */
+            ask_first: string;
+            /**
              * Changes
              * @default 0
              */
@@ -1101,6 +1180,11 @@ export interface components {
             cost: number;
             /** Created At */
             created_at: number;
+            /**
+             * Customer Visible
+             * @default 0
+             */
+            customer_visible: number;
             /** Decided At */
             decided_at: number | null;
             /** Decided By */
@@ -1242,6 +1326,29 @@ export interface components {
             /** Rule */
             rule: number;
         };
+        /** AgentActivity */
+        AgentActivity: {
+            /** Action Id */
+            action_id: string | null;
+            /**
+             * Can Undo
+             * @default false
+             */
+            can_undo: boolean;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /** Ro Id */
+            ro_id: string | null;
+            /** Status */
+            status: string;
+            /** Summary */
+            summary: string;
+            /** T */
+            t: number;
+        };
         /** AgentMessage */
         AgentMessage: {
             /**
@@ -1263,6 +1370,40 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** AgentProfile */
+        AgentProfile: {
+            /** Does */
+            does: string;
+            /** Done */
+            done: number;
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "parts" | "dispatcher" | "comms" | "count" | "stores";
+            /**
+             * Last Look
+             * @default
+             */
+            last_look: string;
+            /** May */
+            may: string;
+            /** Name */
+            name: string;
+            /** Recent */
+            recent: components["schemas"]["AgentActivity"][];
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "watching" | "working" | "paused" | "suggesting" | "off";
+            /** State Label */
+            state_label: string;
+            /** Waiting */
+            waiting: number;
+            /** Watches */
+            watches: string;
+        };
         /** AgentStatus */
         AgentStatus: {
             /** Healthy Models */
@@ -1282,6 +1423,14 @@ export interface components {
             voice_live: boolean;
             /** Voice Model */
             voice_model: string | null;
+        };
+        /** AgentsView */
+        AgentsView: {
+            /** Agents */
+            agents: components["schemas"]["AgentProfile"][];
+            /** Store Id */
+            store_id: string;
+            tier: components["schemas"]["AutonomyTier"];
         };
         /** AgingStock */
         AgingStock: {
@@ -1450,6 +1599,65 @@ export interface components {
              */
             qty: number;
         };
+        /** BookIn */
+        BookIn: {
+            /**
+             * Customer
+             * @default Walk-in
+             */
+            customer: string;
+            /**
+             * Lang
+             * @default en
+             * @enum {string}
+             */
+            lang: "en" | "es" | "hi";
+            /**
+             * Option Id
+             * @enum {string}
+             */
+            option_id: "soonest" | "least";
+            /** Quote Id */
+            quote_id: string;
+        };
+        /** Booked */
+        Booked: {
+            /** Bay Name */
+            bay_name: string;
+            /**
+             * Dispatcher
+             * @default
+             */
+            dispatcher: string;
+            /** Promise */
+            promise: number;
+            /** Ro Id */
+            ro_id: string;
+            /** Ro Number */
+            ro_number: string;
+            /** Start */
+            start: number;
+            /** Summary */
+            summary: string;
+            /** Tech Name */
+            tech_name: string;
+        };
+        /**
+         * BookingCard
+         * @description A quoted visit, ready to book: only the person's click (or spoken confirm) books it.
+         */
+        BookingCard: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "booking";
+            /** Label */
+            label: string;
+            /** Option Id */
+            option_id: string;
+            quote: components["schemas"]["Quote"];
+        };
         /** Briefing */
         Briefing: {
             /** At */
@@ -1481,7 +1689,7 @@ export interface components {
         /** CardEvent */
         CardEvent: {
             /** Card */
-            card: components["schemas"]["ActionCard"] | components["schemas"]["PlanCard"] | components["schemas"]["ConfirmLineCard"] | components["schemas"]["NavigateCard"];
+            card: components["schemas"]["ActionCard"] | components["schemas"]["PlanCard"] | components["schemas"]["ConfirmLineCard"] | components["schemas"]["NavigateCard"] | components["schemas"]["BookingCard"];
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -1772,6 +1980,66 @@ export interface components {
              * @enum {string}
              */
             type: "disarmed";
+        };
+        /**
+         * DispatchRules
+         * @description Guardrails for the Dispatcher agent, which re-plans the day when something changes.
+         *
+         *     `auto` applies plans of internal moves only (bay and tech swaps, earlier starts, backlog fills)
+         *     within these limits; anything a customer would notice becomes a card for a person.
+         */
+        "DispatchRules-Input": {
+            /**
+             * Max Moves
+             * @default 4
+             */
+            max_moves: number;
+            /**
+             * Mode
+             * @default auto
+             * @enum {string}
+             */
+            mode: "off" | "suggest" | "auto";
+            /**
+             * Protect Waiters
+             * @default true
+             */
+            protect_waiters: boolean;
+            /**
+             * Quiet Minutes
+             * @default 15
+             */
+            quiet_minutes: number;
+        };
+        /**
+         * DispatchRules
+         * @description Guardrails for the Dispatcher agent, which re-plans the day when something changes.
+         *
+         *     `auto` applies plans of internal moves only (bay and tech swaps, earlier starts, backlog fills)
+         *     within these limits; anything a customer would notice becomes a card for a person.
+         */
+        "DispatchRules-Output": {
+            /**
+             * Max Moves
+             * @default 4
+             */
+            max_moves: number;
+            /**
+             * Mode
+             * @default auto
+             * @enum {string}
+             */
+            mode: "off" | "suggest" | "auto";
+            /**
+             * Protect Waiters
+             * @default true
+             */
+            protect_waiters: boolean;
+            /**
+             * Quiet Minutes
+             * @default 15
+             */
+            quiet_minutes: number;
         };
         /** DisruptIn */
         DisruptIn: {
@@ -2650,6 +2918,7 @@ export interface components {
         };
         /** PolicyIn */
         PolicyIn: {
+            dispatch?: components["schemas"]["DispatchRules-Input"] | null;
             /** Rules */
             rules: components["schemas"]["PolicyRule-Input"][];
             tier: components["schemas"]["AutonomyTier"];
@@ -2778,6 +3047,137 @@ export interface components {
             vendor_id: string;
             /** Vendor Name */
             vendor_name: string;
+        };
+        /** Quote */
+        Quote: {
+            /** Created At */
+            created_at: number;
+            /** Id */
+            id: string;
+            /** Lines */
+            lines: components["schemas"]["QuoteLine"][];
+            /** Matched */
+            matched: string;
+            /** Options */
+            options: components["schemas"]["QuoteOption"][];
+            /** Parts Ready */
+            parts_ready: number;
+            /** Platform Id */
+            platform_id: string;
+            request: components["schemas"]["QuoteIn-Output"];
+            /** Store Id */
+            store_id: string;
+            /** Vehicle Label */
+            vehicle_label: string;
+            /** Version */
+            version: number;
+            /** Warnings */
+            warnings: string[];
+        };
+        /** QuoteIn */
+        "QuoteIn-Input": {
+            /** Arrive */
+            arrive?: number | null;
+            /**
+             * Concern
+             * @default
+             */
+            concern: string;
+            /** Model */
+            model: string;
+            /** Ops */
+            ops?: string[];
+            /**
+             * Waiter
+             * @default true
+             */
+            waiter: boolean;
+            /** Year */
+            year: number;
+        };
+        /** QuoteIn */
+        "QuoteIn-Output": {
+            /** Arrive */
+            arrive: number | null;
+            /**
+             * Concern
+             * @default
+             */
+            concern: string;
+            /** Model */
+            model: string;
+            /** Ops */
+            ops: string[];
+            /**
+             * Waiter
+             * @default true
+             */
+            waiter: boolean;
+            /** Year */
+            year: number;
+        };
+        /** QuoteLine */
+        QuoteLine: {
+            /** Description */
+            description: string;
+            /** Hours */
+            hours: number;
+            /** Op Code */
+            op_code: string;
+            /** Parts */
+            parts: components["schemas"]["QuotePart"][];
+        };
+        /** QuoteOption */
+        QuoteOption: {
+            /** Bay Id */
+            bay_id: string;
+            /** Bay Name */
+            bay_name: string;
+            /** Bumps */
+            bumps: string[];
+            /** End */
+            end: number;
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "soonest" | "least";
+            /** Label */
+            label: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Promise */
+            promise: number;
+            /** Start */
+            start: number;
+            /** Tech Id */
+            tech_id: string;
+            /** Tech Name */
+            tech_name: string;
+        };
+        /** QuotePart */
+        QuotePart: {
+            /** Description */
+            description: string;
+            /** Part No */
+            part_no: string;
+            /** Qty */
+            qty: number;
+            /** Ready */
+            ready: number | null;
+            /**
+             * Source
+             * @default
+             */
+            source: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "on_shelf" | "transfer" | "order" | "unavailable";
         };
         /** RODetail */
         RODetail: {
@@ -3526,6 +3926,7 @@ export interface components {
         };
         /** StorePolicy */
         StorePolicy: {
+            dispatch: components["schemas"]["DispatchRules-Output"];
             /** Rules */
             rules: components["schemas"]["PolicyRule-Output"][];
             /** Store Id */
@@ -3891,8 +4292,19 @@ export interface components {
              * @default 0
              */
             cost: number;
+            /**
+             * Customer Visible
+             * @default 0
+             */
+            customer_visible: number;
             /** Distance Mi */
             distance_mi?: number | null;
+            /**
+             * Proposed By
+             * @default PartsPilot
+             * @enum {string}
+             */
+            proposed_by: "PartsPilot" | "Dispatcher agent";
             /**
              * Same Group
              * @default true
@@ -3977,7 +4389,7 @@ export interface components {
             /** At */
             at: number;
             /** Cards */
-            cards: (components["schemas"]["ActionCard"] | components["schemas"]["PlanCard"] | components["schemas"]["ConfirmLineCard"] | components["schemas"]["NavigateCard"])[];
+            cards: (components["schemas"]["ActionCard"] | components["schemas"]["PlanCard"] | components["schemas"]["ConfirmLineCard"] | components["schemas"]["NavigateCard"] | components["schemas"]["BookingCard"])[];
             /** Id */
             id: string;
             /** Model */
@@ -4070,6 +4482,15 @@ export interface components {
             vin: string;
             /** Year */
             year: number;
+        };
+        /** VehicleModel */
+        VehicleModel: {
+            /** Label */
+            label: string;
+            /** Model */
+            model: string;
+            /** Years */
+            years: number[];
         };
         /** Vendor */
         Vendor: {
@@ -4654,6 +5075,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TodayOut"];
+                };
+            };
+        };
+    };
+    vehicles_api_intake_vehicles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleModel"][];
                 };
             };
         };
@@ -5482,6 +5923,37 @@ export interface operations {
             };
         };
     };
+    agents_api_stores__store_id__agents_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                store_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentsView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_bays_api_stores__store_id__bays_get: {
         parameters: {
             query?: never;
@@ -5562,6 +6034,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Insights"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    book_visit_api_stores__store_id__intake_book_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                store_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booked"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    quote_visit_api_stores__store_id__intake_quote_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                store_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteIn-Input"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Quote"];
                 };
             };
             /** @description Validation Error */

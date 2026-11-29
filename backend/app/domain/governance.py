@@ -23,10 +23,27 @@ class PolicyRule(Model):
     note: str = ""
 
 
+DispatchMode = Literal["off", "suggest", "auto"]
+
+
+class DispatchRules(Model):
+    """Guardrails for the Dispatcher agent, which re-plans the day when something changes.
+
+    `auto` applies plans of internal moves only (bay and tech swaps, earlier starts, backlog fills)
+    within these limits; anything a customer would notice becomes a card for a person.
+    """
+
+    mode: DispatchMode = "auto"
+    max_moves: int = Field(4, ge=1, le=20)  # automatic plans move at most this many jobs
+    protect_waiters: bool = True  # never delay someone waiting in the lounge without asking
+    quiet_minutes: int = Field(15, ge=0, le=120)  # after a person changes the schedule, ask first
+
+
 class StorePolicy(Model):
     store_id: str
     tier: AutonomyTier
     rules: list[PolicyRule]
+    dispatch: DispatchRules = Field(default_factory=DispatchRules)
     updated_by: str = "default"
     updated_at: Minute = 0
 

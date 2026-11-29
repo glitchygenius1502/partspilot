@@ -1,4 +1,4 @@
-import { CaretDownIcon, CaretUpIcon, CheckIcon, FlaskIcon, LockSimpleIcon, MinusIcon, PlusIcon, ShieldCheckIcon, TrashIcon, XIcon } from "@phosphor-icons/react"
+import { CalendarCheckIcon, CaretDownIcon, CaretUpIcon, CheckIcon, FlaskIcon, LockSimpleIcon, MinusIcon, PlusIcon, ShieldCheckIcon, TrashIcon, XIcon } from "@phosphor-icons/react"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
 
@@ -9,9 +9,10 @@ import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { ACTION_TYPE, MODE_LABEL, TIER_LABEL } from "@/features/governance/labels"
 import { api, ApiError } from "@/lib/api/client"
-import type { ActionType, AutonomyTier, PolicyDecision, PolicyMode, PolicyRule } from "@/lib/api/types"
+import type { ActionType, AutonomyTier, DispatchRules, PolicyDecision, PolicyMode, PolicyRule } from "@/lib/api/types"
 import { usePolicy, useSavePolicy } from "@/lib/governance"
 import { useStores } from "@/lib/queries"
 import { fmtClock } from "@/lib/time"
@@ -203,6 +204,96 @@ function Trial({ storeId, tier, rules }: { storeId: string; tier: AutonomyTier; 
   )
 }
 
+const DISPATCH_MODES: { id: DispatchRules["mode"]; label: string; hint: string }[] = [
+  { id: "off", label: "Off", hint: "The schedule changes only when a person re-plans." },
+  { id: "suggest", label: "Suggest", hint: "Every re-plan becomes a card for you to approve." },
+  { id: "auto", label: "Auto", hint: "Internal moves within these limits run on their own; anything a customer would notice is a card." },
+]
+const QUIET = [0, 10, 15, 30, 60]
+
+function DispatcherRules({ value, onChange, editable, tier }: { value: DispatchRules; onChange: (d: DispatchRules) => void; editable: boolean; tier: AutonomyTier }) {
+  const set = (patch: Partial<DispatchRules>) => onChange({ ...value, ...patch })
+  const mode = DISPATCH_MODES.find((m) => m.id === value.mode)
+  const auto = value.mode === "auto"
+  return (
+    <section aria-labelledby="dispatch-h" className="rounded-lg border border-border bg-surface">
+      <header className="flex items-start gap-3 border-b border-border px-4 py-3">
+        <span className="ring-ai mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md">
+          <CalendarCheckIcon className="size-4 text-foreground" />
+        </span>
+        <div className="min-w-0">
+          <h2 id="dispatch-h" className="text-sm font-medium text-foreground">
+            Dispatcher agent
+          </h2>
+          <p className="mt-0.5 text-xs text-fg-3">
+            Re-plans the day when something changes: walk-ins, no-shows, techs out, late parts, findings on the lift. Every move is explained and can be undone.
+          </p>
+        </div>
+        {tier === "advise" && <Badge variant="info" className="ml-auto shrink-0">Off in Advise mode</Badge>}
+      </header>
+      <div className="grid gap-x-8 gap-y-4 px-4 py-4 md:grid-cols-2">
+        <div className="space-y-1.5">
+          <span id="dispatch-mode" className="text-xs font-medium text-foreground">
+            Mode
+          </span>
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            aria-labelledby="dispatch-mode"
+            value={value.mode}
+            onValueChange={(v) => v && set({ mode: v as DispatchRules["mode"] })}
+            disabled={!editable}
+            className="w-full"
+          >
+            {DISPATCH_MODES.map((m) => (
+              <ToggleGroupItem key={m.id} value={m.id} className="flex-1">
+                {m.label}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+          <p className="text-2xs leading-snug text-fg-3">{mode?.hint}</p>
+        </div>
+        <div className={cn("space-y-3", !auto && "opacity-60")}>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-xs text-fg-2">Most jobs it may move on its own</span>
+            <span className="flex items-center gap-1">
+              <Button size="icon-xs" variant="outline" aria-label="Fewer" disabled={!editable || !auto || value.max_moves <= 1} onClick={() => set({ max_moves: value.max_moves - 1 })}>
+                <MinusIcon />
+              </Button>
+              <span className="w-7 text-center font-mono text-sm text-foreground tabular" aria-live="polite">
+                {value.max_moves}
+              </span>
+              <Button size="icon-xs" variant="outline" aria-label="More" disabled={!editable || !auto || value.max_moves >= 20} onClick={() => set({ max_moves: value.max_moves + 1 })}>
+                <PlusIcon />
+              </Button>
+            </span>
+          </div>
+          <label className="flex items-center justify-between gap-3 text-xs text-fg-2">
+            Never delay someone waiting in the lounge without asking
+            <Switch checked={value.protect_waiters} disabled={!editable || !auto} onCheckedChange={(v) => set({ protect_waiters: v })} />
+          </label>
+          <div className="flex items-center justify-between gap-3 text-xs text-fg-2">
+            <span>After a person changes the schedule, ask first for</span>
+            <Select value={String(value.quiet_minutes)} onValueChange={(v) => set({ quiet_minutes: Number(v) })} disabled={!editable || !auto}>
+              <SelectTrigger size="sm" className="h-7 w-24 text-xs" aria-label="Quiet period">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {QUIET.map((m) => (
+                  <SelectItem key={m} value={String(m)} className="text-xs">
+                    {m ? `${m} min` : "No pause"}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <p className="text-2xs text-fg-3">Backlog fills (recon, prep in idle bays) don't count as moves: nobody's plan changes.</p>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 export function PoliciesPage() {
   const storeId = useViewStoreId()
   const { data: view, isLoading } = usePolicy(storeId)
@@ -210,15 +301,23 @@ export function PoliciesPage() {
   const save = useSavePolicy(storeId)
   // Edits belong to one version of one store's policy; switching stores or a newer save drops them.
   const version = `${storeId}:${view?.policy.updated_at ?? -1}:${view?.policy.updated_by ?? ""}`
-  const [draft, setDraft] = useState<{ version: string; tier: AutonomyTier | null; rules: PolicyRule[] | null }>({ version, tier: null, rules: null })
-  const mine = draft.version === version ? draft : { version, tier: null, rules: null }
+  type Draft = { version: string; tier: AutonomyTier | null; rules: PolicyRule[] | null; dispatch: DispatchRules | null }
+  const empty: Draft = { version, tier: null, rules: null, dispatch: null }
+  const [draft, setDraft] = useState<Draft>(empty)
+  const mine = draft.version === version ? draft : empty
   const setTier = (tier: AutonomyTier | null) => setDraft({ ...mine, tier })
   const setRules = (rules: PolicyRule[] | null) => setDraft({ ...mine, rules })
+  const setDispatch = (dispatch: DispatchRules) => setDraft({ ...mine, dispatch })
   const [adding, setAdding] = useState<ActionType>("vendor_po")
   const store = stores?.find((s) => s.id === storeId)
   const curTier = mine.tier ?? view?.policy.tier ?? "assist"
   const curRules = useMemo(() => mine.rules ?? view?.policy.rules ?? [], [mine.rules, view])
-  const dirty = !!view && (curTier !== view.policy.tier || JSON.stringify(curRules) !== JSON.stringify(view.policy.rules))
+  const curDispatch = mine.dispatch ?? view?.policy.dispatch ?? { mode: "auto", max_moves: 4, protect_waiters: true, quiet_minutes: 15 }
+  const dirty =
+    !!view &&
+    (curTier !== view.policy.tier ||
+      JSON.stringify(curRules) !== JSON.stringify(view.policy.rules) ||
+      JSON.stringify(curDispatch) !== JSON.stringify(view.policy.dispatch))
   const canEdit = !!view?.can_edit
   const editable = canEdit && !save.isPending // no edits while a save is in flight
 
@@ -240,7 +339,7 @@ export function PoliciesPage() {
   }
   const onSave = () =>
     save.mutate(
-      { tier: curTier, rules: curRules },
+      { tier: curTier, rules: curRules, dispatch: curDispatch },
       {
         onSuccess: (v) => toast.success("Policy saved", { description: `${store?.short_name} is in ${TIER_LABEL[v.policy.tier]} mode. Logged to the audit trail.` }),
         onError: (e) => toast.error("Couldn't save", { description: e instanceof ApiError ? e.detail : undefined }),
@@ -321,6 +420,8 @@ export function PoliciesPage() {
             )}
           </section>
 
+          {view && <DispatcherRules value={curDispatch} onChange={setDispatch} editable={editable} tier={curTier} />}
+
           <section aria-labelledby="rules-h" className="rounded-lg border border-border bg-surface">
             <header className="flex items-center gap-3 border-b border-border px-4 py-3">
               <div>
@@ -371,7 +472,7 @@ export function PoliciesPage() {
             size="sm"
             variant="ghost"
             className="ml-auto"
-            onClick={() => setDraft({ version, tier: null, rules: null })}
+            onClick={() => setDraft(empty)}
           >
             Discard
           </Button>

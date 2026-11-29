@@ -11,6 +11,7 @@ from fastapi import HTTPException
 from app.agent.confirm import Armed
 from app.api.deps import SessionContext
 from app.api.routes_governance import decide_as
+from app.api.routes_intake import BookIn, book
 from app.api.routes_plan import apply_plan
 from app.api.routes_world import report
 from app.domain.agent import ConfirmLineCard
@@ -31,6 +32,7 @@ async def execute(ctx: SessionContext, armed: Armed) -> tuple[bool, str]:
     by = f"{ctx.persona.name} (by voice)"
     try:
         if armed.kind == "action":
+            await ctx.session.dispatcher.refresh(armed.ref)
             action = decide_as(ctx, armed.ref, "approve", note="Confirmed by voice in PartsPilot.", by=by)
             if action.status in (ActionStatus.EXECUTED, ActionStatus.APPROVED):
                 lead = LEAD.get(action.type, "Done.")
@@ -39,6 +41,12 @@ async def execute(ctx: SessionContext, armed: Armed) -> tuple[bool, str]:
         if armed.kind == "plan":
             plan = apply_plan(ctx, armed.ref, by=by)
             return True, f"Plan applied: {plan.headline}"
+        if armed.kind == "booking":
+            quote_id, _, option_id = armed.ref.partition(":")
+            store_id = armed.store_id or ctx.persona.store_id
+            choice = BookIn.model_validate({"quote_id": quote_id, "option_id": option_id})
+            booked = await book(ctx, store_id, choice, by=by)
+            return True, f"{booked.summary} {booked.dispatcher}".strip()
         card = armed.card
         assert isinstance(card, ConfirmLineCard)
         ro = ctx.session.world.repair_orders.get(card.ro_id)

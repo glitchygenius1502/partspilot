@@ -372,7 +372,9 @@ async def _offline_turn(ctx: ToolContext, text: str, turn: _Turn) -> AsyncIterat
     lang = fallback.detect_lang(text)
     intent = fallback.parse(text)
     reply = fallback.render(lang, None, {})
-    if intent.tool is not None and ctx.persona.role in TOOLS[intent.tool].roles:
+    if intent.tool == "quote_visit" and not intent.args.get("model"):
+        reply = fallback.ask_for_car(lang)  # a visit needs the car before it can be quoted
+    elif intent.tool is not None and ctx.persona.role in TOOLS[intent.tool].roles:
         events: list[AgentEvent] = []
         payload = await _run_tool(ctx, turn, intent.tool, intent.args, None, events)
         for event in events:

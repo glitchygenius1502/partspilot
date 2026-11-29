@@ -15,10 +15,11 @@ from typing import ClassVar
 
 from app.domain.events import Event, EventType
 from app.domain.governance import MessageIntent
-from app.domain.models import ActionStatus, AutonomyTier, Plan, PlanMetrics, RepairOrder, ROStatus, SourceKind
+from app.domain.models import ActionStatus, AutonomyTier, RepairOrder, ROStatus, SourceKind
 from app.domain.sim import Kpis
 from app.domain.sourcing import TransferStatus
 from app.engine.actions import plan_action, propose
+from app.engine.dispatch import signature, worth_it
 from app.engine.eligibility import bay_fits, duration_minutes, tech_can_do
 from app.engine.kpi import compute, idle_tech_minutes
 from app.engine.optimizer.planner import PlanError, make_plan
@@ -395,27 +396,9 @@ class Copilot(Policy):
                 self.later(f"count:{c.id}", c.requested_at + 15, _count(c.id))
         self._maybe_replan(world, t)
 
-    def _worth_it(self, world: World, plan: Plan) -> bool:
-        return _schedule_broken(world) or _cost(plan.after) < _cost(plan.before) - 20
-
-    def _signature(self, world: World) -> tuple[object, ...]:
-        """What would make a manager re-plan: a new stall or shortage, a part arriving for a waiting
-        job, a walk-in, a no-show, a tech going home, or work found on the lift."""
-        main = world.main_store_id
-        ros = world.ros_for(main)
-        return (
-            world.metrics.get(f"stalls:{main}", 0),
-            len([e for e in world.shortages if e.store_id == main]),
-            len([e for e in world.shortages if e.store_id == main and e.arrived_at is not None]),
-            len(ros),
-            sum(1 for r in ros if r.status == ROStatus.NO_SHOW),
-            sum(1 for x in world.technicians_for(main) if not x.available),
-            sum(len(r.lines) for r in ros),
-        )
-
     def _maybe_replan(self, world: World, t: int) -> None:
         main = world.main_store_id
-        sig = self._signature(world)
+        sig = signature(world, main)
         first = self.last_plan_at < 0
         if (sig == self.last_signature and not first) or t - self.last_plan_at < 15:
             return
@@ -428,7 +411,7 @@ class Copilot(Policy):
             plan = make_plan(world, problem, sol)
         except PlanError:
             return
-        if not plan.diff or not self._worth_it(world, plan):
+        if not plan.diff or not worth_it(world, main, plan):
             plan.status = "discarded"
             return
         events = propose(world, plan_action(world, plan, t, MANAGER), t, MANAGER)
@@ -436,21 +419,6 @@ class Copilot(Policy):
             with contextlib.suppress(EventError):
                 ingest(world, events[0])
         self.seen_version = world.version
-
-
-def _cost(m: PlanMetrics) -> float:
-    """A service manager's rough sense of a day: late customers hurt most, then stalls, then idle bays."""
-    return m.lateness_minutes * 1.5 + m.late_jobs * 150 + m.stalls * 120 + m.idle_tech_minutes * 0.6
-
-
-def _schedule_broken(world: World) -> bool:
-    """Today's plan can't happen as written (a tech went home, a job sits on a lift it can't use)."""
-    main = world.main_store_id
-    gone = {x.id for x in world.technicians_for(main) if not x.available}
-    return any(
-        r.tech_id in gone and r.status in (ROStatus.SCHEDULED, ROStatus.CHECKED_IN)
-        for r in world.ros_for(main)
-    )
 
 
 def _approve(action_id: str) -> Callable[[World], None]:
