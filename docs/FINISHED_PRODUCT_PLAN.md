@@ -281,6 +281,14 @@ The details and measured numbers are in [HARDENING.md](HARDENING.md).
 - **docs:** ARCHITECTURE.md, JUDGE_FAQ.md, and DEMO_SCRIPT.md (matching story mode).
 - **Deck content:** slide-by-slide text with the real screenshots and numbers, plus the story-mode video.
 
+#### Phase F as built
+- **README:** what it is, the measured results table, a 60-second start, the seven seats, what it does, the agent, trust, and the repo map. It uses real screenshots from `docs/media/`, and every number is taken from the reports.
+- **[ARCHITECTURE.md](ARCHITECTURE.md):** a diagram, the event-sourced world, the engines, the agents, voice, the frontend, the measurement and the security model.
+- **[JUDGE_FAQ.md](JUDGE_FAQ.md):** the hard questions, each with where to check the answer.
+- **[DEMO_SCRIPT.md](DEMO_SCRIPT.md):** the nine chapters with exact click paths and lines, extras, and fallbacks.
+- **[DECK.md](DECK.md):** twelve slides of copy, visuals and talk track, with the source of every number.
+- **The eval** was re-run against the live models and offline: 69/69 in all three languages.
+
 ## 4. Risks and how we handle them
 
 | Risk | Mitigation |

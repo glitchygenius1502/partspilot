@@ -1,5 +1,5 @@
 {
- "cases": 60,
+ "cases": 69,
  "offline": {
   "rows": [
    {
@@ -481,30 +481,102 @@
     "got": "navigate",
     "tool_ok": true,
     "args_ok": true
+   },
+   {
+    "lang": "en",
+    "text": "Walk-in: 2019 Camry, brakes grinding, the customer is waiting",
+    "expected": "quote_visit",
+    "got": "quote_visit",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "en",
+    "text": "Can you fit in a 2021 RAV4 for an oil change this morning?",
+    "expected": "quote_visit",
+    "got": "quote_visit",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "es",
+    "text": "Cliente sin cita: Corolla 2020 con la luz de check engine encendida",
+    "expected": "quote_visit",
+    "got": "quote_visit",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "hi",
+    "text": "वॉक-इन: 2019 Camry, ब्रेक से आवाज़ आ रही है",
+    "expected": "quote_visit",
+    "got": "quote_visit",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "en",
+    "text": "U2404 needs wipers and a cabin filter",
+    "expected": "log_lot_update",
+    "got": "log_lot_update",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "en",
+    "text": "Where is U2412?",
+    "expected": "find_vehicle",
+    "got": "find_vehicle",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "en",
+    "text": "What hasn't been seen on the lot this week?",
+    "expected": "lot_summary",
+    "got": "lot_summary",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "es",
+    "text": "¿Dónde está el U2425?",
+    "expected": "find_vehicle",
+    "got": "find_vehicle",
+    "tool_ok": true,
+    "args_ok": true
+   },
+   {
+    "lang": "hi",
+    "text": "U2404 के वाइपर बदलने हैं",
+    "expected": "log_lot_update",
+    "got": "log_lot_update",
+    "tool_ok": true,
+    "args_ok": true
    }
   ],
   "score": {
    "en": {
-    "cases": 20,
-    "answered": 20,
+    "cases": 25,
+    "answered": 25,
     "tool_accuracy": 1.0,
     "arg_accuracy": 1.0
    },
    "es": {
-    "cases": 20,
-    "answered": 20,
+    "cases": 22,
+    "answered": 22,
     "tool_accuracy": 1.0,
     "arg_accuracy": 1.0
    },
    "hi": {
-    "cases": 20,
-    "answered": 20,
+    "cases": 22,
+    "answered": 22,
     "tool_accuracy": 1.0,
     "arg_accuracy": 1.0
    },
    "all": {
-    "cases": 60,
-    "answered": 60,
+    "cases": 69,
+    "answered": 69,
     "tool_accuracy": 1.0,
     "arg_accuracy": 1.0
    }
@@ -523,7 +595,7 @@
     "got": "list_at_risk_ros",
     "args": {},
     "model": "gemini-3.5-flash-lite",
-    "ms": 1326,
+    "ms": 763,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -535,7 +607,7 @@
     "got": "list_at_risk_ros",
     "args": {},
     "model": "gemini-3.5-flash-lite",
-    "ms": 917,
+    "ms": 969,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -549,7 +621,7 @@
      "ro_number": "4485"
     },
     "model": "gemini-3.5-flash-lite",
-    "ms": 1290,
+    "ms": 862,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -563,7 +635,7 @@
      "ro_number": "4460"
     },
     "model": "gemini-3.5-flash-lite",
-    "ms": 2762,
+    "ms": 666,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -577,7 +649,7 @@
      "ro_number": "4485"
     },
     "model": "gemini-3.5-flash-lite",
-    "ms": 1840,
+    "ms": 779,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -591,7 +663,7 @@
      "ro_number": "4460"
     },
     "model": "gemini-3.5-flash-lite",
-    "ms": 1078,
+    "ms": 926,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -605,7 +677,7 @@
      "ro_number": "4485"
     },
     "model": "gemini-3.5-flash-lite",
-    "ms": 893,
+    "ms": 873,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -617,7 +689,7 @@
     "got": "propose_plan",
     "args": {},
     "model": "gemini-3.5-flash-lite",
-    "ms": 768,
+    "ms": 786,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -629,7 +701,7 @@
     "got": "propose_plan",
     "args": {},
     "model": "gemini-3.5-flash-lite",
-    "ms": 1004,
+    "ms": 861,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -644,7 +716,7 @@
      "intent": "delay"
     },
     "model": "gemini-3.5-flash-lite",
-    "ms": 864,
+    "ms": 848,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -659,7 +731,7 @@
      "ro_number": "4460"
     },
     "model": "gemini-3.5-flash-lite",
-    "ms": 1559,
+    "ms": 720,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -674,7 +746,7 @@
      "ro_number": "4460"
     },
     "model": "gemini-3.5-flash-lite",
-    "ms": 3083,
+    "ms": 755,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -686,7 +758,7 @@
     "got": "get_service_board",
     "args": {},
     "model": "gemini-3.5-flash-lite",
-    "ms": 888,
+    "ms": 709,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -698,7 +770,7 @@
     "got": "get_kpis",
     "args": {},
     "model": "gemini-3.5-flash-lite",
-    "ms": 1054,
+    "ms": 722,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -710,7 +782,7 @@
     "got": "get_impact",
     "args": {},
     "model": "gemini-3.5-flash-lite",
-    "ms": 1388,
+    "ms": 902,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -724,7 +796,7 @@
      "kind": "morning"
     },
     "model": "gemini-3.5-flash-lite",
-    "ms": 1138,
+    "ms": 777,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -736,7 +808,7 @@
     "got": "list_pending_actions",
     "args": {},
     "model": "gemini-3.5-flash-lite",
-    "ms": 951,
+    "ms": 854,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -748,7 +820,7 @@
     "got": "get_policy",
     "args": {},
     "model": "gemini-3.5-flash-lite",
-    "ms": 1021,
+    "ms": 811,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -762,7 +834,7 @@
      "view": "audit"
     },
     "model": "gemini-3.5-flash-lite",
-    "ms": 829,
+    "ms": 781,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -776,7 +848,7 @@
      "ro_number": "4485"
     },
     "model": "gemini-3.5-flash-lite",
-    "ms": 2005,
+    "ms": 1122,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -788,7 +860,7 @@
     "got": "list_at_risk_ros",
     "args": {},
     "model": "gemini-3.5-flash-lite",
-    "ms": 1997,
+    "ms": 702,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -800,7 +872,7 @@
     "got": "list_at_risk_ros",
     "args": {},
     "model": "gemini-3.5-flash-lite",
-    "ms": 1052,
+    "ms": 670,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -814,7 +886,7 @@
      "ro_number": "4485"
     },
     "model": "gemini-3.5-flash-lite",
-    "ms": 921,
+    "ms": 703,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -828,7 +900,7 @@
      "ro_number": "4460"
     },
     "model": "gemini-3.5-flash-lite",
-    "ms": 914,
+    "ms": 662,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -842,7 +914,7 @@
      "ro_number": "4485"
     },
     "model": "gemini-3.5-flash-lite",
-    "ms": 1283,
+    "ms": 720,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -856,7 +928,7 @@
      "ro_number": "4460"
     },
     "model": "gemini-3.5-flash-lite",
-    "ms": 900,
+    "ms": 662,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -870,7 +942,7 @@
      "ro_number": "4485"
     },
     "model": "gemini-3.5-flash-lite",
-    "ms": 1135,
+    "ms": 837,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -882,7 +954,7 @@
     "got": "propose_plan",
     "args": {},
     "model": "gemini-3.5-flash-lite",
-    "ms": 3793,
+    "ms": 713,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -894,7 +966,7 @@
     "got": "propose_plan",
     "args": {},
     "model": "gemini-3.5-flash-lite",
-    "ms": 2438,
+    "ms": 871,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -924,7 +996,7 @@
      "ro_number": "4460"
     },
     "model": "gemini-3.5-flash-lite",
-    "ms": 817,
+    "ms": 841,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -935,11 +1007,11 @@
     "expected": "report_issue",
     "got": "report_issue",
     "args": {
-     "description": "fuga en la bomba de agua",
-     "ro_number": "4460"
+     "ro_number": "4460",
+     "description": "encontré una fuga en la bomba de agua"
     },
     "model": "gemini-3.5-flash-lite",
-    "ms": 1176,
+    "ms": 1193,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -951,7 +1023,7 @@
     "got": "get_service_board",
     "args": {},
     "model": "gemini-3.5-flash-lite",
-    "ms": 1035,
+    "ms": 800,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -963,7 +1035,7 @@
     "got": "get_kpis",
     "args": {},
     "model": "gemini-3.5-flash-lite",
-    "ms": 973,
+    "ms": 735,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -975,7 +1047,7 @@
     "got": "get_impact",
     "args": {},
     "model": "gemini-3.5-flash-lite",
-    "ms": 1140,
+    "ms": 795,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -989,7 +1061,7 @@
      "kind": "morning"
     },
     "model": "gemini-3.5-flash-lite",
-    "ms": 908,
+    "ms": 702,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -1001,7 +1073,7 @@
     "got": "list_pending_actions",
     "args": {},
     "model": "gemini-3.5-flash-lite",
-    "ms": 1558,
+    "ms": 982,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -1013,7 +1085,7 @@
     "got": "get_policy",
     "args": {},
     "model": "gemini-3.5-flash-lite",
-    "ms": 1323,
+    "ms": 650,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -1027,7 +1099,7 @@
      "view": "audit"
     },
     "model": "gemini-3.5-flash-lite",
-    "ms": 909,
+    "ms": 784,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -1041,7 +1113,7 @@
      "ro_number": "4485"
     },
     "model": "gemini-3.5-flash-lite",
-    "ms": 803,
+    "ms": 997,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -1053,7 +1125,7 @@
     "got": "list_at_risk_ros",
     "args": {},
     "model": "gemini-3.5-flash-lite",
-    "ms": 1163,
+    "ms": 849,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -1065,7 +1137,7 @@
     "got": "list_at_risk_ros",
     "args": {},
     "model": "gemini-3.5-flash-lite",
-    "ms": 983,
+    "ms": 767,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -1079,7 +1151,7 @@
      "ro_number": "4485"
     },
     "model": "gemini-3.5-flash-lite",
-    "ms": 935,
+    "ms": 877,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -1093,7 +1165,7 @@
      "ro_number": "4460"
     },
     "model": "gemini-3.5-flash-lite",
-    "ms": 1025,
+    "ms": 922,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -1107,7 +1179,7 @@
      "ro_number": "4485"
     },
     "model": "gemini-3.5-flash-lite",
-    "ms": 917,
+    "ms": 724,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -1121,7 +1193,7 @@
      "ro_number": "4460"
     },
     "model": "gemini-3.5-flash-lite",
-    "ms": 914,
+    "ms": 697,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -1135,7 +1207,7 @@
      "ro_number": "4485"
     },
     "model": "gemini-3.5-flash-lite",
-    "ms": 983,
+    "ms": 726,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -1147,7 +1219,7 @@
     "got": "propose_plan",
     "args": {},
     "model": "gemini-3.5-flash-lite",
-    "ms": 832,
+    "ms": 1029,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -1159,7 +1231,7 @@
     "got": "propose_plan",
     "args": {},
     "model": "gemini-3.5-flash-lite",
-    "ms": 957,
+    "ms": 687,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -1174,7 +1246,7 @@
      "intent": "delay"
     },
     "model": "gemini-3.5-flash-lite",
-    "ms": 1093,
+    "ms": 1059,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -1189,7 +1261,7 @@
      "intent": "ready"
     },
     "model": "gemini-3.5-flash-lite",
-    "ms": 1076,
+    "ms": 829,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -1200,11 +1272,12 @@
     "expected": "report_issue",
     "got": "report_issue",
     "args": {
-     "description": "Water pump is leaking",
-     "ro_number": "4460"
+     "ro_number": "4460",
+     "description": "वॉटर पंप लीक हो रहा है",
+     "op_code": "WATER-PUMP"
     },
     "model": "gemini-3.5-flash-lite",
-    "ms": 913,
+    "ms": 829,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -1216,7 +1289,7 @@
     "got": "get_service_board",
     "args": {},
     "model": "gemini-3.5-flash-lite",
-    "ms": 1423,
+    "ms": 793,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -1228,7 +1301,7 @@
     "got": "get_kpis",
     "args": {},
     "model": "gemini-3.5-flash-lite",
-    "ms": 1273,
+    "ms": 721,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -1240,7 +1313,7 @@
     "got": "get_impact",
     "args": {},
     "model": "gemini-3.5-flash-lite",
-    "ms": 971,
+    "ms": 1040,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -1254,7 +1327,7 @@
      "kind": "morning"
     },
     "model": "gemini-3.5-flash-lite",
-    "ms": 1186,
+    "ms": 706,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -1266,7 +1339,7 @@
     "got": "list_pending_actions",
     "args": {},
     "model": "gemini-3.5-flash-lite",
-    "ms": 1573,
+    "ms": 867,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -1278,7 +1351,7 @@
     "got": "get_policy",
     "args": {},
     "model": "gemini-3.5-flash-lite",
-    "ms": 1362,
+    "ms": 933,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -1292,7 +1365,7 @@
      "view": "audit"
     },
     "model": "gemini-3.5-flash-lite",
-    "ms": 1144,
+    "ms": 772,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -1301,12 +1374,151 @@
     "lang": "hi",
     "text": "RO 4485 दिखाओ",
     "expected": "navigate",
-    "got": "explain_ro",
+    "got": "navigate",
     "args": {
+     "view": "repair_order",
      "ro_number": "4485"
     },
     "model": "gemini-3.5-flash-lite",
-    "ms": 1127,
+    "ms": 988,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "en",
+    "text": "Walk-in: 2019 Camry, brakes grinding, the customer is waiting",
+    "expected": "quote_visit",
+    "got": "quote_visit",
+    "args": {
+     "year": 2019,
+     "model": "Camry",
+     "concern": "brakes grinding",
+     "waiter": true
+    },
+    "model": "gemini-3.5-flash-lite",
+    "ms": 740,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "en",
+    "text": "Can you fit in a 2021 RAV4 for an oil change this morning?",
+    "expected": "quote_visit",
+    "got": "quote_visit",
+    "args": {
+     "model": "RAV4",
+     "waiter": true,
+     "concern": "oil change",
+     "year": 2021
+    },
+    "model": "gemini-3.5-flash-lite",
+    "ms": 779,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "es",
+    "text": "Cliente sin cita: Corolla 2020 con la luz de check engine encendida",
+    "expected": "quote_visit",
+    "got": "quote_visit",
+    "args": {
+     "waiter": false,
+     "model": "Corolla",
+     "year": 2020,
+     "concern": "luz de check engine encendida"
+    },
+    "model": "gemini-3.5-flash-lite",
+    "ms": 915,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "hi",
+    "text": "वॉक-इन: 2019 Camry, ब्रेक से आवाज़ आ रही है",
+    "expected": "quote_visit",
+    "got": "quote_visit",
+    "args": {
+     "concern": "ब्रेक से आवाज़ आ रही है",
+     "year": 2019,
+     "waiter": true,
+     "model": "Camry"
+    },
+    "model": "gemini-3.5-flash-lite",
+    "ms": 859,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "en",
+    "text": "U2404 needs wipers and a cabin filter",
+    "expected": "log_lot_update",
+    "got": "log_lot_update",
+    "args": {
+     "stock_no": "U2404",
+     "findings": "needs wipers and a cabin filter"
+    },
+    "model": "gemini-3.5-flash-lite",
+    "ms": 777,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "en",
+    "text": "Where is U2412?",
+    "expected": "find_vehicle",
+    "got": "find_vehicle",
+    "args": {
+     "query": "U2412"
+    },
+    "model": "gemini-3.5-flash-lite",
+    "ms": 874,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "en",
+    "text": "What hasn't been seen on the lot this week?",
+    "expected": "lot_summary",
+    "got": "lot_summary",
+    "args": {},
+    "model": "gemini-3.5-flash-lite",
+    "ms": 881,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "es",
+    "text": "¿Dónde está el U2425?",
+    "expected": "find_vehicle",
+    "got": "find_vehicle",
+    "args": {
+     "query": "U2425"
+    },
+    "model": "gemini-3.5-flash-lite",
+    "ms": 733,
+    "tool_ok": true,
+    "args_ok": true,
+    "answered": true
+   },
+   {
+    "lang": "hi",
+    "text": "U2404 के वाइपर बदलने हैं",
+    "expected": "log_lot_update",
+    "got": "log_lot_update",
+    "args": {
+     "stock_no": "U2404",
+     "findings": "वाइपर बदलने हैं"
+    },
+    "model": "gemini-3.5-flash-lite",
+    "ms": 886,
     "tool_ok": true,
     "args_ok": true,
     "answered": true
@@ -1314,26 +1526,26 @@
   ],
   "score": {
    "en": {
-    "cases": 20,
-    "answered": 20,
+    "cases": 25,
+    "answered": 25,
     "tool_accuracy": 1.0,
     "arg_accuracy": 1.0
    },
    "es": {
-    "cases": 20,
-    "answered": 20,
+    "cases": 22,
+    "answered": 22,
     "tool_accuracy": 1.0,
     "arg_accuracy": 1.0
    },
    "hi": {
-    "cases": 20,
-    "answered": 20,
+    "cases": 22,
+    "answered": 22,
     "tool_accuracy": 1.0,
     "arg_accuracy": 1.0
    },
    "all": {
-    "cases": 60,
-    "answered": 60,
+    "cases": 69,
+    "answered": 69,
     "tool_accuracy": 1.0,
     "arg_accuracy": 1.0
    }

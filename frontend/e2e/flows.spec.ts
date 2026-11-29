@@ -82,7 +82,7 @@ test("agents: the dispatcher re-plans on its own, says why, and undo works", asy
   await api(page, "POST", "/api/sim/disruptions", { kind: "no_show" })
   await page.getByRole("button", { name: /^Agents/ }).click()
   const dispatcher = page.locator('[aria-labelledby="agent-dispatcher"]')
-  await expect(dispatcher).toContainText("1 done today", { timeout: 30_000 })
+  await expect(dispatcher).toContainText("1 done today", { timeout: 60_000 })
   await expect(dispatcher).toContainText("didn't show")
   await dispatcher.getByRole("button", { name: /^Undo/ }).click()
   await expect(page.getByText("Undone").first()).toBeVisible()

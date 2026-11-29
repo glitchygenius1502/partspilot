@@ -25,7 +25,8 @@ export default defineConfig({
       command: `uv run uvicorn app.main:app --host 127.0.0.1 --port ${API_PORT}`,
       cwd: "../backend",
       url: `http://127.0.0.1:${API_PORT}/api/health`,
-      env: { GEMINI_API_KEY: "", PP_SOLVER_DETERMINISTIC: "1", PP_SESSION_RATE_PER_CLIENT: "500", PP_MAX_SESSIONS: "200" },
+      // Wall-clock solver budgets (the default): plans take seconds on any machine, CI included.
+      env: { GEMINI_API_KEY: "", PP_SESSION_RATE_PER_CLIENT: "500", PP_MAX_SESSIONS: "200" },
       reuseExistingServer: false,
       timeout: 120_000,
     },
