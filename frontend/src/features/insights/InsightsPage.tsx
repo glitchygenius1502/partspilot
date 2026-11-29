@@ -8,6 +8,7 @@ import { TableToggle } from "@/features/impact/charts"
 import { api } from "@/lib/api/client"
 import type { HeatRow, Insights } from "@/lib/api/types"
 import { useSession } from "@/lib/session"
+import { QueryError } from "@/components/common/QueryError"
 import { cn } from "@/lib/utils"
 
 const money = (v: number) => `$${Math.round(v).toLocaleString("en-US")}`
@@ -133,7 +134,7 @@ const SOURCE: Record<string, string> = {
 /** What PartsPilot learned from the store's own history. */
 export function InsightsPage() {
   const persona = useSession((s) => s.persona)
-  const { data: d, isLoading } = useInsights(persona?.store_id)
+  const { data: d, isLoading, isError, error, refetch } = useInsights(persona?.store_id)
   const stockValue = d?.stocking.reduce((a, s) => a + s.value_per_year, 0) ?? 0
   const agingValue = d?.aging.reduce((a, s) => a + s.value, 0) ?? 0
   const better = d?.model ? 1 - d.model.brier_learned / d.model.brier_rule : 0
@@ -141,7 +142,9 @@ export function InsightsPage() {
   return (
     <div className="flex h-full flex-col">
       <PageHeader title="Insights" meta={d ? `What ${d.history_days} days of history teach PartsPilot` : undefined} />
-      {isLoading || !d ? (
+      {isError ? (
+        <QueryError what="insights" error={error} onRetry={() => void refetch()} className="m-6" />
+      ) : isLoading || !d ? (
         <div className="space-y-4 p-6">
           <Skeleton className="h-20 rounded-xl" />
           <Skeleton className="h-72 rounded-xl" />

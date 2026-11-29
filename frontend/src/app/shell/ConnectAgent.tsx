@@ -53,7 +53,7 @@ export function ConnectAgent({ open, onOpenChange }: { open: boolean; onOpenChan
   )
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <PlugsConnectedIcon className="size-5" /> Connect another agent

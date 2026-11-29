@@ -40,6 +40,8 @@ import { useQueryClient } from "@tanstack/react-query"
 import { useSession } from "@/lib/session"
 import { techKey, useBinEmpty, useJobAction, useTechDay } from "@/lib/tech"
 import { fmtClock, fmtRange } from "@/lib/time"
+import { ReconnectBanner } from "@/components/common/ReconnectBanner"
+import { QueryError } from "@/components/common/QueryError"
 import { cn } from "@/lib/utils"
 
 import { ReportSheet } from "./ReportSheet"
@@ -244,7 +246,7 @@ export function TechPage() {
   const sid = useSession((s) => s.sessionId)
   const refresh = useCallback(() => void qc.invalidateQueries({ queryKey: techKey(sid) }), [qc, sid])
   useLiveConnection(refresh)
-  const { data: day, isLoading } = useTechDay()
+  const { data: day, isLoading, isError, error, refetch } = useTechDay()
   const clock = useLive((s) => s.clock)
   const { lang, t } = useT((day?.languages[0] as Lang | undefined) ?? "en")
   const { data: status } = useAgentStatus(true)
@@ -282,9 +284,12 @@ export function TechPage() {
           </Link>
         </div>
       </header>
+      <ReconnectBanner />
 
       <main className="mx-auto max-w-md space-y-6 px-4 pt-4 pb-16">
-        {isLoading || !day ? (
+        {isError ? (
+          <QueryError what="your day" error={error} onRetry={() => void refetch()} />
+        ) : isLoading || !day ? (
           <div className="space-y-3">
             <Skeleton className="h-64 rounded-xl" />
             <Skeleton className="h-16 rounded-lg" />

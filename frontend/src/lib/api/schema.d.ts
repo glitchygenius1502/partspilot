@@ -554,6 +554,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search */
+        get: operations["search_api_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sessions": {
         parameters: {
             query?: never;
@@ -2448,6 +2465,15 @@ export interface components {
              */
             unit_cost: number;
         };
+        /** PartHit */
+        PartHit: {
+            /** Description */
+            description: string;
+            /** On Hand Here */
+            on_hand_here: number;
+            /** Part No */
+            part_no: string;
+        };
         /**
          * PartType
          * @enum {string}
@@ -2458,6 +2484,19 @@ export interface components {
          * @enum {string}
          */
         PayType: "customer" | "warranty" | "internal";
+        /** PersonHit */
+        PersonHit: {
+            /** Detail */
+            detail: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Store Id */
+            store_id: string;
+            /** Store Name */
+            store_name: string;
+        };
         /** Persona */
         Persona: {
             /** Description */
@@ -2990,6 +3029,22 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** RoHit */
+        RoHit: {
+            /** Detail */
+            detail: string;
+            /** Id */
+            id: string;
+            /** Number */
+            number: string;
+            status: components["schemas"]["ROStatus"];
+            /** Store Id */
+            store_id: string;
+            /** Store Name */
+            store_name: string;
+            /** Vehicle */
+            vehicle: string;
+        };
         /**
          * Role
          * @enum {string}
@@ -3090,6 +3145,17 @@ export interface components {
             label: string;
             /** Type */
             type: string;
+        };
+        /** SearchResults */
+        SearchResults: {
+            /** Parts */
+            parts: components["schemas"]["PartHit"][];
+            /** People */
+            people: components["schemas"]["PersonHit"][];
+            /** Query */
+            query: string;
+            /** Ros */
+            ros: components["schemas"]["RoHit"][];
         };
         /** SessionCreate */
         SessionCreate: {
@@ -5079,6 +5145,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SchemaBundle"];
+                };
+            };
+        };
+    };
+    search_api_search_get: {
+        parameters: {
+            query: {
+                q: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchResults"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

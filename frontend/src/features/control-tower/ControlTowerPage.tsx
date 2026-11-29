@@ -22,6 +22,7 @@ import { useBoard } from "@/lib/shop"
 import { fmtClock, usd } from "@/lib/time"
 import { useUi, useViewStoreId } from "@/lib/ui"
 import { usePrefs, type Zoom } from "@/lib/prefs"
+import { QueryError } from "@/components/common/QueryError"
 import { cn, isTypingTarget } from "@/lib/utils"
 
 import { BayBoard } from "./BayBoard"
@@ -145,7 +146,7 @@ export function ControlTowerPage() {
   const zoom = usePrefs((p) => p.zoom)
   const setZoom = usePrefs((p) => p.setZoom)
   const scroller = useRef<HTMLDivElement>(null)
-  const { data: board, isLoading } = useBoard(storeId)
+  const { data: board, isLoading, isError: boardFailed, error: boardError, refetch: refetchBoard } = useBoard(storeId)
   const [params, setParams] = useSearchParams()
   const selectedId = params.get("ro")
 
@@ -313,6 +314,9 @@ export function ControlTowerPage() {
     return ro && (r.stalled || (r.need_by ?? 0) + r.expected_delay_minutes > ro.promise_time - 30)
   }).length
 
+  if (boardFailed && !board) {
+    return <QueryError what="the shop board" error={boardError} onRetry={() => void refetchBoard()} className="m-6" />
+  }
   return (
     <div className="flex h-full min-h-0 flex-col">
       <PageHeader

@@ -5,6 +5,7 @@
 > Status: v2, agreed scope. **Goal: a complete, finished, working product. No feature cut for time.** Each feature has an ID (`F##`) so tasks, commits and the demo script can point back to it.
 >
 > v2 changes: Gemini is the LLM and voice provider (§2.1, §6, §7); new frontend design system and quality bar (§8A); build order replaces the time-boxed plan (§12); open decisions resolved (§17).
+> v3 (2026-11-30): the finished-product plan (use cases 1 and 3 joining the core, onboarding, story mode, M10 hardening) is in [FINISHED_PRODUCT_PLAN.md](FINISHED_PRODUCT_PLAN.md).
 
 ---
 

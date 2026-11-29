@@ -1,7 +1,7 @@
 import { FlaskIcon, MoonIcon, SunIcon } from "@phosphor-icons/react"
 import { NavLink } from "react-router"
 
-import { NAV } from "@/app/nav"
+import { NAV, NAV_GROUPS } from "@/app/nav"
 import { PersonaMenu } from "@/app/shell/PersonaMenu"
 import { LogoMark } from "@/components/brand/Logo"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -11,7 +11,23 @@ import { useTransfers } from "@/lib/sourcing"
 import { useTheme } from "@/lib/theme"
 import { cn } from "@/lib/utils"
 
-function RailLink({ to, label, hint, icon: Icon, badge }: { to: string; label: string; hint?: string; icon: typeof FlaskIcon; badge?: number }) {
+function RailLink({
+  to,
+  label,
+  hint,
+  icon: Icon,
+  badge,
+  keys,
+  group,
+}: {
+  to: string
+  label: string
+  hint?: string
+  icon: typeof FlaskIcon
+  badge?: number
+  keys?: string
+  group?: string
+}) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -44,7 +60,11 @@ function RailLink({ to, label, hint, icon: Icon, badge }: { to: string; label: s
         </NavLink>
       </TooltipTrigger>
       <TooltipContent side="right" sideOffset={10}>
-        <div className="font-medium">{label}</div>
+        <div className="flex items-center gap-3">
+          <span className="font-medium">{label}</span>
+          {group && <span className="text-2xs tracking-wide text-fg-3 uppercase">{group}</span>}
+          {keys && <span className="ml-auto font-mono text-2xs text-fg-3">{keys}</span>}
+        </div>
         {hint && <div className="text-fg-3">{hint}</div>}
       </TooltipContent>
     </Tooltip>
@@ -76,16 +96,23 @@ export function NavRail() {
       <NavLink to="/app/control-tower" aria-label="PartsPilot home" className="mb-4 rounded-md">
         <LogoMark className="size-7" />
       </NavLink>
-      <div className="flex flex-col items-center gap-1">
-        {NAV.map((item) => (
-          <RailLink
-            key={item.to}
-            to={item.to}
-            label={item.label}
-            hint={hintFor(item.to, item.hint)}
-            icon={item.icon}
-            badge={badgeFor(item.to)}
-          />
+      <div className="flex flex-col items-center">
+        {NAV_GROUPS.map((group, i) => (
+          <div key={group} role="group" aria-label={group} className="flex flex-col items-center gap-1">
+            {i > 0 && <span className="my-1.5 h-px w-6 bg-border" aria-hidden="true" />}
+            {NAV.filter((item) => item.group === group).map((item) => (
+              <RailLink
+                key={item.to}
+                to={item.to}
+                label={item.label}
+                hint={hintFor(item.to, item.hint)}
+                icon={item.icon}
+                badge={badgeFor(item.to)}
+                keys={item.keys}
+                group={group}
+              />
+            ))}
+          </div>
         ))}
       </div>
       <div className="mt-auto flex flex-col items-center gap-1">

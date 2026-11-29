@@ -1,5 +1,6 @@
-import { FlaskIcon, MoonIcon, SignOutIcon, StorefrontIcon, SunIcon, WrenchIcon } from "@phosphor-icons/react"
-import { useEffect } from "react"
+import { FlaskIcon, MoonIcon, PackageIcon, SignOutIcon, StorefrontIcon, SunIcon, UserIcon, WrenchIcon } from "@phosphor-icons/react"
+import { useQuery } from "@tanstack/react-query"
+import { useEffect, useState } from "react"
 import { useNavigate } from "react-router"
 
 import { NAV } from "@/app/nav"
@@ -14,6 +15,8 @@ import {
   CommandShortcut,
 } from "@/components/ui/command"
 import { ACTION_TYPE } from "@/features/governance/labels"
+import { api } from "@/lib/api/client"
+import type { SearchResults } from "@/lib/api/types"
 import { useActions, useOwnStore } from "@/lib/governance"
 import { disconnectLive } from "@/lib/live"
 import { useStores } from "@/lib/queries"
@@ -37,6 +40,20 @@ export function CommandMenu() {
   const own = useOwnStore()
   const { data: actions } = useActions(own.storeId, own.staff)
   const pending = (actions ?? []).filter((a) => a.status === "pending_approval")
+  const [query, setQuery] = useState("")
+  const [debounced, setDebounced] = useState("")
+  useEffect(() => {
+    const id = window.setTimeout(() => setDebounced(query.trim()), 160)
+    return () => window.clearTimeout(id)
+  }, [query])
+  const sid = useSession((s) => s.sessionId)
+  const { data: found } = useQuery({
+    queryKey: ["search", sid, debounced],
+    queryFn: () => api.get<SearchResults>(`/api/search?q=${encodeURIComponent(debounced)}`),
+    enabled: open && !!sid && debounced.length >= 2,
+    staleTime: 10_000,
+  })
+  const hits = debounced.length >= 2 ? found : undefined
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -56,9 +73,62 @@ export function CommandMenu() {
 
   return (
     <CommandDialog open={open} onOpenChange={setOpen} title="Command menu" description="Jump anywhere or run an action">
-      <CommandInput placeholder="Type a view, store or action…" />
+      <CommandInput value={query} onValueChange={setQuery} placeholder="Search ROs, parts, people, screens or actions…" />
       <CommandList>
-        <CommandEmpty>Nothing matches. Try a view name like "parts".</CommandEmpty>
+        <CommandEmpty>Nothing matches. Try an RO number, a part number, a name or a screen like "parts".</CommandEmpty>
+        {hits && hits.ros.length > 0 && (
+          <CommandGroup heading="Repair orders">
+            {hits.ros.map((ro) => (
+              <CommandItem
+                key={ro.id}
+                value={`${query} RO ${ro.number} ${ro.vehicle} ${ro.detail}`}
+                onSelect={run(() => {
+                  setViewStore(ro.store_id)
+                  navigate(`/app/control-tower?ro=${ro.id}`)
+                })}
+              >
+                <WrenchIcon />
+                <span className="shrink-0 font-mono whitespace-nowrap">RO {ro.number}</span>
+                <span className="min-w-0 truncate text-fg-3">
+                  {ro.vehicle} · {ro.detail} · {ro.store_name}
+                </span>
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        )}
+        {hits && hits.parts.length > 0 && (
+          <CommandGroup heading="Parts · where it is across the network">
+            {hits.parts.map((p) => (
+              <CommandItem key={p.part_no} value={`${query} part ${p.part_no} ${p.description}`} onSelect={run(() => navigate(`/app/network?part=${encodeURIComponent(p.part_no)}`))}>
+                <PackageIcon />
+                <span className="shrink-0 font-mono whitespace-nowrap">{p.part_no}</span>
+                <span className="min-w-0 truncate text-fg-3">
+                  {p.description} · {p.on_hand_here} on hand here
+                </span>
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        )}
+        {hits && hits.people.length > 0 && (
+          <CommandGroup heading="People">
+            {hits.people.map((t) => (
+              <CommandItem
+                key={t.id}
+                value={`${query} ${t.name} ${t.detail}`}
+                onSelect={run(() => {
+                  setViewStore(t.store_id)
+                  navigate("/app/control-tower?tab=technicians")
+                })}
+              >
+                <UserIcon />
+                {t.name}
+                <span className="min-w-0 truncate text-fg-3">
+                  {t.detail} · {t.store_name}
+                </span>
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        )}
         <CommandGroup heading="Go to">
           {NAV.map((item) => (
             <CommandItem key={item.to} value={`${item.label} ${item.hint}`} onSelect={run(() => navigate(item.to))}>
@@ -96,7 +166,7 @@ export function CommandMenu() {
             </CommandGroup>
           </>
         )}
-        {ros.length > 0 && (
+        {ros.length > 0 && !hits && (
           <>
             <CommandSeparator />
             <CommandGroup heading={`Repair orders · ${board?.store.short_name ?? ""}`}>
@@ -107,8 +177,8 @@ export function CommandMenu() {
                   onSelect={run(() => navigate(`/app/control-tower?ro=${ro.id}`))}
                 >
                   <WrenchIcon />
-                  <span className="font-mono">RO {ro.number}</span>
-                  <span className="truncate text-fg-3">
+                  <span className="shrink-0 font-mono whitespace-nowrap">RO {ro.number}</span>
+                  <span className="min-w-0 truncate text-fg-3">
                     {ro.vehicle_label} · {ro.customer_label}
                   </span>
                 </CommandItem>

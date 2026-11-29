@@ -14,6 +14,7 @@ import {
 import { Kbd } from "@/components/ui/kbd"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { ClockControl } from "@/app/shell/ClockControl"
+import { HelpMenu } from "@/app/shell/HelpMenu"
 import { Notifications } from "@/app/shell/Notifications"
 import { useAgent } from "@/lib/agent"
 import { useLive, type LiveStatus } from "@/lib/live"
@@ -88,6 +89,7 @@ export function TopBar() {
       </div>
       <LiveIndicator />
       <Notifications />
+      <HelpMenu />
       <button
         type="button"
         onClick={() => setCommandOpen(true)}

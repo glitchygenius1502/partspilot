@@ -3571,6 +3571,29 @@
         "title": "PartCheck",
         "type": "object"
       },
+      "PartHit": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "on_hand_here": {
+            "title": "On Hand Here",
+            "type": "integer"
+          },
+          "part_no": {
+            "title": "Part No",
+            "type": "string"
+          }
+        },
+        "required": [
+          "part_no",
+          "description",
+          "on_hand_here"
+        ],
+        "title": "PartHit",
+        "type": "object"
+      },
       "PartType": {
         "enum": [
           "oem",
@@ -3588,6 +3611,39 @@
         ],
         "title": "PayType",
         "type": "string"
+      },
+      "PersonHit": {
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "store_id": {
+            "title": "Store Id",
+            "type": "string"
+          },
+          "store_name": {
+            "title": "Store Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "store_id",
+          "store_name",
+          "detail"
+        ],
+        "title": "PersonHit",
+        "type": "object"
       },
       "Persona": {
         "properties": {
@@ -5069,6 +5125,48 @@
         "title": "RiskReason",
         "type": "object"
       },
+      "RoHit": {
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ROStatus"
+          },
+          "store_id": {
+            "title": "Store Id",
+            "type": "string"
+          },
+          "store_name": {
+            "title": "Store Name",
+            "type": "string"
+          },
+          "vehicle": {
+            "title": "Vehicle",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "store_id",
+          "store_name",
+          "vehicle",
+          "status",
+          "detail"
+        ],
+        "title": "RoHit",
+        "type": "object"
+      },
       "Role": {
         "enum": [
           "service_manager",
@@ -5479,6 +5577,43 @@
           "done"
         ],
         "title": "ScriptStep",
+        "type": "object"
+      },
+      "SearchResults": {
+        "properties": {
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/PartHit"
+            },
+            "title": "Parts",
+            "type": "array"
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/PersonHit"
+            },
+            "title": "People",
+            "type": "array"
+          },
+          "query": {
+            "title": "Query",
+            "type": "string"
+          },
+          "ros": {
+            "items": {
+              "$ref": "#/components/schemas/RoHit"
+            },
+            "title": "Ros",
+            "type": "array"
+          }
+        },
+        "required": [
+          "query",
+          "ros",
+          "parts",
+          "people"
+        ],
+        "title": "SearchResults",
         "type": "object"
       },
       "SessionCreate": {
@@ -9674,6 +9809,67 @@
         "summary": "Schema Models",
         "tags": [
           "meta"
+        ]
+      }
+    },
+    "/api/search": {
+      "get": {
+        "operationId": "search_api_search_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "maxLength": 60,
+              "minLength": 1,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 6,
+              "maximum": 20,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResults"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Search",
+        "tags": [
+          "search"
         ]
       }
     },

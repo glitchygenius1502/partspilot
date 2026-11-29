@@ -19,6 +19,8 @@ import { LANGS, useLang, useT, type Key, type Lang } from "@/lib/i18n"
 import { useLiveConnection } from "@/lib/liveConnection"
 import { useSession } from "@/lib/session"
 import { fmtClock } from "@/lib/time"
+import { ReconnectBanner } from "@/components/common/ReconnectBanner"
+import { QueryError } from "@/components/common/QueryError"
 import { cn } from "@/lib/utils"
 
 type T = (key: Key, vars?: Record<string, string | number>) => string
@@ -111,7 +113,7 @@ export function StatusPage() {
   const sid = useSession((s) => s.sessionId)
   const refresh = useCallback(() => void qc.invalidateQueries({ queryKey: statusKey(sid) }), [qc, sid])
   useLiveConnection(refresh)
-  const { data: s, isLoading } = useStatus()
+  const { data: s, isLoading, isError, error, refetch } = useStatus()
   const { t } = useT((s?.language as Lang | undefined) ?? "en")
   const [answered, setAnswered] = useState<string | null>(null)
   const reply = useMutation({
@@ -124,6 +126,13 @@ export function StatusPage() {
     onSettled: refresh,
   })
 
+  if (isError) {
+    return (
+      <div className="mx-auto max-w-md p-4">
+        <QueryError what="your repair status" error={error} onRetry={() => void refetch()} />
+      </div>
+    )
+  }
   if (isLoading || !s) {
     return (
       <div className="mx-auto max-w-md space-y-3 p-4">
@@ -160,6 +169,7 @@ export function StatusPage() {
           <LangMenu />
         </div>
       </header>
+      <ReconnectBanner />
       <main className="mx-auto max-w-md space-y-5 px-4 pt-5 pb-16">
         <section className="space-y-4 rounded-xl border border-border bg-surface p-4 shadow-panel" aria-label={t("cust.ro", { ro: s.ro_number })}>
           <div>

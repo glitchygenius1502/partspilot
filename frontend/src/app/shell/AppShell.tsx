@@ -1,16 +1,20 @@
 import { Outlet } from "react-router"
 
 import { CommandMenu } from "@/app/shell/CommandMenu"
+import { ShortcutsDialog } from "@/app/shell/Shortcuts"
 import { AgentDock } from "@/features/agent/AgentDock"
 import { useAgent } from "@/lib/agent"
+import { ReconnectBanner } from "@/components/common/ReconnectBanner"
 import { cn } from "@/lib/utils"
 import { NavRail } from "@/app/shell/NavRail"
 import { TopBar } from "@/app/shell/TopBar"
 import { useLiveConnection } from "@/lib/liveConnection"
+import { useGlobalShortcuts } from "@/lib/shortcuts"
 export { RequireSession } from "@/app/shell/RequireSession"
 
 export function AppShell() {
   useLiveConnection()
+  useGlobalShortcuts()
   const agentOpen = useAgent((s) => s.open)
   return (
     <div className="flex h-dvh overflow-hidden bg-background">
@@ -23,11 +27,13 @@ export function AppShell() {
       <NavRail />
       <div className={cn("flex min-w-0 flex-1 flex-col transition-[padding] duration-200", agentOpen && "xl:pr-[440px]")}>
         <TopBar />
+        <ReconnectBanner />
         <main id="main" className="min-h-0 flex-1 overflow-auto">
           <Outlet />
         </main>
       </div>
       <CommandMenu />
+      <ShortcutsDialog />
       <AgentDock />
     </div>
   )

@@ -1,15 +1,17 @@
 import { createBrowserRouter, Navigate, Outlet } from "react-router"
 
 import { RequireSession } from "@/app/shell/RequireSession"
+import { RouteError } from "@/app/shell/RouteError"
 
 // Every screen loads on demand: the landing page and the persona picker don't pay for the app.
 
 export const router = createBrowserRouter([
-  { path: "/", lazy: () => import("@/features/landing/LandingPage").then((m) => ({ Component: m.LandingPage })) },
-  { path: "/start", lazy: () => import("@/features/start/StartPage").then((m) => ({ Component: m.StartPage })) },
-  { path: "/lab", lazy: () => import("@/features/lab/LabPage").then((m) => ({ Component: m.LabPage })) },
+  { path: "/", errorElement: <RouteError />, lazy: () => import("@/features/landing/LandingPage").then((m) => ({ Component: m.LandingPage })) },
+  { path: "/start", errorElement: <RouteError />, lazy: () => import("@/features/start/StartPage").then((m) => ({ Component: m.StartPage })) },
+  { path: "/lab", errorElement: <RouteError />, lazy: () => import("@/features/lab/LabPage").then((m) => ({ Component: m.LabPage })) },
   {
     path: "/app",
+    errorElement: <RouteError />,
     lazy: () =>
       import("@/app/shell/AppShell").then((m) => ({
         Component: () => (
@@ -52,11 +54,13 @@ export const router = createBrowserRouter([
   },
   {
     path: "/tech",
+    errorElement: <RouteError />,
     element: <RequireSession><Outlet /></RequireSession>,
     children: [{ index: true, lazy: () => import("@/features/tech/TechPage").then((m) => ({ Component: m.TechPage })) }],
   },
   {
     path: "/status/:roId?",
+    errorElement: <RouteError />,
     element: <RequireSession><Outlet /></RequireSession>,
     children: [{ index: true, lazy: () => import("@/features/status/StatusPage").then((m) => ({ Component: m.StatusPage })) }],
   },

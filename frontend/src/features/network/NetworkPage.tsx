@@ -12,6 +12,7 @@ import { useLive } from "@/lib/live"
 import { useSession } from "@/lib/session"
 import { useNetworkPart } from "@/lib/sourcing"
 import { fmtClock } from "@/lib/time"
+import { QueryError } from "@/components/common/QueryError"
 import { cn } from "@/lib/utils"
 
 const W = 1000
@@ -103,7 +104,7 @@ function Stock({ row }: { row: NetworkAvailability | undefined }) {
 
 /** Where every part is across the group and its network partners, and what's moving right now. */
 export function NetworkPage() {
-  const { data: map, isLoading } = useNetworkMap()
+  const { data: map, isLoading, isError, error, refetch } = useNetworkMap()
   const clock = useLive((s) => s.clock)
   const [params, setParams] = useSearchParams()
   const [query, setQuery] = useState("")
@@ -133,7 +134,9 @@ export function NetworkPage() {
       <PageHeader title="Network" meta="Your group and opt-in Tekion network partners · live transfers" />
       <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px]">
         <section className="relative min-h-[420px] overflow-hidden border-b border-border bg-background lg:border-r lg:border-b-0" aria-label="Map">
-          {isLoading || !map ? (
+          {isError ? (
+            <QueryError what="the network map" error={error} onRetry={() => void refetch()} className="absolute inset-0" />
+          ) : isLoading || !map ? (
             <Skeleton className="absolute inset-6 rounded-xl" />
           ) : (
             <svg
