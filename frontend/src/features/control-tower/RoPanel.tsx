@@ -395,7 +395,11 @@ export function RoPanel({
         </Section>
 
         {d.addons.length > 0 && (
-          <Section title="Likely findings" icon={<SparkleIcon />} aside={<span className="text-fg-4">rule-based</span>}>
+          <Section
+            title="Likely findings"
+            icon={<SparkleIcon />}
+            aside={<span className="text-fg-4">{d.addons.some((a) => a.learned_from > 0) ? "learned from history" : "rule of thumb"}</span>}
+          >
             <ul className="space-y-2.5">
               {d.addons.map((a) => {
                 const unstocked = a.part_no != null && a.on_hand === 0
@@ -409,7 +413,11 @@ export function RoPanel({
                         <Badge variant={unstocked ? "warn" : "default"}>{unstocked ? "0 on hand" : `${a.on_hand} on hand`}</Badge>
                       )}
                     </div>
-                    <p className="mt-0.5 pl-11 text-fg-3">{a.basis}</p>
+                    <p className="mt-0.5 pl-11 text-fg-3">
+                      {a.learned_from > 0
+                        ? `Found on ${Math.round(a.probability * 100)}% of ${a.learned_from} similar jobs here (rule of thumb: ${Math.round(a.rule_probability * 100)}%).`
+                        : a.basis}
+                    </p>
                   </li>
                 )
               })}

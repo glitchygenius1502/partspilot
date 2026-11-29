@@ -424,6 +424,42 @@ Approval is **not** an LLM tool. The agent can bring up a confirmation; only a h
 
 Design language and quality bar: see §8A.
 
+### 8.1 As built (M8: personas, network, learning)
+- **Technician app** (`/tech`, `api/routes_tech.py`). A phone-first page for the new Maria Gonzalez seat (RO 4460, Bay 1):
+  - It shows today's jobs with the one thing to do next, sent as structured data and phrased in the technician's language.
+  - Parts are listed per line: in hand, bin, on order with ETA, or waiting for the customer.
+  - Start and finish go through the same shop events ARC sends.
+  - **Scan to confirm a pick**, by camera (`BarcodeDetector`) or typed. Supersessions and approved equivalents count, numbers match with or without dashes, and a wrong part is flagged and audited before it goes in.
+  - "Bin empty?" raises `PICK_SHORT`, so the shortage flow starts on its own.
+  - Problem reports go hands-free through the M7 voice path, with a big hold-to-talk button and a spoken confirm.
+  - Only the technician's own jobs can be touched; other technicians and staff are refused in both directions.
+- **Customer status page** (`/status`, `api/routes_status.py`). It is built for the customer field by field, with nothing internal: no technicians, costs or risk. It shows:
+  - an honest ready time and progress;
+  - what's holding the car up, in plain words in the customer's language;
+  - the work, with "needs your OK" where it applies;
+  - one-tap answers to the texts.
+
+  Replies now change the plan. A **loaner** makes the job a drop-off. **Reschedule** moves pickup to tomorrow morning, or moves the visit itself if the car hasn't arrived; a customer's own choice isn't counted as a broken promise. In both cases PartsPilot re-plans and puts the result through store policy (Assist: a card for the manager).
+- **Translations** (`lib/i18n.ts`): English, Spanish and Hindi for the technician app and the customer page, switchable on both.
+- **Network map** (`/app/network`, `GET /api/network/map`). A hand-drawn SVG (no map tiles) showing:
+  - the group and opt-in partners at their real bearings, with square-root distances so close stores don't overlap;
+  - driving miles and stock for the selected part (on hand and spare, or "private");
+  - live transfer arcs, with progress for those on the way;
+  - vendor deliveries in flight, and the parts the group is short of right now.
+
+  Network endpoints are staff only. Previewing "as another store" can never reveal a private shelf.
+- **Learning loop** (`app/learning/`):
+  - **History.** `history.py` plays 60 seeded days at Downtown the way the store worked before PartsPilot (`history.json`: 816 stalls, 2,387 chances for extra work).
+  - **Learned rates.** `train.py` learns how often each "while you're in there" finding really happens: a Beta-binomial per rule, with the rule of thumb as a prior worth 8 jobs. On the last 12 days, which the fit never sees, it beats the rules of thumb by 19% in Brier score (0.127 → 0.102). The rules of thumb overstate findings about 2×; rotors after front pads are 55% by the rule and 25% observed.
+  - **Where the rates show.** RO panels show the learned rates. The simulator's "physics" still uses the rules, so learning doesn't change the world it learns from.
+  - **Insights page** (`/app/insights`): parts that keep running short, with a suggested minimum stock and its value; aging stock to move to a store that needs it or return before the OEM window closes; a shortage heatmap; how shortages got solved before (vs with PartsPilot); and the learned rates with 95% intervals.
+  - **How values are stated.** Each stall is valued at the labor gross profit on the line it stopped, never more than the $91 an average stall cost in the Monte Carlo. Values are labeled "up to".
+- **Not built in M8:**
+  - vision part ID (F56);
+  - Twilio SMS (F77);
+  - translation of the office screens (F79's P2 half);
+  - learned vendor ETAs, which stay as the configured P50/P80.
+
 ---
 
 ## 8A. Frontend design system and quality bar

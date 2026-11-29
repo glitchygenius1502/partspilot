@@ -89,7 +89,8 @@ class RiskItem(Model):
 
 
 class AddonGuess(Model):
-    """Work that's likely to be found once the car is on the lift (rule-based; ML model later)."""
+    """Work that's likely to be found once the car is on the lift: the rule of thumb, or the rate
+    learned from this store's history when there's enough of it (app.learning)."""
 
     op_code: str
     description: str
@@ -98,6 +99,9 @@ class AddonGuess(Model):
     part_no: str | None = None
     on_hand: int = 0
     basis: str
+    rule_key: str = ""
+    rule_probability: float = 0.0  # what the rule of thumb says, for comparison
+    learned_from: int = 0  # jobs the learned rate is based on (0 = rule of thumb only)
 
 
 class ScriptStep(Model):

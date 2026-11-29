@@ -1,4 +1,5 @@
 import {
+  BrainIcon,
   ChartLineUpIcon,
   FingerprintIcon,
   MapTrifoldIcon,
@@ -23,6 +24,7 @@ export const NAV: NavItem[] = [
   { to: "/app/parts-desk", label: "Parts Desk", icon: PackageIcon, hint: "Transfers, picks and stocking", keys: "G P" },
   { to: "/app/network", label: "Network", icon: MapTrifoldIcon, hint: "Stores and live transfers", keys: "G N" },
   { to: "/app/impact", label: "Impact", icon: ChartLineUpIcon, hint: "Recovered hours and dollars", keys: "G I" },
+  { to: "/app/insights", label: "Insights", icon: BrainIcon, hint: "What the history teaches", keys: "G L" },
   { to: "/app/policies", label: "Policies", icon: ShieldCheckIcon, hint: "Autonomy and guardrails", keys: "G O" },
   { to: "/app/audit", label: "Audit", icon: FingerprintIcon, hint: "Every action, explained", keys: "G A" },
 ]

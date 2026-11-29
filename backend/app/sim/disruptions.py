@@ -81,7 +81,7 @@ def random_agenda(world: World, seed: int) -> list[Trigger]:
         if ro.pay_type != PayType.CUSTOMER or ro.start is None or ro.end is None:
             continue
         vehicle = world.vehicles[ro.vehicle_vin]
-        for guess in likely_addons(world, ro, vehicle)[:2]:
+        for guess in likely_addons(world, ro, vehicle, learned=False)[:2]:
             if rng.random() < guess.probability * 0.6:
                 into = max(15, int((ro.end - ro.start) * rng.uniform(0.25, 0.6)))
                 out.append(
@@ -257,7 +257,7 @@ def inject(world: World, kind: str, rng: random.Random) -> tuple[Event, str]:
         rng.shuffle(working)
         for ro in working:
             vehicle = world.vehicles[ro.vehicle_vin]
-            guesses = likely_addons(world, ro, vehicle)
+            guesses = likely_addons(world, ro, vehicle, learned=False)
             if guesses:
                 guess = guesses[0]
                 return (

@@ -176,6 +176,7 @@
   --color-brand-ink: var(--brand-ink);
   --color-brand-contrast: var(--brand-contrast);
   --color-brand-soft: var(--brand-soft);
+  --color-chart-accent: var(--chart-accent);
   --color-ok: var(--ok);
   --color-ok-soft: var(--ok-soft);
   --color-warn: var(--warn);
@@ -329,5 +330,12 @@
     background-image:
       linear-gradient(to right, var(--border) 1px, transparent 1px),
       linear-gradient(to bottom, var(--border) 1px, transparent 1px);
+  }
+}
+
+/* Transfer routes on the network map: dashes flow from supplier to requester. */
+@keyframes dash {
+  to {
+    stroke-dashoffset: -24;
   }
 }

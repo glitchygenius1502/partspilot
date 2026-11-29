@@ -261,6 +261,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/network/map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Network Map
+         * @description The group and its network partners on a map: who shares with us, what's moving between
+         *     stores right now (and what just arrived), and the parts our stores are short of.
+         */
+        get: operations["network_map_api_network_map_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/network/parts/{part_no}": {
         parameters: {
             query?: never;
@@ -268,7 +289,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Network Parts */
+        /**
+         * Network Parts
+         * @description Who has this part, as a store sees it (yours by default; `for_store` previews what another
+         *     store would see of the network, never more than your own store may see).
+         */
         get: operations["network_parts_api_network_parts__part_no__get"];
         put?: never;
         post?: never;
@@ -704,6 +729,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stores/{store_id}/insights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Insights */
+        get: operations["insights_api_stores__store_id__insights_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stores/{store_id}/notifications": {
         parameters: {
             query?: never;
@@ -1112,13 +1154,19 @@ export interface components {
         ActionType: "transfer_request" | "vendor_po" | "schedule_commit" | "customer_msg" | "verify_pick";
         /**
          * AddonGuess
-         * @description Work that's likely to be found once the car is on the lift (rule-based; ML model later).
+         * @description Work that's likely to be found once the car is on the lift: the rule of thumb, or the rate
+         *     learned from this store's history when there's enough of it (app.learning).
          */
         AddonGuess: {
             /** Basis */
             basis: string;
             /** Description */
             description: string;
+            /**
+             * Learned From
+             * @default 0
+             */
+            learned_from: number;
             /**
              * On Hand
              * @default 0
@@ -1132,6 +1180,33 @@ export interface components {
             part_no: string | null;
             /** Probability */
             probability: number;
+            /**
+             * Rule Key
+             * @default
+             */
+            rule_key: string;
+            /**
+             * Rule Probability
+             * @default 0
+             */
+            rule_probability: number;
+        };
+        /** AddonRate */
+        AddonRate: {
+            /** Ci95 */
+            ci95: number[];
+            /** Description */
+            description: string;
+            /** Found */
+            found: number;
+            /** Jobs */
+            jobs: number;
+            /** Learned */
+            learned: number;
+            /** Op Code */
+            op_code: string;
+            /** Rule */
+            rule: number;
         };
         /** AgentMessage */
         AgentMessage: {
@@ -1173,6 +1248,31 @@ export interface components {
             voice_live: boolean;
             /** Voice Model */
             voice_model: string | null;
+        };
+        /** AgingStock */
+        AgingStock: {
+            /** Age Days */
+            age_days: number;
+            /** Description */
+            description: string;
+            /** Move To */
+            move_to: string | null;
+            /** Move To Name */
+            move_to_name: string | null;
+            /** Part No */
+            part_no: string;
+            /** Qty */
+            qty: number;
+            /** Return By Days */
+            return_by_days: number;
+            /** Store Id */
+            store_id: string;
+            /** Store Name */
+            store_name: string;
+            /** Value */
+            value: number;
+            /** Why */
+            why: string;
         };
         /**
          * ArmedNotice
@@ -1778,6 +1878,17 @@ export interface components {
              */
             type: "heard";
         };
+        /** HeatRow */
+        HeatRow: {
+            /** Counts */
+            counts: number[];
+            /** Label */
+            label: string;
+            /** Part Class */
+            part_class: string;
+            /** Total */
+            total: number;
+        };
         /** Inbound */
         Inbound: {
             /** Eta P50 */
@@ -1805,6 +1916,38 @@ export interface components {
          * @enum {string}
          */
         InboundStatus: "ordered" | "in_transit" | "received" | "cancelled";
+        /** Insights */
+        Insights: {
+            /** Aging */
+            aging: components["schemas"]["AgingStock"][];
+            /** Caught Early With */
+            caught_early_with: number | null;
+            /** Clock */
+            clock: number;
+            /** Covers Store */
+            covers_store: boolean;
+            /** Gp Per Stall */
+            gp_per_stall: number;
+            /** Heat */
+            heat: components["schemas"]["HeatRow"][];
+            /** History Days */
+            history_days: number;
+            /** Minutes To Source Before */
+            minutes_to_source_before: number | null;
+            /** Minutes To Source With */
+            minutes_to_source_with: number | null;
+            model: components["schemas"]["ModelCard"] | null;
+            /** Sources */
+            sources: components["schemas"]["SourceShare"][];
+            /** Stall Days */
+            stall_days: number;
+            /** Stalls */
+            stalls: number;
+            /** Stocking */
+            stocking: components["schemas"]["StockingSuggestion"][];
+            /** Store Id */
+            store_id: string;
+        };
         /**
          * Interrupted
          * @description The person talked over the reply: stop playing what's queued.
@@ -1948,11 +2091,79 @@ export interface components {
          * @enum {string}
          */
         LineStatus: "pending" | "in_progress" | "waiting_on_parts" | "done";
+        /** MapStore */
+        MapStore: {
+            /** City */
+            city: string;
+            /** Distance Mi */
+            distance_mi: number;
+            /** Id */
+            id: string;
+            /** In Group */
+            in_group: boolean;
+            /** Inbound */
+            inbound: number;
+            /** Is You */
+            is_you: boolean;
+            /** Lat */
+            lat: number;
+            /** Lng */
+            lng: number;
+            /** Name */
+            name: string;
+            /** Next Delivery */
+            next_delivery: number | null;
+            /** Shares */
+            shares: boolean;
+            /** Short Name */
+            short_name: string;
+        };
+        /** MapTransfer */
+        MapTransfer: {
+            /** Description */
+            description: string;
+            /** Dispatch At */
+            dispatch_at: number;
+            /** From Store */
+            from_store: string;
+            /** Id */
+            id: string;
+            /** Method */
+            method: string;
+            /** Part No */
+            part_no: string;
+            /** Qty */
+            qty: number;
+            /** Ready P50 */
+            ready_p50: number;
+            /** Ready P80 */
+            ready_p80: number;
+            /** Ro Number */
+            ro_number: string;
+            status: components["schemas"]["TransferStatus"];
+            /** To Store */
+            to_store: string;
+        };
         /**
          * MessageIntent
          * @enum {string}
          */
         MessageIntent: "additional_work" | "delay" | "schedule_change" | "back_on_track" | "ready";
+        /** ModelCard */
+        ModelCard: {
+            /** Brier Learned */
+            brier_learned: number;
+            /** Brier Rule */
+            brier_rule: number;
+            /** History Days */
+            history_days: number;
+            /** Method */
+            method: string;
+            /** Rates */
+            rates: components["schemas"]["AddonRate"][];
+            /** Test Jobs */
+            test_jobs: number;
+        };
         /** NavigateCard */
         NavigateCard: {
             /**
@@ -1985,6 +2196,17 @@ export interface components {
             store_name: string;
             /** Visible */
             visible: boolean;
+        };
+        /** NetworkMap */
+        NetworkMap: {
+            /** Clock */
+            clock: number;
+            /** Short */
+            short: components["schemas"]["ShortPart"][];
+            /** Stores */
+            stores: components["schemas"]["MapStore"][];
+            /** Transfers */
+            transfers: components["schemas"]["MapTransfer"][];
         };
         /**
          * NetworkVisibility
@@ -2919,6 +3141,17 @@ export interface components {
             /** Start */
             start: number;
         };
+        /** ShortPart */
+        ShortPart: {
+            /** Description */
+            description: string;
+            /** Part No */
+            part_no: string;
+            /** Ro Number */
+            ro_number: string;
+            /** Store Id */
+            store_id: string;
+        };
         /**
          * SourceKind
          * @enum {string}
@@ -2998,6 +3231,17 @@ export interface components {
             /** Unit Cost */
             unit_cost: number;
         };
+        /** SourceShare */
+        SourceShare: {
+            /** Median Minutes */
+            median_minutes: number | null;
+            /** Share */
+            share: number;
+            /** Shortages */
+            shortages: number;
+            /** Source */
+            source: string;
+        };
         /** SourcingResult */
         SourcingResult: {
             /** Description */
@@ -3061,6 +3305,35 @@ export interface components {
              * @enum {string}
              */
             status: "delivered" | "replied";
+        };
+        /** StockingSuggestion */
+        StockingSuggestion: {
+            /** Added Cost */
+            added_cost: number;
+            /** Busy Day Demand */
+            busy_day_demand: number;
+            /** Daily Demand */
+            daily_demand: number;
+            /** Days Short */
+            days_short: number;
+            /** Description */
+            description: string;
+            /** Holding Per Year */
+            holding_per_year: number;
+            /** Keep */
+            keep: number;
+            /** Keep Now */
+            keep_now: number;
+            /** On Hand */
+            on_hand: number;
+            /** Part Class */
+            part_class: string;
+            /** Part No */
+            part_no: string;
+            /** Stalls */
+            stalls: number;
+            /** Value Per Year */
+            value_per_year: number;
         };
         /** Store */
         Store: {
@@ -4263,6 +4536,26 @@ export interface operations {
             };
         };
     };
+    network_map_api_network_map_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkMap"];
+                };
+            };
+        };
+    };
     network_parts_api_network_parts__part_no__get: {
         parameters: {
             query?: {
@@ -5029,6 +5322,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Board"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    insights_api_stores__store_id__insights_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                store_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Insights"];
                 };
             };
             /** @description Validation Error */

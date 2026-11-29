@@ -1,0 +1,144 @@
+{
+ "generated_by": "app.learning.train",
+ "history_days": 60,
+ "addon": {
+  "method": "Beta-binomial per rule, prior worth 8 jobs at the rule's own rate",
+  "rules": {
+   "AIR-FLT<MAINT-30K+OIL-SYN": {
+    "op": "AIR-FLT",
+    "rule": 0.38,
+    "rate": 0.1929,
+    "ci95": [
+     0.1653,
+     0.2205
+    ],
+    "n": 775,
+    "k": 148,
+    "observed": 0.191
+   },
+   "WIPER<MPI+OIL-SYN+TIRE-ROT": {
+    "op": "WIPER",
+    "rule": 0.24,
+    "rate": 0.1042,
+    "ci95": [
+     0.0869,
+     0.1214
+    ],
+    "n": 1201,
+    "k": 124,
+    "observed": 0.1032
+   },
+   "BRK-FLUID<BRK-R-PR": {
+    "op": "BRK-FLUID",
+    "rule": 0.3,
+    "rate": 0.1448,
+    "ci95": [
+     0.055,
+     0.2346
+    ],
+    "n": 50,
+    "k": 6,
+    "observed": 0.12
+   },
+   "ALTERNATOR<BATT-12V+DIAG": {
+    "op": "ALTERNATOR",
+    "rule": 0.1,
+    "rate": 0.0234,
+    "ci95": [
+     0.0,
+     0.0569
+    ],
+    "n": 69,
+    "k": 1,
+    "observed": 0.0145
+   },
+   "BRK-F-PR<BRK-F-PADS+BRK-INSP": {
+    "op": "BRK-F-PR",
+    "rule": 0.55,
+    "rate": 0.2521,
+    "ci95": [
+     0.1531,
+     0.351
+    ],
+    "n": 65,
+    "k": 14,
+    "observed": 0.2154
+   },
+   "TIE-ROD<ALIGN-4W": {
+    "op": "TIE-ROD",
+    "rule": 0.12,
+    "rate": 0.076,
+    "ci95": [
+     0.0308,
+     0.1212
+    ],
+    "n": 123,
+    "k": 9,
+    "observed": 0.0732
+   },
+   "SERP-BELT<COOL-FLUSH+MAINT-60K": {
+    "op": "SERP-BELT",
+    "rule": 0.22,
+    "rate": 0.1127,
+    "ci95": [
+     0.0333,
+     0.192
+    ],
+    "n": 52,
+    "k": 5,
+    "observed": 0.0962
+   },
+   "WATER-PUMP<COOL-FLUSH+MAINT-60K": {
+    "op": "WATER-PUMP",
+    "rule": 0.08,
+    "rate": 0.0607,
+    "ci95": [
+     0.0008,
+     0.1206
+    ],
+    "n": 52,
+    "k": 3,
+    "observed": 0.0577
+   }
+  },
+  "holdout": {
+   "train_days": 48,
+   "test_days": 12,
+   "jobs": 482,
+   "found": 58,
+   "brier_rule": 0.1265,
+   "brier_learned": 0.1023,
+   "logloss_rule": 0.4243,
+   "logloss_learned": 0.3532
+  },
+  "calibration": [
+   {
+    "range": [
+     0.0,
+     0.1
+    ],
+    "predicted": 0.0549,
+    "observed": 0.069,
+    "jobs": 58
+   },
+   {
+    "range": [
+     0.1,
+     0.2
+    ],
+    "predicted": 0.1416,
+    "observed": 0.1189,
+    "jobs": 412
+   },
+   {
+    "range": [
+     0.2,
+     0.35
+    ],
+    "predicted": 0.2197,
+    "observed": 0.4167,
+    "jobs": 12
+   }
+  ]
+ }
+}

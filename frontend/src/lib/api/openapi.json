@@ -236,7 +236,7 @@
       },
       "AddonGuess": {
         "additionalProperties": false,
-        "description": "Work that's likely to be found once the car is on the lift (rule-based; ML model later).",
+        "description": "Work that's likely to be found once the car is on the lift: the rule of thumb, or the rate\nlearned from this store's history when there's enough of it (app.learning).",
         "properties": {
           "basis": {
             "title": "Basis",
@@ -245,6 +245,11 @@
           "description": {
             "title": "Description",
             "type": "string"
+          },
+          "learned_from": {
+            "default": 0,
+            "title": "Learned From",
+            "type": "integer"
           },
           "on_hand": {
             "default": 0,
@@ -280,6 +285,16 @@
           "probability": {
             "title": "Probability",
             "type": "number"
+          },
+          "rule_key": {
+            "default": "",
+            "title": "Rule Key",
+            "type": "string"
+          },
+          "rule_probability": {
+            "default": 0.0,
+            "title": "Rule Probability",
+            "type": "number"
           }
         },
         "required": [
@@ -289,9 +304,58 @@
           "part_class",
           "part_no",
           "on_hand",
-          "basis"
+          "basis",
+          "rule_key",
+          "rule_probability",
+          "learned_from"
         ],
         "title": "AddonGuess",
+        "type": "object"
+      },
+      "AddonRate": {
+        "properties": {
+          "ci95": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Ci95",
+            "type": "array"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "found": {
+            "title": "Found",
+            "type": "integer"
+          },
+          "jobs": {
+            "title": "Jobs",
+            "type": "integer"
+          },
+          "learned": {
+            "title": "Learned",
+            "type": "number"
+          },
+          "op_code": {
+            "title": "Op Code",
+            "type": "string"
+          },
+          "rule": {
+            "title": "Rule",
+            "type": "number"
+          }
+        },
+        "required": [
+          "op_code",
+          "description",
+          "rule",
+          "learned",
+          "ci95",
+          "jobs",
+          "found"
+        ],
+        "title": "AddonRate",
         "type": "object"
       },
       "AgentMessage": {
@@ -407,6 +471,83 @@
           "voice_model"
         ],
         "title": "AgentStatus",
+        "type": "object"
+      },
+      "AgingStock": {
+        "properties": {
+          "age_days": {
+            "title": "Age Days",
+            "type": "integer"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "move_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Move To"
+          },
+          "move_to_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Move To Name"
+          },
+          "part_no": {
+            "title": "Part No",
+            "type": "string"
+          },
+          "qty": {
+            "title": "Qty",
+            "type": "integer"
+          },
+          "return_by_days": {
+            "title": "Return By Days",
+            "type": "integer"
+          },
+          "store_id": {
+            "title": "Store Id",
+            "type": "string"
+          },
+          "store_name": {
+            "title": "Store Name",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "store_id",
+          "store_name",
+          "part_no",
+          "description",
+          "qty",
+          "age_days",
+          "return_by_days",
+          "value",
+          "move_to",
+          "move_to_name",
+          "why"
+        ],
+        "title": "AgingStock",
         "type": "object"
       },
       "ArmedNotice": {
@@ -2055,6 +2196,37 @@
         "title": "Heard",
         "type": "object"
       },
+      "HeatRow": {
+        "properties": {
+          "counts": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "array"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "part_class": {
+            "title": "Part Class",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "part_class",
+          "label",
+          "counts",
+          "total"
+        ],
+        "title": "HeatRow",
+        "type": "object"
+      },
       "Inbound": {
         "additionalProperties": false,
         "properties": {
@@ -2129,6 +2301,128 @@
         ],
         "title": "InboundStatus",
         "type": "string"
+      },
+      "Insights": {
+        "properties": {
+          "aging": {
+            "items": {
+              "$ref": "#/components/schemas/AgingStock"
+            },
+            "title": "Aging",
+            "type": "array"
+          },
+          "caught_early_with": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caught Early With"
+          },
+          "clock": {
+            "title": "Clock",
+            "type": "integer"
+          },
+          "covers_store": {
+            "title": "Covers Store",
+            "type": "boolean"
+          },
+          "gp_per_stall": {
+            "title": "Gp Per Stall",
+            "type": "number"
+          },
+          "heat": {
+            "items": {
+              "$ref": "#/components/schemas/HeatRow"
+            },
+            "title": "Heat",
+            "type": "array"
+          },
+          "history_days": {
+            "title": "History Days",
+            "type": "integer"
+          },
+          "minutes_to_source_before": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes To Source Before"
+          },
+          "minutes_to_source_with": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes To Source With"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ModelCard"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceShare"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "stall_days": {
+            "title": "Stall Days",
+            "type": "integer"
+          },
+          "stalls": {
+            "title": "Stalls",
+            "type": "integer"
+          },
+          "stocking": {
+            "items": {
+              "$ref": "#/components/schemas/StockingSuggestion"
+            },
+            "title": "Stocking",
+            "type": "array"
+          },
+          "store_id": {
+            "title": "Store Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "store_id",
+          "history_days",
+          "covers_store",
+          "clock",
+          "stalls",
+          "stall_days",
+          "gp_per_stall",
+          "stocking",
+          "aging",
+          "heat",
+          "sources",
+          "model",
+          "caught_early_with",
+          "minutes_to_source_with",
+          "minutes_to_source_before"
+        ],
+        "title": "Insights",
+        "type": "object"
       },
       "Interrupted": {
         "description": "The person talked over the reply: stop playing what's queued.",
@@ -2433,6 +2727,148 @@
         "title": "LineStatus",
         "type": "string"
       },
+      "MapStore": {
+        "properties": {
+          "city": {
+            "title": "City",
+            "type": "string"
+          },
+          "distance_mi": {
+            "title": "Distance Mi",
+            "type": "number"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "in_group": {
+            "title": "In Group",
+            "type": "boolean"
+          },
+          "inbound": {
+            "title": "Inbound",
+            "type": "integer"
+          },
+          "is_you": {
+            "title": "Is You",
+            "type": "boolean"
+          },
+          "lat": {
+            "title": "Lat",
+            "type": "number"
+          },
+          "lng": {
+            "title": "Lng",
+            "type": "number"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "next_delivery": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Delivery"
+          },
+          "shares": {
+            "title": "Shares",
+            "type": "boolean"
+          },
+          "short_name": {
+            "title": "Short Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "short_name",
+          "city",
+          "lat",
+          "lng",
+          "in_group",
+          "shares",
+          "is_you",
+          "distance_mi",
+          "inbound",
+          "next_delivery"
+        ],
+        "title": "MapStore",
+        "type": "object"
+      },
+      "MapTransfer": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "dispatch_at": {
+            "title": "Dispatch At",
+            "type": "integer"
+          },
+          "from_store": {
+            "title": "From Store",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "part_no": {
+            "title": "Part No",
+            "type": "string"
+          },
+          "qty": {
+            "title": "Qty",
+            "type": "integer"
+          },
+          "ready_p50": {
+            "title": "Ready P50",
+            "type": "integer"
+          },
+          "ready_p80": {
+            "title": "Ready P80",
+            "type": "integer"
+          },
+          "ro_number": {
+            "title": "Ro Number",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TransferStatus"
+          },
+          "to_store": {
+            "title": "To Store",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "from_store",
+          "to_store",
+          "part_no",
+          "description",
+          "qty",
+          "ro_number",
+          "status",
+          "method",
+          "dispatch_at",
+          "ready_p50",
+          "ready_p80"
+        ],
+        "title": "MapTransfer",
+        "type": "object"
+      },
       "MessageIntent": {
         "enum": [
           "additional_work",
@@ -2443,6 +2879,47 @@
         ],
         "title": "MessageIntent",
         "type": "string"
+      },
+      "ModelCard": {
+        "properties": {
+          "brier_learned": {
+            "title": "Brier Learned",
+            "type": "number"
+          },
+          "brier_rule": {
+            "title": "Brier Rule",
+            "type": "number"
+          },
+          "history_days": {
+            "title": "History Days",
+            "type": "integer"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "rates": {
+            "items": {
+              "$ref": "#/components/schemas/AddonRate"
+            },
+            "title": "Rates",
+            "type": "array"
+          },
+          "test_jobs": {
+            "title": "Test Jobs",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "method",
+          "history_days",
+          "test_jobs",
+          "brier_rule",
+          "brier_learned",
+          "rates"
+        ],
+        "title": "ModelCard",
+        "type": "object"
       },
       "NavigateCard": {
         "properties": {
@@ -2528,6 +3005,43 @@
           "visible"
         ],
         "title": "NetworkAvailability",
+        "type": "object"
+      },
+      "NetworkMap": {
+        "properties": {
+          "clock": {
+            "title": "Clock",
+            "type": "integer"
+          },
+          "short": {
+            "items": {
+              "$ref": "#/components/schemas/ShortPart"
+            },
+            "title": "Short",
+            "type": "array"
+          },
+          "stores": {
+            "items": {
+              "$ref": "#/components/schemas/MapStore"
+            },
+            "title": "Stores",
+            "type": "array"
+          },
+          "transfers": {
+            "items": {
+              "$ref": "#/components/schemas/MapTransfer"
+            },
+            "title": "Transfers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "clock",
+          "stores",
+          "transfers",
+          "short"
+        ],
+        "title": "NetworkMap",
         "type": "object"
       },
       "NetworkVisibility": {
@@ -5118,6 +5632,34 @@
         "title": "Shift",
         "type": "object"
       },
+      "ShortPart": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "part_no": {
+            "title": "Part No",
+            "type": "string"
+          },
+          "ro_number": {
+            "title": "Ro Number",
+            "type": "string"
+          },
+          "store_id": {
+            "title": "Store Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "part_no",
+          "description",
+          "ro_number",
+          "store_id"
+        ],
+        "title": "ShortPart",
+        "type": "object"
+      },
       "SourceKind": {
         "enum": [
           "own_shelf",
@@ -5310,6 +5852,41 @@
           "rank"
         ],
         "title": "SourceOption",
+        "type": "object"
+      },
+      "SourceShare": {
+        "properties": {
+          "median_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Minutes"
+          },
+          "share": {
+            "title": "Share",
+            "type": "number"
+          },
+          "shortages": {
+            "title": "Shortages",
+            "type": "integer"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "shortages",
+          "share",
+          "median_minutes"
+        ],
+        "title": "SourceShare",
         "type": "object"
       },
       "SourcingResult": {
@@ -5512,6 +6089,79 @@
           "sent_at"
         ],
         "title": "StatusMessage",
+        "type": "object"
+      },
+      "StockingSuggestion": {
+        "properties": {
+          "added_cost": {
+            "title": "Added Cost",
+            "type": "number"
+          },
+          "busy_day_demand": {
+            "title": "Busy Day Demand",
+            "type": "integer"
+          },
+          "daily_demand": {
+            "title": "Daily Demand",
+            "type": "number"
+          },
+          "days_short": {
+            "title": "Days Short",
+            "type": "integer"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "holding_per_year": {
+            "title": "Holding Per Year",
+            "type": "number"
+          },
+          "keep": {
+            "title": "Keep",
+            "type": "integer"
+          },
+          "keep_now": {
+            "title": "Keep Now",
+            "type": "integer"
+          },
+          "on_hand": {
+            "title": "On Hand",
+            "type": "integer"
+          },
+          "part_class": {
+            "title": "Part Class",
+            "type": "string"
+          },
+          "part_no": {
+            "title": "Part No",
+            "type": "string"
+          },
+          "stalls": {
+            "title": "Stalls",
+            "type": "integer"
+          },
+          "value_per_year": {
+            "title": "Value Per Year",
+            "type": "number"
+          }
+        },
+        "required": [
+          "part_no",
+          "description",
+          "part_class",
+          "days_short",
+          "stalls",
+          "daily_demand",
+          "busy_day_demand",
+          "keep_now",
+          "on_hand",
+          "keep",
+          "added_cost",
+          "holding_per_year",
+          "value_per_year"
+        ],
+        "title": "StockingSuggestion",
         "type": "object"
       },
       "Store": {
@@ -8112,8 +8762,36 @@
         ]
       }
     },
+    "/api/network/map": {
+      "get": {
+        "description": "The group and its network partners on a map: who shares with us, what's moving between\nstores right now (and what just arrived), and the parts our stores are short of.",
+        "operationId": "network_map_api_network_map_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkMap"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Network Map",
+        "tags": [
+          "sourcing"
+        ]
+      }
+    },
     "/api/network/parts/{part_no}": {
       "get": {
+        "description": "Who has this part, as a store sees it (yours by default; `for_store` previews what another\nstore would see of the network, never more than your own store may see).",
         "operationId": "network_parts_api_network_parts__part_no__get",
         "parameters": [
           {
@@ -9319,6 +9997,53 @@
         "summary": "Board",
         "tags": [
           "shop"
+        ]
+      }
+    },
+    "/api/stores/{store_id}/insights": {
+      "get": {
+        "operationId": "insights_api_stores__store_id__insights_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "store_id",
+            "required": true,
+            "schema": {
+              "title": "Store Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Insights"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Insights",
+        "tags": [
+          "insights"
         ]
       }
     },

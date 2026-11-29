@@ -1,8 +1,6 @@
-import { MapTrifoldIcon } from "@phosphor-icons/react"
 import { createBrowserRouter, Navigate, Outlet } from "react-router"
 
 import { AppShell, RequireSession } from "@/app/shell/AppShell"
-import { PlannedView } from "@/features/placeholder/PlannedView"
 import { StartPage } from "@/features/start/StartPage"
 
 export const router = createBrowserRouter([
@@ -28,13 +26,15 @@ export const router = createBrowserRouter([
       },
       {
         path: "network",
-        element: (
-          <PlannedView title="Network" icon={MapTrifoldIcon} summary="Where every part is across the group, and live transfer routes." />
-        ),
+        lazy: () => import("@/features/network/NetworkPage").then((m) => ({ Component: m.NetworkPage })),
       },
       {
         path: "impact",
         lazy: () => import("@/features/impact/ImpactPage").then((m) => ({ Component: m.ImpactPage })),
+      },
+      {
+        path: "insights",
+        lazy: () => import("@/features/insights/InsightsPage").then((m) => ({ Component: m.InsightsPage })),
       },
       {
         path: "policies",
