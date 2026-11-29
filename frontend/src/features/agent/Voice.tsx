@@ -16,12 +16,8 @@ const LANGS: { id: VoiceLang; label: string; name: string }[] = [
   { id: "hi-IN", label: "HI", name: "हिन्दी" },
 ]
 
-/** Hold to talk; tap for hands-free. Space works the same while the dock is open. */
-export function MicButton({ disabled }: { disabled?: boolean }) {
-  const phase = useVoice((s) => s.phase)
-  const holding = useVoice((s) => s.holding)
-  const handsFree = useVoice((s) => s.handsFree)
-  const hot = holding || phase === "listening"
+/** Pointer and keyboard handlers for a hold-to-talk control (a quick tap toggles hands-free). */
+function usePressToTalk() {
   const down = (e: ReactPointerEvent<HTMLButtonElement>) => {
     if (e.button !== 0) return
     e.preventDefault()
@@ -38,16 +34,28 @@ export function MicButton({ disabled }: { disabled?: boolean }) {
     if (isDown && !e.repeat) void pressStart()
     if (!isDown) pressEnd()
   }
+  return {
+    onPointerDown: down,
+    onPointerUp: up,
+    onPointerCancel: up,
+    onKeyDown: (e: ReactKeyboardEvent<HTMLButtonElement>) => key(e, true),
+    onKeyUp: (e: ReactKeyboardEvent<HTMLButtonElement>) => key(e, false),
+    onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
+  }
+}
+
+/** Hold to talk; tap for hands-free. Space works the same while the dock is open. */
+export function MicButton({ disabled }: { disabled?: boolean }) {
+  const phase = useVoice((s) => s.phase)
+  const holding = useVoice((s) => s.holding)
+  const handsFree = useVoice((s) => s.handsFree)
+  const hot = holding || phase === "listening"
+  const press = usePressToTalk()
   return (
     <button
       type="button"
       disabled={disabled}
-      onPointerDown={down}
-      onPointerUp={up}
-      onPointerCancel={up}
-      onKeyDown={(e) => key(e, true)}
-      onKeyUp={(e) => key(e, false)}
-      onContextMenu={(e) => e.preventDefault()}
+      {...press}
       aria-label={handsFree ? "Hands-free is on. Tap to turn it off" : "Hold to talk, or tap for hands-free"}
       aria-pressed={handsFree}
       title="Hold to talk · tap for hands-free · or hold Space"
@@ -58,6 +66,31 @@ export function MicButton({ disabled }: { disabled?: boolean }) {
     >
       {hot && <span className="absolute inset-0 animate-ping rounded-md bg-ai-1/40 [animation-duration:1.6s]" aria-hidden="true" />}
       <MicrophoneIcon className="relative size-4" weight={hot ? "fill" : "regular"} />
+    </button>
+  )
+}
+
+/** The phone-sized version: one big, gloved-thumb-friendly button with the orb inside. */
+export function BigMic({ label, className }: { label: string; className?: string }) {
+  const phase = useVoice((s) => s.phase)
+  const holding = useVoice((s) => s.holding)
+  const handsFree = useVoice((s) => s.handsFree)
+  const active = phase !== "off" && phase !== "ready"
+  const press = usePressToTalk()
+  return (
+    <button
+      type="button"
+      {...press}
+      aria-label={label}
+      aria-pressed={handsFree}
+      className={cn(
+        "relative grid size-24 shrink-0 touch-none place-items-center rounded-full bg-surface transition-transform select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none",
+        "ring-ai shadow-float",
+        holding && "scale-95",
+        className
+      )}
+    >
+      {active ? <VoiceOrb size={72} /> : <MicrophoneIcon className="size-9 text-foreground" weight="fill" />}
     </button>
   )
 }

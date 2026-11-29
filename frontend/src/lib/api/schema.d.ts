@@ -619,6 +619,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Status */
+        get: operations["my_status_api_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stores": {
         parameters: {
             query?: never;
@@ -872,6 +889,98 @@ export interface paths {
         get: operations["store_transfers_api_stores__store_id__transfers_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tech/day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Day */
+        get: operations["my_day_api_tech_day_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tech/jobs/{ro_id}/bin-empty": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bin Empty
+         * @description The shelf said it was there; the bin is empty. The parts desk and PartsPilot take it from here.
+         */
+        post: operations["bin_empty_api_tech_jobs__ro_id__bin_empty_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tech/jobs/{ro_id}/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Finish */
+        post: operations["finish_api_tech_jobs__ro_id__finish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tech/jobs/{ro_id}/scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Scan
+         * @description A scanned part barcode, checked against what this job needs (supersessions and approved
+         *     equivalents count). The right part is marked verified; a wrong one is flagged before it goes in.
+         */
+        post: operations["scan_api_tech_jobs__ro_id__scan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tech/jobs/{ro_id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start */
+        post: operations["start_api_tech_jobs__ro_id__start_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1373,6 +1482,8 @@ export interface components {
             line_id: string | null;
             /** Options */
             options: string[];
+            /** Ready By */
+            ready_by: number | null;
             /** Replied At */
             replied_at: number | null;
             /** Reply */
@@ -1395,6 +1506,51 @@ export interface components {
             status: "draft" | "delivered" | "replied" | "discarded";
             /** Store Id */
             store_id: string;
+        };
+        /** CustomerStatus */
+        CustomerStatus: {
+            /** Clock */
+            clock: number;
+            /** Expected Ready */
+            expected_ready: number | null;
+            /** First Name */
+            first_name: string;
+            /** Language */
+            language: string;
+            /** Late */
+            late: boolean;
+            /** Lines */
+            lines: components["schemas"]["StatusLine"][];
+            /** Loaner */
+            loaner: boolean;
+            /** Messages */
+            messages: components["schemas"]["StatusMessage"][];
+            /** Promise Time */
+            promise_time: number;
+            /** Reason */
+            reason: ("waiting_part" | "needs_ok") | null;
+            /** Reason Eta */
+            reason_eta: number | null;
+            /** Reason Part */
+            reason_part: string | null;
+            /** Rescheduled To */
+            rescheduled_to: number | null;
+            /** Ro Id */
+            ro_id: string;
+            /** Ro Number */
+            ro_number: string;
+            status: components["schemas"]["ROStatus"];
+            /**
+             * Step
+             * @enum {string}
+             */
+            step: "received" | "working" | "parts" | "ready";
+            /** Store Name */
+            store_name: string;
+            /** Store Phone */
+            store_phone: string;
+            /** Vehicle */
+            vehicle: string;
         };
         /** DayRun */
         DayRun: {
@@ -1493,6 +1649,11 @@ export interface components {
              * @default
              */
             why: string;
+        };
+        /** EmptyBinIn */
+        EmptyBinIn: {
+            /** Part No */
+            part_no: string;
         };
         /** Event */
         Event: {
@@ -1776,6 +1937,11 @@ export interface components {
             reserved_qty: number;
             /** Substituted For */
             substituted_for: string | null;
+            /**
+             * Verified
+             * @default false
+             */
+            verified: boolean;
         };
         /**
          * LineStatus
@@ -2396,6 +2562,11 @@ export interface components {
             /** Lines */
             lines: components["schemas"]["ROLine"][];
             /**
+             * Loaner
+             * @default false
+             */
+            loaner: boolean;
+            /**
              * Note
              * @default
              */
@@ -2413,6 +2584,8 @@ export interface components {
             pinned: boolean;
             /** Promise Time */
             promise_time: number;
+            /** Rescheduled To */
+            rescheduled_to: number | null;
             /** Resume At */
             resume_at: number | null;
             /** Stall Remaining */
@@ -2543,6 +2716,33 @@ export interface components {
             t: number;
             /** Waiting On Parts */
             waiting_on_parts: number;
+        };
+        /** ScanIn */
+        ScanIn: {
+            /** Code */
+            code: string;
+        };
+        /** ScanOut */
+        ScanOut: {
+            /** Line */
+            line: string | null;
+            /** Line Id */
+            line_id: string | null;
+            /** Message */
+            message: string;
+            /** Needs */
+            needs: string[];
+            /** Other Ro */
+            other_ro: string | null;
+            /** Part */
+            part: string | null;
+            /** Part No */
+            part_no: string | null;
+            /**
+             * Result
+             * @enum {string}
+             */
+            result: "right" | "equivalent" | "other_job" | "wrong" | "unknown";
         };
         /**
          * SchemaBundle
@@ -2827,6 +3027,41 @@ export interface components {
             /** Summary */
             summary: string;
         };
+        /** StatusLine */
+        StatusLine: {
+            /** Description */
+            description: string;
+            /** Found Today */
+            found_today: boolean;
+            /** Id */
+            id: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "done" | "in_progress" | "planned" | "needs_ok" | "declined" | "waiting_part";
+        };
+        /** StatusMessage */
+        StatusMessage: {
+            /** Body */
+            body: string;
+            /** Id */
+            id: string;
+            intent: components["schemas"]["MessageIntent"];
+            /** Options */
+            options: string[];
+            /** Reply */
+            reply: string | null;
+            /** Reply Index */
+            reply_index: number | null;
+            /** Sent At */
+            sent_at: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "delivered" | "replied";
+        };
         /** Store */
         Store: {
             /** City */
@@ -2905,11 +3140,140 @@ export interface components {
             /** Tampered */
             tampered: boolean;
         };
+        /** TechDay */
+        TechDay: {
+            /** Bay Name */
+            bay_name: string | null;
+            /** Clock */
+            clock: number;
+            current: components["schemas"]["TechJob"] | null;
+            /** Done */
+            done: components["schemas"]["TechJob"][];
+            /** Flagged Hours */
+            flagged_hours: number;
+            /** Languages */
+            languages: string[];
+            /** Name */
+            name: string;
+            /** Queue */
+            queue: components["schemas"]["TechJob"][];
+            /** Shift End */
+            shift_end: number;
+            /** Shift Start */
+            shift_start: number;
+            /** Store Id */
+            store_id: string;
+            /** Tech Id */
+            tech_id: string;
+        };
+        /** TechJob */
+        TechJob: {
+            /** Arrival Time */
+            arrival_time: number;
+            /** Bay Id */
+            bay_id: string | null;
+            /** Bay Name */
+            bay_name: string | null;
+            /** Can Finish */
+            can_finish: boolean;
+            /** Can Start */
+            can_start: boolean;
+            /** End */
+            end: number | null;
+            /** Lines */
+            lines: components["schemas"]["TechLine"][];
+            next: components["schemas"]["TechNext"];
+            /** Note */
+            note: string;
+            /** Pinned */
+            pinned: boolean;
+            /** Promise Time */
+            promise_time: number;
+            risk: components["schemas"]["RiskLevel"] | null;
+            /** Ro Id */
+            ro_id: string;
+            /** Ro Number */
+            ro_number: string;
+            /** Start */
+            start: number | null;
+            status: components["schemas"]["ROStatus"];
+            /** Vehicle */
+            vehicle: string;
+            /** Waiter */
+            waiter: boolean;
+        };
         /**
          * TechLevel
          * @enum {string}
          */
         TechLevel: "A" | "B" | "C";
+        /** TechLine */
+        TechLine: {
+            /** Authorized */
+            authorized: boolean;
+            /** Description */
+            description: string;
+            /** Found Mid Repair */
+            found_mid_repair: boolean;
+            /** Hours */
+            hours: number;
+            /** Id */
+            id: string;
+            /** Op Code */
+            op_code: string;
+            /** Parts */
+            parts: components["schemas"]["TechPart"][];
+            status: components["schemas"]["LineStatus"];
+        };
+        /**
+         * TechNext
+         * @description The one thing to know next, as data (the app phrases it in the technician's language).
+         */
+        TechNext: {
+            /** At */
+            at: number | null;
+            /** Bins */
+            bins: string[];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "done" | "waiting_part" | "sourcing" | "waiting_ok" | "keep_going" | "due" | "arrives" | "parts_coming" | "pick" | "ready";
+            /** Line */
+            line: string | null;
+            /** Part */
+            part: string | null;
+            /**
+             * Pinned
+             * @default false
+             */
+            pinned: boolean;
+        };
+        /** TechPart */
+        TechPart: {
+            /** Bin */
+            bin: string | null;
+            /** Description */
+            description: string;
+            /** Eta */
+            eta: number | null;
+            /** Eta Late */
+            eta_late: number | null;
+            /** Part No */
+            part_no: string;
+            /** Qty */
+            qty: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "in_hand" | "staged" | "on_order" | "short" | "waiting_ok";
+            /**
+             * Verified
+             * @default false
+             */
+            verified: boolean;
+        };
         /** Technician */
         Technician: {
             /**
@@ -4542,6 +4906,26 @@ export interface operations {
             };
         };
     };
+    my_status_api_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerStatus"];
+                };
+            };
+        };
+    };
     list_stores_api_stores_get: {
         parameters: {
             query?: never;
@@ -5035,6 +5419,158 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TransferBook"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_day_api_tech_day_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TechDay"];
+                };
+            };
+        };
+    };
+    bin_empty_api_tech_jobs__ro_id__bin_empty_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ro_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmptyBinIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TechJob"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    finish_api_tech_jobs__ro_id__finish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ro_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TechJob"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    scan_api_tech_jobs__ro_id__scan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ro_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScanIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_api_tech_jobs__ro_id__start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ro_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TechJob"];
                 };
             };
             /** @description Validation Error */

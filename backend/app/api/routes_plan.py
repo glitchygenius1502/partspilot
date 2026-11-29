@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, Field
 
 from app.api.deps import Ctx, SessionContext
-from app.domain.models import Minute, Plan, RepairOrder, Role, ROStatus
+from app.domain.models import Action, Minute, Plan, RepairOrder, Role, ROStatus
 from app.engine.actions import open_action, plan_action, run_event
 from app.engine.actions import propose as propose_action
 from app.engine.eligibility import bay_fits, bay_types_for, duration_minutes, tech_can_do
@@ -136,6 +136,31 @@ def apply_plan(ctx: SessionContext, plan_id: str, by: str | None = None) -> Plan
         raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
     ctx.session.runner.resume_after(REVIEW)
     return plan
+
+
+async def draft_replan(ctx: SessionContext, store_id: str, reason: str) -> Action | None:
+    """Something outside the plan changed (a customer took a loaner or moved their pickup):
+    PartsPilot re-plans and puts the result through the store's policy like any other action
+    (Assist: a card waiting for approval; Auto: applied if the rules allow)."""
+    w = ctx.session.world
+    base = w.version
+    problem, solution = await asyncio.to_thread(replan, w, store_id, w.clock.t)
+    try:
+        plan = make_plan(w, problem, solution)
+    except PlanError:
+        return None
+    plan.base_version = base
+    if w.version != base or not [c for c in plan.diff if c.kind != "source"]:
+        return None  # the shop moved during the solve, or there's nothing to change
+    action = plan_action(w, plan, w.clock.t)
+    action.rationale = f"{reason} {plan.headline}"
+    seen = snapshot(w)
+    events = propose_action(w, action, w.clock.t)
+    if events:
+        ctx.session.arc.ingest(events[0], seen)
+    else:
+        publish_changes(w, seen, store_id)
+    return action
 
 
 @router.post("/plans/{plan_id}/discard", response_model=Plan)

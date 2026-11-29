@@ -60,6 +60,15 @@ PERSONAS: dict[str, Persona] = {
             description="Writes up ROs and keeps customers informed.",
         ),
         Persona(
+            id="tech-maria",
+            name="Maria Gonzalez",
+            title="Master Technician",
+            role=Role.TECHNICIAN,
+            store_id="downtown",
+            technician_id="t-maria",
+            description="Bay 1 at Downtown. Reports findings hands-free and scans parts at the pick.",
+        ),
+        Persona(
             id="tech-ravi",
             name="Ravi Menon",
             title="Master Technician (EV)",

@@ -1209,6 +1209,17 @@
             "title": "Options",
             "type": "array"
           },
+          "ready_by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ready By"
+          },
           "replied_at": {
             "anyOf": [
               {
@@ -1301,6 +1312,7 @@
           "options",
           "status",
           "line_id",
+          "ready_by",
           "created_at",
           "edited_by",
           "sent_at",
@@ -1310,6 +1322,164 @@
           "replied_at"
         ],
         "title": "CustomerMessage",
+        "type": "object"
+      },
+      "CustomerStatus": {
+        "properties": {
+          "clock": {
+            "title": "Clock",
+            "type": "integer"
+          },
+          "expected_ready": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Ready"
+          },
+          "first_name": {
+            "title": "First Name",
+            "type": "string"
+          },
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "late": {
+            "title": "Late",
+            "type": "boolean"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/StatusLine"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "loaner": {
+            "title": "Loaner",
+            "type": "boolean"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/StatusMessage"
+            },
+            "title": "Messages",
+            "type": "array"
+          },
+          "promise_time": {
+            "title": "Promise Time",
+            "type": "integer"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "waiting_part",
+                  "needs_ok"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "reason_eta": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Eta"
+          },
+          "reason_part": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Part"
+          },
+          "rescheduled_to": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rescheduled To"
+          },
+          "ro_id": {
+            "title": "Ro Id",
+            "type": "string"
+          },
+          "ro_number": {
+            "title": "Ro Number",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ROStatus"
+          },
+          "step": {
+            "enum": [
+              "received",
+              "working",
+              "parts",
+              "ready"
+            ],
+            "title": "Step",
+            "type": "string"
+          },
+          "store_name": {
+            "title": "Store Name",
+            "type": "string"
+          },
+          "store_phone": {
+            "title": "Store Phone",
+            "type": "string"
+          },
+          "vehicle": {
+            "title": "Vehicle",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ro_id",
+          "ro_number",
+          "first_name",
+          "language",
+          "vehicle",
+          "store_name",
+          "store_phone",
+          "status",
+          "step",
+          "clock",
+          "promise_time",
+          "expected_ready",
+          "late",
+          "reason",
+          "reason_part",
+          "reason_eta",
+          "lines",
+          "messages",
+          "loaner",
+          "rescheduled_to"
+        ],
+        "title": "CustomerStatus",
         "type": "object"
       },
       "DayRun": {
@@ -1523,6 +1693,21 @@
           "why"
         ],
         "title": "Disruption",
+        "type": "object"
+      },
+      "EmptyBinIn": {
+        "properties": {
+          "part_no": {
+            "maxLength": 40,
+            "minLength": 3,
+            "title": "Part No",
+            "type": "string"
+          }
+        },
+        "required": [
+          "part_no"
+        ],
+        "title": "EmptyBinIn",
         "type": "object"
       },
       "Event": {
@@ -2218,6 +2403,11 @@
               }
             ],
             "title": "Substituted For"
+          },
+          "verified": {
+            "default": false,
+            "title": "Verified",
+            "type": "boolean"
           }
         },
         "required": [
@@ -2227,7 +2417,8 @@
           "qty",
           "reserved_qty",
           "inbound_id",
-          "issued"
+          "issued",
+          "verified"
         ],
         "title": "LinePart",
         "type": "object"
@@ -3830,6 +4021,11 @@
             "title": "Lines",
             "type": "array"
           },
+          "loaner": {
+            "default": false,
+            "title": "Loaner",
+            "type": "boolean"
+          },
           "note": {
             "default": "",
             "title": "Note",
@@ -3862,6 +4058,17 @@
           "promise_time": {
             "title": "Promise Time",
             "type": "integer"
+          },
+          "rescheduled_to": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rescheduled To"
           },
           "resume_at": {
             "anyOf": [
@@ -3970,7 +4177,9 @@
           "channel",
           "note",
           "stalled_at",
-          "resume_at"
+          "resume_at",
+          "loaner",
+          "rescheduled_to"
         ],
         "title": "RepairOrder",
         "type": "object"
@@ -4241,6 +4450,114 @@
           "promises_kept"
         ],
         "title": "Sample",
+        "type": "object"
+      },
+      "ScanIn": {
+        "properties": {
+          "code": {
+            "maxLength": 40,
+            "minLength": 3,
+            "title": "Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "ScanIn",
+        "type": "object"
+      },
+      "ScanOut": {
+        "properties": {
+          "line": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line"
+          },
+          "line_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line Id"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "needs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Needs",
+            "type": "array"
+          },
+          "other_ro": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Other Ro"
+          },
+          "part": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Part"
+          },
+          "part_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Part No"
+          },
+          "result": {
+            "enum": [
+              "right",
+              "equivalent",
+              "other_job",
+              "wrong",
+              "unknown"
+            ],
+            "title": "Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result",
+          "message",
+          "part_no",
+          "part",
+          "line_id",
+          "line",
+          "other_ro",
+          "needs"
+        ],
+        "title": "ScanOut",
         "type": "object"
       },
       "SchemaBundle": {
@@ -5086,6 +5403,117 @@
         "title": "SourcingResult",
         "type": "object"
       },
+      "StatusLine": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "found_today": {
+            "title": "Found Today",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "done",
+              "in_progress",
+              "planned",
+              "needs_ok",
+              "declined",
+              "waiting_part"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "description",
+          "state",
+          "found_today"
+        ],
+        "title": "StatusLine",
+        "type": "object"
+      },
+      "StatusMessage": {
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "intent": {
+            "$ref": "#/components/schemas/MessageIntent"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "reply": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reply"
+          },
+          "reply_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reply Index"
+          },
+          "sent_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "status": {
+            "enum": [
+              "delivered",
+              "replied"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "intent",
+          "body",
+          "options",
+          "status",
+          "reply",
+          "reply_index",
+          "sent_at"
+        ],
+        "title": "StatusMessage",
+        "type": "object"
+      },
       "Store": {
         "additionalProperties": false,
         "properties": {
@@ -5232,6 +5660,229 @@
         "title": "TamperOut",
         "type": "object"
       },
+      "TechDay": {
+        "properties": {
+          "bay_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bay Name"
+          },
+          "clock": {
+            "title": "Clock",
+            "type": "integer"
+          },
+          "current": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TechJob"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "done": {
+            "items": {
+              "$ref": "#/components/schemas/TechJob"
+            },
+            "title": "Done",
+            "type": "array"
+          },
+          "flagged_hours": {
+            "title": "Flagged Hours",
+            "type": "number"
+          },
+          "languages": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Languages",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "queue": {
+            "items": {
+              "$ref": "#/components/schemas/TechJob"
+            },
+            "title": "Queue",
+            "type": "array"
+          },
+          "shift_end": {
+            "title": "Shift End",
+            "type": "integer"
+          },
+          "shift_start": {
+            "title": "Shift Start",
+            "type": "integer"
+          },
+          "store_id": {
+            "title": "Store Id",
+            "type": "string"
+          },
+          "tech_id": {
+            "title": "Tech Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tech_id",
+          "name",
+          "store_id",
+          "bay_name",
+          "shift_start",
+          "shift_end",
+          "clock",
+          "languages",
+          "current",
+          "queue",
+          "done",
+          "flagged_hours"
+        ],
+        "title": "TechDay",
+        "type": "object"
+      },
+      "TechJob": {
+        "properties": {
+          "arrival_time": {
+            "title": "Arrival Time",
+            "type": "integer"
+          },
+          "bay_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bay Id"
+          },
+          "bay_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bay Name"
+          },
+          "can_finish": {
+            "title": "Can Finish",
+            "type": "boolean"
+          },
+          "can_start": {
+            "title": "Can Start",
+            "type": "boolean"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/TechLine"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "next": {
+            "$ref": "#/components/schemas/TechNext"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "pinned": {
+            "title": "Pinned",
+            "type": "boolean"
+          },
+          "promise_time": {
+            "title": "Promise Time",
+            "type": "integer"
+          },
+          "risk": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RiskLevel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ro_id": {
+            "title": "Ro Id",
+            "type": "string"
+          },
+          "ro_number": {
+            "title": "Ro Number",
+            "type": "string"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ROStatus"
+          },
+          "vehicle": {
+            "title": "Vehicle",
+            "type": "string"
+          },
+          "waiter": {
+            "title": "Waiter",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ro_id",
+          "ro_number",
+          "vehicle",
+          "bay_id",
+          "bay_name",
+          "start",
+          "end",
+          "promise_time",
+          "arrival_time",
+          "status",
+          "waiter",
+          "pinned",
+          "lines",
+          "next",
+          "note",
+          "can_start",
+          "can_finish",
+          "risk"
+        ],
+        "title": "TechJob",
+        "type": "object"
+      },
       "TechLevel": {
         "enum": [
           "A",
@@ -5240,6 +5891,209 @@
         ],
         "title": "TechLevel",
         "type": "string"
+      },
+      "TechLine": {
+        "properties": {
+          "authorized": {
+            "title": "Authorized",
+            "type": "boolean"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "found_mid_repair": {
+            "title": "Found Mid Repair",
+            "type": "boolean"
+          },
+          "hours": {
+            "title": "Hours",
+            "type": "number"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "op_code": {
+            "title": "Op Code",
+            "type": "string"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/TechPart"
+            },
+            "title": "Parts",
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/LineStatus"
+          }
+        },
+        "required": [
+          "id",
+          "op_code",
+          "description",
+          "status",
+          "authorized",
+          "found_mid_repair",
+          "hours",
+          "parts"
+        ],
+        "title": "TechLine",
+        "type": "object"
+      },
+      "TechNext": {
+        "description": "The one thing to know next, as data (the app phrases it in the technician's language).",
+        "properties": {
+          "at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          },
+          "bins": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Bins",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "done",
+              "waiting_part",
+              "sourcing",
+              "waiting_ok",
+              "keep_going",
+              "due",
+              "arrives",
+              "parts_coming",
+              "pick",
+              "ready"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line"
+          },
+          "part": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Part"
+          },
+          "pinned": {
+            "default": false,
+            "title": "Pinned",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "part",
+          "at",
+          "bins",
+          "line",
+          "pinned"
+        ],
+        "title": "TechNext",
+        "type": "object"
+      },
+      "TechPart": {
+        "properties": {
+          "bin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bin"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "eta": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eta"
+          },
+          "eta_late": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eta Late"
+          },
+          "part_no": {
+            "title": "Part No",
+            "type": "string"
+          },
+          "qty": {
+            "title": "Qty",
+            "type": "integer"
+          },
+          "state": {
+            "enum": [
+              "in_hand",
+              "staged",
+              "on_order",
+              "short",
+              "waiting_ok"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "verified": {
+            "default": false,
+            "title": "Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "part_no",
+          "description",
+          "qty",
+          "state",
+          "bin",
+          "eta",
+          "eta_late",
+          "verified"
+        ],
+        "title": "TechPart",
+        "type": "object"
       },
       "Technician": {
         "additionalProperties": false,
@@ -8237,6 +9091,32 @@
         ]
       }
     },
+    "/api/status": {
+      "get": {
+        "operationId": "my_status_api_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "My Status",
+        "tags": [
+          "status"
+        ]
+      }
+    },
     "/api/stores": {
       "get": {
         "operationId": "list_stores_api_stores_get",
@@ -9083,6 +9963,242 @@
         "summary": "Store Transfers",
         "tags": [
           "sourcing"
+        ]
+      }
+    },
+    "/api/tech/day": {
+      "get": {
+        "operationId": "my_day_api_tech_day_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TechDay"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "My Day",
+        "tags": [
+          "tech"
+        ]
+      }
+    },
+    "/api/tech/jobs/{ro_id}/bin-empty": {
+      "post": {
+        "description": "The shelf said it was there; the bin is empty. The parts desk and PartsPilot take it from here.",
+        "operationId": "bin_empty_api_tech_jobs__ro_id__bin_empty_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ro_id",
+            "required": true,
+            "schema": {
+              "title": "Ro Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmptyBinIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TechJob"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Bin Empty",
+        "tags": [
+          "tech"
+        ]
+      }
+    },
+    "/api/tech/jobs/{ro_id}/finish": {
+      "post": {
+        "operationId": "finish_api_tech_jobs__ro_id__finish_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ro_id",
+            "required": true,
+            "schema": {
+              "title": "Ro Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TechJob"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Finish",
+        "tags": [
+          "tech"
+        ]
+      }
+    },
+    "/api/tech/jobs/{ro_id}/scan": {
+      "post": {
+        "description": "A scanned part barcode, checked against what this job needs (supersessions and approved\nequivalents count). The right part is marked verified; a wrong one is flagged before it goes in.",
+        "operationId": "scan_api_tech_jobs__ro_id__scan_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ro_id",
+            "required": true,
+            "schema": {
+              "title": "Ro Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScanIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Scan",
+        "tags": [
+          "tech"
+        ]
+      }
+    },
+    "/api/tech/jobs/{ro_id}/start": {
+      "post": {
+        "operationId": "start_api_tech_jobs__ro_id__start_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ro_id",
+            "required": true,
+            "schema": {
+              "title": "Ro Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TechJob"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Start",
+        "tags": [
+          "tech"
         ]
       }
     },

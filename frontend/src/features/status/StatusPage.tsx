@@ -1,0 +1,249 @@
+import { CarIcon, ChatCircleTextIcon, CheckIcon, GlobeIcon, PhoneIcon, WrenchIcon } from "@phosphor-icons/react"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useCallback, useState } from "react"
+import { toast } from "sonner"
+
+import { LogoMark } from "@/components/brand/Logo"
+import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { Skeleton } from "@/components/ui/skeleton"
+import { api, ApiError } from "@/lib/api/client"
+import type { CustomerStatus, StatusMessage } from "@/lib/api/types"
+import { LANGS, useLang, useT, type Key, type Lang } from "@/lib/i18n"
+import { useLiveConnection } from "@/lib/liveConnection"
+import { useSession } from "@/lib/session"
+import { fmtClock } from "@/lib/time"
+import { cn } from "@/lib/utils"
+
+type T = (key: Key, vars?: Record<string, string | number>) => string
+
+const statusKey = (sid: string | null) => ["customer-status", sid] as const
+
+function useStatus() {
+  const sid = useSession((s) => s.sessionId)
+  return useQuery({
+    queryKey: statusKey(sid),
+    queryFn: () => api.get<CustomerStatus>("/api/status"),
+    enabled: !!sid,
+    refetchInterval: 20_000,
+  })
+}
+
+const STEPS = ["received", "working", "parts", "ready"] as const
+
+function Progress({ step, t, showParts }: { step: CustomerStatus["step"]; t: T; showParts: boolean }) {
+  const steps = STEPS.filter((s) => s !== "parts" || showParts)
+  const at = steps.indexOf(step === "parts" && !showParts ? "working" : step)
+  return (
+    <ol className="flex items-start gap-1" aria-label="Progress">
+      {steps.map((s, i) => (
+        <li key={s} className="flex flex-1 flex-col gap-1.5" aria-current={i === at ? "step" : undefined}>
+          <span className={cn("h-1.5 rounded-full", i < at ? "bg-brand" : i === at ? (s === "parts" ? "bg-warn" : "bg-brand") : "bg-surface-3")} />
+          <span className={cn("text-2xs", i === at ? "font-medium text-foreground" : "text-fg-3")}>{t(`cust.steps.${s}` as Key)}</span>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+function Message({ msg, t, onReply, busy }: { msg: StatusMessage; t: T; onReply: (i: number) => void; busy: boolean }) {
+  const waiting = msg.status === "delivered" && msg.options.length > 0
+  return (
+    <li className="space-y-2">
+      <div className="max-w-[92%] rounded-2xl rounded-tl-sm bg-surface-2 px-3.5 py-2.5 text-sm leading-relaxed text-foreground">
+        {msg.body}
+        {msg.sent_at != null && <span className="mt-1 block text-2xs text-fg-3">{fmtClock(msg.sent_at)}</span>}
+      </div>
+      {waiting ? (
+        <div className="space-y-1.5" role="group" aria-label={t("cust.choose")}>
+          <p className="text-2xs font-medium tracking-wide text-fg-3 uppercase">{t("cust.choose")}</p>
+          <div className="grid gap-2">
+            {msg.options.map((o, i) => (
+              <Button key={o} variant={i === 0 ? "default" : "outline"} className="h-12 justify-start text-base" disabled={busy} onClick={() => onReply(i)}>
+                {o}
+              </Button>
+            ))}
+          </div>
+        </div>
+      ) : msg.reply ? (
+        <div className="flex justify-end">
+          <span className="flex items-center gap-1 rounded-2xl rounded-tr-sm bg-primary px-3.5 py-2 text-sm text-primary-foreground">
+            <CheckIcon weight="bold" className="size-3.5" /> {msg.reply}
+          </span>
+        </div>
+      ) : null}
+    </li>
+  )
+}
+
+function LangMenu() {
+  const { lang } = useT()
+  const setLang = useLang((s) => s.setLang)
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="sm" className="gap-1 px-2 font-mono text-xs" aria-label="Language">
+          <GlobeIcon className="size-4" /> {LANGS.find((l) => l.id === lang)?.label}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuRadioGroup value={lang} onValueChange={(v) => setLang(v as Lang)}>
+          {LANGS.map((l) => (
+            <DropdownMenuRadioItem key={l.id} value={l.id}>
+              {l.name}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+/** What the customer sees from the text link: their car, honest timing, and answers in one tap. */
+export function StatusPage() {
+  const qc = useQueryClient()
+  const sid = useSession((s) => s.sessionId)
+  const refresh = useCallback(() => void qc.invalidateQueries({ queryKey: statusKey(sid) }), [qc, sid])
+  useLiveConnection(refresh)
+  const { data: s, isLoading } = useStatus()
+  const { t } = useT((s?.language as Lang | undefined) ?? "en")
+  const [answered, setAnswered] = useState<string | null>(null)
+  const reply = useMutation({
+    mutationFn: ({ id, option }: { id: string; option: number }) => api.post<unknown>(`/api/messages/${id}/reply`, { option }),
+    onSuccess: (_d, v) => {
+      setAnswered(v.id)
+      toast.success(t("cust.sent"))
+    },
+    onError: (e) => toast.error(e instanceof ApiError ? e.detail : String(e)),
+    onSettled: refresh,
+  })
+
+  if (isLoading || !s) {
+    return (
+      <div className="mx-auto max-w-md space-y-3 p-4">
+        <Skeleton className="h-40 rounded-xl" />
+        <Skeleton className="h-64 rounded-xl" />
+      </div>
+    )
+  }
+  const ready = s.status === "done"
+  const when = s.expected_ready != null ? fmtClock(s.expected_ready) : null
+  const headline = ready
+    ? t("cust.ready")
+    : s.late && when
+      ? t("cust.eta", { at: when })
+      : t("cust.onTime", { at: fmtClock(s.rescheduled_to ?? s.promise_time) })
+  const part = s.reason_part ? `${s.reason_part.charAt(0).toUpperCase()}${s.reason_part.slice(1)}` : null
+  const why =
+    s.reason === "needs_ok"
+      ? t("cust.needsOkWhy")
+      : s.reason === "waiting_part" && part
+        ? s.reason_eta != null
+          ? t("cust.partArrives", { part, at: fmtClock(s.reason_eta) })
+          : t("cust.partComing", { part })
+        : null
+  // Waiting on the customer's own OK isn't "waiting on a part": the work is underway.
+  const step = s.reason === "needs_ok" && s.step === "parts" ? "working" : s.step
+
+  return (
+    <div className="min-h-dvh bg-background">
+      <header className="border-b border-border bg-surface">
+        <div className="mx-auto flex h-14 max-w-md items-center gap-3 px-4">
+          <LogoMark className="size-7" />
+          <span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">{s.store_name}</span>
+          <LangMenu />
+        </div>
+      </header>
+      <main className="mx-auto max-w-md space-y-5 px-4 pt-5 pb-16">
+        <section className="space-y-4 rounded-xl border border-border bg-surface p-4 shadow-panel" aria-label={t("cust.ro", { ro: s.ro_number })}>
+          <div>
+            <p className="text-sm text-fg-2">{t("cust.hello", { name: s.first_name })}</p>
+            <h1 className="mt-0.5 flex items-center gap-2 text-lg font-semibold text-foreground">
+              <CarIcon className="size-5 text-fg-3" aria-hidden="true" /> {t("cust.vehicle", { vehicle: s.vehicle })}
+            </h1>
+            <p className="font-mono text-2xs text-fg-3 tabular">{t("cust.ro", { ro: s.ro_number })}</p>
+          </div>
+          <div>
+            <p className={cn("text-2xl font-semibold tracking-tight", ready ? "text-ok" : s.late ? "text-warn" : "text-foreground")} aria-live="polite">
+              {headline}
+            </p>
+            {!ready && s.late && <p className="text-sm text-fg-3">{t("cust.promised", { at: fmtClock(s.promise_time) })}</p>}
+          </div>
+          <Progress step={step} t={t} showParts={step === "parts" || s.reason === "waiting_part"} />
+          {s.loaner && <p className="rounded-md bg-info-soft px-3 py-2 text-sm text-foreground">{t("cust.loanerReady")}</p>}
+          {s.rescheduled_to != null && <p className="rounded-md bg-info-soft px-3 py-2 text-sm text-foreground">{t("cust.rescheduled")}</p>}
+          {why && (
+            <div className={cn("rounded-md px-3 py-2", s.reason === "needs_ok" ? "bg-warn-soft" : "bg-surface-2")}>
+              <p className="text-2xs font-medium tracking-wide text-fg-3 uppercase">{t("cust.why")}</p>
+              <p className="text-sm text-foreground">{why}</p>
+            </div>
+          )}
+        </section>
+
+        <section aria-label={t("cust.messages")}>
+          <h2 className="mb-2 flex items-center gap-1.5 text-2xs font-medium tracking-wide text-fg-3 uppercase">
+            <ChatCircleTextIcon className="size-4" /> {t("cust.messages")}
+          </h2>
+          {s.messages.length === 0 ? (
+            <p className="text-sm text-fg-3">{t("cust.none")}</p>
+          ) : (
+            <ol className="space-y-4">
+              {s.messages.map((m) => (
+                <Message
+                  key={m.id}
+                  msg={m}
+                  t={t}
+                  busy={reply.isPending || answered === m.id}
+                  onReply={(option) => reply.mutate({ id: m.id, option })}
+                />
+              ))}
+            </ol>
+          )}
+        </section>
+
+        <section aria-label={t("cust.work")}>
+          <h2 className="mb-2 flex items-center gap-1.5 text-2xs font-medium tracking-wide text-fg-3 uppercase">
+            <WrenchIcon className="size-4" /> {t("cust.work")}
+          </h2>
+          <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
+            {s.lines.map((l) => (
+              <li key={l.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
+                <span className="text-foreground">{l.description}</span>
+                <span
+                  className={cn(
+                    "shrink-0 text-xs",
+                    l.state === "needs_ok" ? "font-medium text-warn" : l.state === "declined" ? "text-fg-3 line-through" : l.state === "done" ? "text-ok" : "text-fg-3"
+                  )}
+                >
+                  {l.state === "needs_ok"
+                    ? t("cust.needsYou")
+                    : l.state === "declined"
+                      ? t("cust.declined")
+                      : l.state === "done"
+                        ? t("status.done")
+                        : l.state === "waiting_part"
+                          ? t("cust.steps.parts")
+                          : l.state === "in_progress"
+                            ? t("status.in_progress")
+                            : t("status.scheduled")}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {s.store_phone && (
+          <a href={`tel:${s.store_phone}`} className="flex items-center justify-center gap-1.5 text-sm text-fg-2 hover:text-foreground">
+            <PhoneIcon className="size-4" /> {t("cust.call", { phone: s.store_phone })}
+          </a>
+        )}
+      </main>
+    </div>
+  )
+}

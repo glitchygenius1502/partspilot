@@ -18,6 +18,7 @@ from app.domain.models import (
     AutonomyTier,
     InboundStatus,
     LineStatus,
+    Minute,
     PlanChange,
     PolicyMode,
     RepairOrder,
@@ -39,7 +40,7 @@ from app.engine.actions import (
 from app.engine.audit import record
 from app.engine.eligibility import duration_minutes
 from app.engine.policy import decide
-from app.engine.reservations import issue_line_parts, reserve_ro, reserved_for_line
+from app.engine.reservations import issue_line_parts, release_ro, reserve_ro, reserved_for_line
 from app.sim.effects import Effects
 from app.sim.worklog import open_work
 from app.sim.world import World
@@ -482,10 +483,15 @@ def customer_replied(world: World, event: Event, fx: Effects) -> None:
         outcome = authorize_line(
             world, ro, msg.line_id, approved=index == 0, t=event.t, fx=fx, who="Customer"
         )
+    elif msg.intent == MessageIntent.DELAY and index == 0:
+        outcome = "Will wait for the new time."
     elif msg.intent == MessageIntent.DELAY and index == 1:
-        outcome = "Wants a loaner car. Reserve one at the rental desk."
+        # With a loaner the customer isn't waiting at the store, so the job can move if it helps.
+        ro.loaner, ro.waiter = True, False
+        world.note(ro.id, event.t, "message", "Customer took a loaner car.", actor="customer")
+        outcome = "Took a loaner car: reserve one at the rental desk. PartsPilot re-plans around it."
     elif msg.intent == MessageIntent.DELAY and index == 2:
-        outcome = "Wants to reschedule. Call to pick a new time."
+        outcome = _reschedule(world, ro, event.t)
     notify(
         world,
         msg.store_id,
@@ -495,6 +501,22 @@ def customer_replied(world: World, event: Event, fx: Effects) -> None:
         outcome,
         msg.ro_id,
     )
+
+
+def _reschedule(world: World, ro: RepairOrder, t: Minute) -> str:
+    """The customer asked to reschedule: pickup moves to tomorrow morning; a car that hasn't
+    arrived yet comes tomorrow instead (and its time today frees up for others)."""
+    store = world.stores[ro.store_id]
+    tomorrow = 1440 + store.open_time + 60
+    ro.rescheduled_to, ro.waiter = tomorrow, False
+    if ro.status in (ROStatus.SCHEDULED, ROStatus.CHECKED_IN) and ro.start is not None and ro.start > t:
+        ro.status = ROStatus.CANCELLED
+        release_ro(world, ro.id)
+        world.note(ro.id, t, "plan", f"Moved to tomorrow {clock(tomorrow - 1440)} at the customer's request.")
+        return f"Moved the visit to tomorrow {clock(tomorrow - 1440)}. Its time today is free."
+    ro.promise_time = tomorrow  # the customer chose a later pickup: not a broken promise
+    world.note(ro.id, t, "plan", f"Customer moved pickup to tomorrow {clock(tomorrow - 1440)}.")
+    return f"Pickup moved to tomorrow {clock(tomorrow - 1440)}. PartsPilot re-plans around it."
 
 
 def record_authorization(world: World, event: Event, fx: Effects) -> None:

@@ -52,6 +52,7 @@ class CustomerMessage(Model):
     options: list[str] = Field(default_factory=list)
     status: Literal["draft", "delivered", "replied", "discarded"] = "draft"
     line_id: str | None = None  # the RO line an additional-work request is about
+    ready_by: Minute | None = None  # the ready time this text promised
     created_at: Minute
     edited_by: str | None = None
     sent_at: Minute | None = None

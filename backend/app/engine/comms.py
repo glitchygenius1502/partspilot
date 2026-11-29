@@ -185,4 +185,5 @@ def draft(
         body=body,
         options=OPTIONS.get(intent, {}).get(lang, []),
         created_at=t,
+        ready_by=ready if intent in (MessageIntent.DELAY, MessageIntent.ADDITIONAL_WORK) else None,
     )

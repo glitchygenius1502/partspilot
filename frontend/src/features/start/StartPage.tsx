@@ -201,7 +201,7 @@ export function StartPage() {
 
           <ul className="mt-6 flex flex-col gap-2" aria-label="Personas">
             {isLoading &&
-              Array.from({ length: 5 }, (_, i) => (
+              Array.from({ length: 6 }, (_, i) => (
                 <li key={i}>
                   <Skeleton className="h-[70px] rounded-lg" />
                 </li>
@@ -231,7 +231,7 @@ export function StartPage() {
           )}
 
           <p className="mt-6 hidden text-xs text-fg-4 sm:block">
-            Tip: press <Kbd>1</Kbd>–<Kbd>5</Kbd> to pick a seat.
+            Tip: press <Kbd>1</Kbd>–<Kbd>{personas?.length ?? 6}</Kbd> to pick a seat.
           </p>
         </div>
       </section>

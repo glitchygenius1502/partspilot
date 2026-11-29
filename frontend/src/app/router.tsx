@@ -1,9 +1,5 @@
-import {
-  DeviceMobileIcon,
-  MapTrifoldIcon,
-  WrenchIcon,
-} from "@phosphor-icons/react"
-import { createBrowserRouter, Navigate } from "react-router"
+import { MapTrifoldIcon } from "@phosphor-icons/react"
+import { createBrowserRouter, Navigate, Outlet } from "react-router"
 
 import { AppShell, RequireSession } from "@/app/shell/AppShell"
 import { PlannedView } from "@/features/placeholder/PlannedView"
@@ -52,19 +48,13 @@ export const router = createBrowserRouter([
   },
   {
     path: "/tech",
-    element: (
-      <RequireSession>
-        <PlannedView title="Technician app" icon={WrenchIcon} summary="Your queue, hands-free issue reports and scan-to-confirm picks." />
-      </RequireSession>
-    ),
+    element: <RequireSession><Outlet /></RequireSession>,
+    children: [{ index: true, lazy: () => import("@/features/tech/TechPage").then((m) => ({ Component: m.TechPage })) }],
   },
   {
     path: "/status/:roId?",
-    element: (
-      <RequireSession>
-        <PlannedView title="Repair status" icon={DeviceMobileIcon} summary="Live status for your vehicle, with choices if anything changes." />
-      </RequireSession>
-    ),
+    element: <RequireSession><Outlet /></RequireSession>,
+    children: [{ index: true, lazy: () => import("@/features/status/StatusPage").then((m) => ({ Component: m.StatusPage })) }],
   },
   { path: "*", element: <Navigate to="/start" replace /> },
 ])

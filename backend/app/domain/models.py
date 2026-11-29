@@ -327,6 +327,7 @@ class LinePart(Model):
     reserved_qty: int = 0  # units set aside from shelf stock
     inbound_id: str | None = None  # covered by an order placed for this RO
     issued: bool = False  # picked and handed to the technician
+    verified: bool = False  # the technician scanned it and it's the right part
 
 
 class ROLine(Model):
@@ -371,6 +372,8 @@ class RepairOrder(Model):
     note: str = ""
     stalled_at: Minute | None = None
     resume_at: Minute | None = None  # planned restart of a stalled job once parts are here
+    loaner: bool = False  # the customer took a loaner car (so they aren't waiting at the store)
+    rescheduled_to: Minute | None = None  # the customer moved pickup (or the visit) to this time
 
 
 # --- Decisions ----------------------------------------------------------------------------------

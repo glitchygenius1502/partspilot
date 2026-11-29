@@ -8,11 +8,13 @@ from fastapi import APIRouter, HTTPException, Query, status
 from pydantic import BaseModel, Field
 
 from app.api.deps import Ctx, SessionContext
+from app.api.routes_plan import draft_replan
 from app.domain.base import ApiModel
 from app.domain.events import Event, EventType
 from app.domain.governance import (
     ChainCheck,
     CustomerMessage,
+    MessageIntent,
     Notification,
     PolicyRule,
     ShelfCheck,
@@ -354,6 +356,9 @@ async def reply(message_id: str, body: ReplyIn, ctx: Ctx) -> CustomerMessage:
             },
         ),
     )
+    if msg.intent == MessageIntent.DELAY and body.option in (1, 2):  # a loaner or a later pickup
+        choice = "took a loaner car" if body.option == 1 else "moved the pickup to tomorrow"
+        await draft_replan(ctx, msg.store_id, f"The customer on RO {msg.ro_number} {choice}.")
     return msg
 
 
