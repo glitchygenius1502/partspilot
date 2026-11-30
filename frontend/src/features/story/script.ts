@@ -222,7 +222,7 @@ export const STEPS: StoryStep[] = [
     before: async (c) => {
       await c.seat("sm-downtown")
       await c.nav("/app/control-tower?walkin=1")
-      await c.fill("#wi-concern", "Brakes grinding when stopping")
+      await c.fill("#wi-concern", "Oil change and tire rotation")
       await c.clickText(SHEET, "Check bays")
       await c.waitFor('[role="radiogroup"][aria-label="Choose a slot"]', 20_000)
     },

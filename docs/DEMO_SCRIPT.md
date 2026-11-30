@@ -22,7 +22,7 @@ Two ways to show PartsPilot: **press play** (story mode, 3 minutes, narrated) or
 | 5. Found on the lift | **Maria Gonzalez** (phone view) | **Report a problem** → hold the mic: "RO 4460, the water pump is leaking" → say "confirm" (or tap **Add to RO 4460**). | "Hands-free from the bay. It matched the work and the parts, read it back, and only added it after she said confirm." |
 | 6. Customer's choice | **Alex** → inbox → **Send text**; then **Elena** | On Elena's status page: **Approve**. | "Elena sees exactly what was found and what it costs, and approves from her phone. The part is already on its way." |
 | 7. Walk the lot | **Jordan Lee** | Hold the mic: "U2404 needs wipers and a cabin filter" → "confirm". Then, as Alex, open **Lot** (`G L`). | "One sentence becomes a recon job with its parts checked, and the dispatcher slots it into an idle bay. The recon queue costs this store about $340 a day, so cars on sale sooner is money." |
-| 8. Walk-in | **Alex** | **New walk-in** → "brakes grinding", waiting → **Check bays & parts** → **Book**. Or ask by voice: "Walk-in, 2019 Camry, brakes grinding, customer waiting." | "Work, parts and a ready-by time the plan will keep, in seconds." |
+| 8. Walk-in | **Alex** | **New walk-in** → "oil change and tire rotation", waiting → **Check bays & parts** → pick **Soonest** or **Least disruption** → **Book**. Or ask by voice: "Walk-in, 2019 Camry, oil change and tire rotation, customer waiting." | "Work, parts and a ready-by time the plan will keep, in seconds. Soonest lets backlog yield; least disruption moves nobody." |
 | 9. End of day | Alex → **Impact** (`G I`) | Point at the hero and *Today, at Downtown*. | "Same rules, a hundred simulated days: 93% of promises kept instead of 73%, stalls down by more than three quarters, about $980 a day for one store. Computed, not assumed." |
 
 ## Good moments to add if there's time
@@ -42,4 +42,5 @@ Two ways to show PartsPilot: **press play** (story mode, 3 minutes, narrated) or
 | No microphone | Type instead: every voice step has a text box. |
 | No network | Leave `GEMINI_API_KEY` empty and restart. The offline engine answers. |
 | A card says "the shop changed" | Re-plan. Dispatcher cards refresh themselves on approval. |
+| A walk-in says "No room left today" | That's a real answer for a full day. Brakes late in the demo hit it: only Daniel does brakes, and the last pads went to RO 4485. Use the oil change and rotation, or show the brakes walk-in first thing on a fresh day. |
 | Anything else | Watch the story. |
