@@ -28,6 +28,7 @@ import { usePersonas } from "@/lib/queries"
 import { useSession } from "@/lib/session"
 import { requestStory } from "@/lib/story"
 import { cn } from "@/lib/utils"
+import { ReducedMotion } from "@/components/common/ReducedMotion"
 
 const ROLE_ICON: Record<Role, Icon> = {
   service_manager: ClipboardTextIcon,
@@ -109,7 +110,7 @@ function PersonaRow({
   )
 }
 
-export function StartPage() {
+function StartPageScreen() {
   const navigate = useNavigate()
   const setSession = useSession((s) => s.set)
   const notice = useSession((s) => s.notice)
@@ -251,5 +252,13 @@ export function StartPage() {
         </div>
       </section>
     </div>
+  )
+}
+
+export function StartPage() {
+  return (
+    <ReducedMotion>
+      <StartPageScreen />
+    </ReducedMotion>
   )
 }

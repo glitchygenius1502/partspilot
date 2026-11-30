@@ -36,6 +36,7 @@ import { LangSwitch } from "@/components/common/LangSwitch"
 import { ReconnectBanner } from "@/components/common/ReconnectBanner"
 import { QueryError } from "@/components/common/QueryError"
 import { cn } from "@/lib/utils"
+import { ReducedMotion } from "@/components/common/ReducedMotion"
 
 import { ReportSheet } from "./ReportSheet"
 import { ScanSheet } from "./ScanSheet"
@@ -211,7 +212,7 @@ function QueueRow({ job, t, onOpen }: { job: TechJob; t: T; onOpen: () => void }
 }
 
 /** The technician's phone: today's jobs, start and finish, scan to confirm, report hands-free. */
-export function TechPage() {
+function TechPageScreen() {
   const qc = useQueryClient()
   const sid = useSession((s) => s.sessionId)
   const refresh = useCallback(() => void qc.invalidateQueries({ queryKey: techKey(sid) }), [qc, sid])
@@ -293,5 +294,13 @@ export function TechPage() {
       {main && <ScanSheet open={sheet === "scan"} onOpenChange={(o) => setSheet(o ? "scan" : null)} job={main} t={t} />}
       <ReportSheet open={sheet === "report"} onOpenChange={(o) => setSheet(o ? "report" : null)} roNumber={main?.ro_number} t={t} />
     </div>
+  )
+}
+
+export function TechPage() {
+  return (
+    <ReducedMotion>
+      <TechPageScreen />
+    </ReducedMotion>
   )
 }

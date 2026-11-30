@@ -23,6 +23,7 @@ import { useSession } from "@/lib/session"
 import { fmtClock } from "@/lib/time"
 import { cn } from "@/lib/utils"
 import { configureVoice, sendVoiceText, setVoiceLang, useVoice, voiceConnected } from "@/lib/voice"
+import { ReducedMotion } from "@/components/common/ReducedMotion"
 
 import { CarSheet } from "./CarSheet"
 import { LotMap, StageLegend } from "./LotMap"
@@ -70,7 +71,7 @@ function phaseKey(phase: string): Key {
 }
 
 /** The lot associate's phone: walk the rows, say what each car needs, find any car in seconds. */
-export function LotPage() {
+function LotPageScreen() {
   useLiveConnection()
   const persona = useSession((s) => s.persona)
   const storeId = persona?.store_id ?? "downtown"
@@ -251,5 +252,13 @@ export function LotPage() {
       </main>
       <CarSheet car={car} view={view} storeId={storeId} onClose={() => setOpen(null)} t={t} />
     </div>
+  )
+}
+
+export function LotPage() {
+  return (
+    <ReducedMotion>
+      <LotPageScreen />
+    </ReducedMotion>
   )
 }

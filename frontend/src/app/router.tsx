@@ -1,9 +1,8 @@
 import { createBrowserRouter, Navigate, Outlet } from "react-router"
 
 import { RequireSession } from "@/app/shell/RequireSession"
-import { RouteError } from "@/app/shell/RouteError"
+import { RouteError } from "@/app/shell/LazyRouteError"
 import { Root } from "@/app/Root"
-import { SeatSwitch } from "@/features/story/SeatSwitch"
 
 export const router = createBrowserRouter([
   {
@@ -78,7 +77,7 @@ export const router = createBrowserRouter([
     element: <RequireSession><Outlet /></RequireSession>,
     children: [{ index: true, lazy: () => import("@/features/status/StatusPage").then((m) => ({ Component: m.StatusPage })) }],
   },
-  { path: "/switching", element: <SeatSwitch /> },
+  { path: "/switching", lazy: () => import("@/features/story/SeatSwitch").then((m) => ({ Component: m.SeatSwitch })) },
   { path: "*", element: <Navigate to="/start" replace /> },
     ],
   },

@@ -11,9 +11,10 @@ import { NavRail } from "@/app/shell/NavRail"
 import { TopBar } from "@/app/shell/TopBar"
 import { useLiveConnection } from "@/lib/liveConnection"
 import { useGlobalShortcuts } from "@/lib/shortcuts"
+import { ReducedMotion } from "@/components/common/ReducedMotion"
 export { RequireSession } from "@/app/shell/RequireSession"
 
-export function AppShell() {
+function AppShellScreen() {
   useLiveConnection()
   useGlobalShortcuts()
   const agentOpen = useAgent((s) => s.open)
@@ -38,5 +39,13 @@ export function AppShell() {
       <AgentsPanel />
       <AgentDock />
     </div>
+  )
+}
+
+export function AppShell() {
+  return (
+    <ReducedMotion>
+      <AppShellScreen />
+    </ReducedMotion>
   )
 }
