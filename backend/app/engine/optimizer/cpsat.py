@@ -69,8 +69,65 @@ def _horizon(p: Problem) -> int:
     return max(end for end, _ in ((s[1], 0) for s in p.techs.values())) if p.techs else p.close
 
 
-def solve(p: Problem, time_limit: float = 3.0, deterministic: bool | None = None) -> Solution:
-    started = time.perf_counter()
+REPAIR_ROUNDS = 6  # drop the jobs that can't stay put, a conflict at a time
+REPAIR_MAX_S = 1.0  # phase one's share of a live solve, at most
+
+
+def _start_from_todays_plan(
+    m: cp_model.CpModel, vars_by_job: dict[str, dict[str, Any]], seconds: float
+) -> None:
+    """Phase one of a live solve: today's plan, kept wherever it still fits, with only what must
+    move placed afresh. Almost everything is fixed, so it's quick; the full solve then starts from
+    it as a complete hint, so a starved machine can't come back with something worse than keeping
+    the day. CP-SAT names the jobs that can't stay (assumptions), and those are freed."""
+    trial = m.clone()
+    keep: dict[int, str] = {}
+    for jid, v in vars_by_job.items():
+        j: Job = v["job"]
+        if j.current is None:
+            continue
+        tech0, bay0, start0 = j.current
+        if tech0 not in v["xt"] or start0 < j.release or start0 % GRID:
+            continue  # it has to move: let phase one place it
+        lit = trial.new_bool_var(f"keep_{jid}")
+        trial.add(trial.get_int_var_from_proto_index(v["start"].index) == start0).only_enforce_if(lit)
+        trial.add(trial.get_bool_var_from_proto_index(v["xt"][tech0].index) == 1).only_enforce_if(lit)
+        if bay0 in v["yb"]:
+            ys = [trial.get_bool_var_from_proto_index(y.index) for y in v["yb"][bay0]]
+            trial.add(sum(ys) == 1).only_enforce_if(lit)
+        keep[lit.index] = jid
+    solver = cp_model.CpSolver()
+    solver.parameters.num_workers = 1  # assumptions need a single worker
+    solver.parameters.random_seed = 7
+    deadline = time.perf_counter() + seconds
+    kept = dict(keep)
+    for _ in range(REPAIR_ROUNDS):
+        left = deadline - time.perf_counter()
+        if left <= 0:
+            return
+        trial.clear_assumptions()
+        trial.add_assumptions([trial.get_bool_var_from_proto_index(i) for i in kept])
+        solver.parameters.max_time_in_seconds = left
+        status = solver.solve(trial)
+        if status in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+            n = len(m.proto.variables)
+            values = list(solver.response_proto.solution)[:n]  # the trial's own keep flags come last
+            m.clear_hints()
+            hint = m.proto.solution_hint
+            hint.vars.extend(range(n))
+            hint.values.extend(values)
+            return
+        if status != cp_model.INFEASIBLE:
+            return  # out of time: the full solve goes ahead from the partial hint
+        core = set(solver.sufficient_assumptions_for_infeasibility())
+        if not core & kept.keys():
+            return
+        for i in core:
+            kept.pop(i, None)
+
+
+def _model(p: Problem) -> tuple[cp_model.CpModel, dict[str, dict[str, Any]]]:
+    """The whole day as one CP-SAT model, and each job's variables."""
     m = cp_model.CpModel()
     horizon = _horizon(p)  # nothing can run past the last shift
     tech_ivs: dict[str, list[cp_model.IntervalVar]] = {t: [] for t in p.techs}
@@ -257,7 +314,12 @@ def solve(p: Problem, time_limit: float = 3.0, deterministic: bool | None = None
         else:
             m.add_no_overlap(ivs)
     m.maximize(sum(obj))
+    return m, vars_by_job
 
+
+def solve(p: Problem, time_limit: float = 3.0, deterministic: bool | None = None) -> Solution:
+    started = time.perf_counter()
+    m, vars_by_job = _model(p)
     solver = cp_model.CpSolver()
     solver.parameters.random_seed = 7
     if get_settings().solver_deterministic if deterministic is None else deterministic:
@@ -265,7 +327,11 @@ def solve(p: Problem, time_limit: float = 3.0, deterministic: bool | None = None
         solver.parameters.max_deterministic_time = time_limit * DETERMINISTIC_UNITS_PER_S
         solver.parameters.max_time_in_seconds = time_limit * 20  # a safety net only
     else:
-        solver.parameters.max_time_in_seconds = time_limit
+        # Live solves stop on the clock, so on a slow machine they'd stop at whatever came first:
+        # start them from today's plan instead (the deterministic mode does a fixed amount of work).
+        repair_from = time.perf_counter()
+        _start_from_todays_plan(m, vars_by_job, min(REPAIR_MAX_S, time_limit / 4))
+        solver.parameters.max_time_in_seconds = max(0.1, time_limit - (time.perf_counter() - repair_from))
         solver.parameters.num_workers = WORKERS
     status = solver.solve(m)
     ms = round((time.perf_counter() - started) * 1000)
