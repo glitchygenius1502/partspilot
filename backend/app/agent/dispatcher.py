@@ -263,31 +263,55 @@ class Dispatcher:
 
     async def _look(self, store_id: str, reason: str | None) -> Look:
         w = self.world
-        # A solve that stopped on the clock (not proven optimal) without finding anything better
-        # gets one longer try before the dispatcher concludes there's nothing to do: on a slow
-        # machine the first budget may only reach the current schedule.
+        # A solve that stopped on the clock (not proven optimal) gets one longer try when it found
+        # nothing better, or found a plan only a person could approve (too many moves, or one a
+        # customer would notice): on a slow machine the first budget may stop short of the plan
+        # the dispatcher could make on its own.
+        first: Plan | None = None  # worth doing, but over the dispatcher's own limits
+        first_at = w.clock.t
         for attempt, budget in enumerate((SOLVE_S, SOLVE_S * LONGER)):
             base, started = w.version, w.clock.t
             problem, solution = await replan_async(
                 w, store_id, w.clock.t, seconds=budget, heads_up=HEADS_UP_MIN
             )
             t = w.clock.t
-            if self.held(store_id):
-                self._deferred.add(store_id)
-                return Look(store_id, t, "held", "A person started reviewing a plan.")
-            if w.version != base or t - started > MAX_DRIFT_MIN:
+            if self.held(store_id) or w.version != base or t - started > MAX_DRIFT_MIN:
+                if first is not None:
+                    first.status = "discarded"
+                if self.held(store_id):
+                    self._deferred.add(store_id)
+                    return Look(store_id, t, "held", "A person started reviewing a plan.")
                 # The shop moved (or the clock ran on) during the solve: look again in a moment.
                 self._again.add(store_id)
                 return Look(store_id, t, "stale")
             try:
                 plan = make_plan(w, problem, solution)
             except PlanError as exc:
-                return Look(store_id, t, "nothing", str(exc))
+                if first is None:
+                    return Look(store_id, t, "nothing", str(exc))
+                plan = first
+                break
             plan.base_version = base
             better = bool(moves(plan)) and (reason is not None or worth_it(w, store_id, plan))
-            if better or solution.status == "optimal" or attempt == 1:
+            # A customer's choice is answered at once: someone is waiting on the reply.
+            over = better and reason is None and self._over_its_limits(store_id, plan)
+            if attempt == 1 or solution.status == "optimal" or (better and not over):
                 break
-            plan.status = "discarded"
+            if not self._time_for_longer(budget * LONGER, keeping=over):
+                break
+            if over:
+                first, first_at = plan, started
+            else:
+                plan.status = "discarded"
+        if first is not None:
+            if t - first_at > MAX_DRIFT_MIN:  # the clock was started during the longer try
+                first.status = "discarded"
+                if plan is first or not (moves(plan) and worth_it(w, store_id, plan)):
+                    plan.status = "discarded"
+                    self._again.add(store_id)
+                    return Look(store_id, t, "stale")
+            elif plan is not first:
+                plan = self._keep_smaller(store_id, first, plan, reason)
         why = reason or self._reasons(store_id)
         if not moves(plan):
             plan.status = "discarded"
@@ -317,6 +341,43 @@ class Dispatcher:
         elif action.status == ActionStatus.PENDING_APPROVAL:
             outcome = "drafted"
         return Look(store_id, t, outcome, action.policy.reason if action.policy else "", action.id)
+
+    def _time_for_longer(self, seconds: float, keeping: bool) -> bool:
+        """Whether a solve this long still fits the heads-up. A first plan kept for comparison has
+        to stay inside its heads-up across both solves, so with the clock running the dispatcher
+        asks a person now instead of waiting."""
+        clock = self.world.clock
+        if not clock.running:
+            return True
+        return not keeping and seconds * clock.speed / 60 <= MAX_DRIFT_MIN
+
+    def _over_its_limits(self, store_id: str, plan: Plan) -> bool:
+        """Only the plan's size stands between it and the dispatcher acting on its own: too many
+        moves, or a customer would notice. (When a person decides anyway, trying longer can't help.)"""
+        w = self.world
+        policy = w.policies[store_id]
+        rules = policy.dispatch
+        if policy.tier == AutonomyTier.ADVISE or rules.mode != "auto":
+            return False
+        human_at = self._human_at.get(store_id)
+        if human_at is not None and rules.quiet_minutes and w.clock.t - human_at < rules.quiet_minutes:
+            return False
+        visible = customer_visible(w, plan, rules.protect_waiters)
+        return bool(visible) or len(job_moves(w, plan)) > rules.max_moves
+
+    def _keep_smaller(self, store_id: str, first: Plan, second: Plan, reason: str | None) -> Plan:
+        """After the longer try: the plan that asks less of people (fewer customers who'd notice,
+        then fewer moves), so one the dispatcher can make on its own wins. The other is dropped."""
+        w = self.world
+        protect = w.policies[store_id].dispatch.protect_waiters
+
+        def ask(p: Plan) -> tuple[int, int]:
+            return len(customer_visible(w, p, protect)), len(job_moves(w, p))
+
+        worth = bool(moves(second)) and (reason is not None or worth_it(w, store_id, second))
+        keep, drop = (second, first) if worth and ask(second) <= ask(first) else (first, second)
+        drop.status = "discarded"
+        return keep
 
     def _reasons(self, store_id: str) -> str:
         reasons = self._why.get(store_id) or []
