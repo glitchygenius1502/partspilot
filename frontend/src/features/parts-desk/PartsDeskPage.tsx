@@ -15,6 +15,7 @@ import { AgentConversation } from "@/features/sourcing/AgentConversation"
 import { useShelfChecks } from "@/lib/governance"
 import { ApiError } from "@/lib/api/client"
 import type { TransferRequest } from "@/lib/api/types"
+import { whenDone } from "@/lib/mutation"
 import { useStores } from "@/lib/queries"
 import { useSession } from "@/lib/session"
 import { useDecideTransfer, useNetworkPart, useOrders, useTransfers } from "@/lib/sourcing"
@@ -39,12 +40,10 @@ function SupplyCard({ x, names, canDecide }: { x: TransferRequest; names: Record
   const agentView = [...x.messages].reverse().find((m) => m.store_id === x.from_store && m.actor === "agent")
   const value = x.qty * x.unit_cost
   const act = (decision: "approve" | "decline") =>
-    decide.mutate(
-      { id: x.id, decision },
-      {
-        onSuccess: () => toast.success(decision === "approve" ? `Approved for ${names[x.to_store]}` : "Declined", { description: `${x.qty} × ${x.part_no} · RO ${x.ro_number}` }),
-        onError: (e) => toast.error("Couldn't record that", { description: e instanceof ApiError ? e.detail : undefined }),
-      }
+    whenDone(
+      decide.mutateAsync({ id: x.id, decision }),
+      () => toast.success(decision === "approve" ? `Approved for ${names[x.to_store]}` : "Declined", { description: `${x.qty} × ${x.part_no} · RO ${x.ro_number}` }),
+      (e) => toast.error("Couldn't record that", { description: e instanceof ApiError ? e.detail : undefined })
     )
   return (
     <li className={cn("rounded-lg border bg-surface", pending ? "border-warn/50" : "border-border")}>

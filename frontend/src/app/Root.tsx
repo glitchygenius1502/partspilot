@@ -19,6 +19,7 @@ function useAfterFirstPaint(): boolean {
     if (document.readyState === "complete") later()
     else window.addEventListener("load", later, { once: true })
     const unsubscribe = useStory.subscribe((s) => s.pending && go())
+    if (useStory.getState().pending) go() // asked for before this effect ran
     return () => {
       unsubscribe()
       window.removeEventListener("load", later)

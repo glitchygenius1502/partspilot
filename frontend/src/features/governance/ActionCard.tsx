@@ -11,6 +11,7 @@ import { ApiError } from "@/lib/api/client"
 import type { Action } from "@/lib/api/types"
 import { refocusWithin, useDrafts } from "@/lib/drafts"
 import { useDecideAction, useUndoAction } from "@/lib/governance"
+import { whenDone } from "@/lib/mutation"
 import { fmtClock, usd2 } from "@/lib/time"
 import { cn } from "@/lib/utils"
 
@@ -65,19 +66,19 @@ export function ActionCard({ action, canDecide, onFocusRo }: { action: Action; c
   const isText = action.type === "customer_msg"
 
   const run = (decision: "approve" | "reject") => {
-    const scope = card.current?.closest("[data-focus-scope]")
-    decide.mutate(
-      { action, decision, note: decision === "reject" ? note : undefined, body: isText && body !== action.preview ? body : undefined },
-      {
-        onSuccess: (a) => {
-          useDrafts.getState().clear(action.id)
-          refocusWithin(scope, card.current)
-          if (decision === "approve")
-            toast.success(a.status === "executed" ? DONE_LABEL[a.type] : ACTION_STATUS[a.status].label, { description: a.result || a.summary })
-          else toast("Rejected", { description: "PartsPilot won't suggest this again for this job." })
-        },
-        onError: (e) => toast.error("Couldn't do that", { description: errorText(e) }),
-      }
+    const el = card.current
+    const scope = el?.closest("[data-focus-scope]")
+    // A live update usually removes this card before its own request returns: say what happened anyway.
+    whenDone(
+      decide.mutateAsync({ action, decision, note: decision === "reject" ? note : undefined, body: isText && body !== action.preview ? body : undefined }),
+      (a) => {
+        useDrafts.getState().clear(action.id)
+        refocusWithin(scope, el)
+        if (decision === "approve")
+          toast.success(a.status === "executed" ? DONE_LABEL[a.type] : ACTION_STATUS[a.status].label, { description: a.result || a.summary })
+        else toast("Rejected", { description: "PartsPilot won't suggest this again for this job." })
+      },
+      (e) => toast.error("Couldn't do that", { description: errorText(e) })
     )
   }
 
@@ -234,13 +235,14 @@ export function ActionRow({ action, canUndo, onFocusRo, compact = false }: { act
           disabled={undo.isPending}
           aria-label={`Undo: ${action.summary}`}
           onClick={() =>
-            undo.mutate(action, {
-              onSuccess: () => {
+            whenDone(
+              undo.mutateAsync(action),
+              () => {
                 toast("Undone", { description: action.summary })
                 window.setTimeout(() => (row.current?.querySelector<HTMLElement>("button:not([disabled])") ?? row.current)?.focus(), 120)
               },
-              onError: (e) => toast.error("Can't undo", { description: errorText(e) }),
-            })
+              (e) => toast.error("Can't undo", { description: errorText(e) })
+            )
           }
         >
           <ArrowCounterClockwiseIcon /> Undo

@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { ApiError } from "@/lib/api/client"
 import type { SourceOption, SourcingResult } from "@/lib/api/types"
+import { whenDone } from "@/lib/mutation"
 import { useWhatIf } from "@/lib/plan"
 import { useExecuteSource, useSources } from "@/lib/sourcing"
 import { fmtClock, usd, usd2 } from "@/lib/time"
@@ -178,26 +179,24 @@ function ResultCard({ result, roId, canAct }: { result: SourcingResult; roId: st
   const options = showAll ? result.options : result.options.slice(0, 4)
 
   const onRun = (o: SourceOption) =>
-    run.mutate(
-      { line_id: result.line_id, part_no: result.part_no, option_id: o.id },
-      {
-        onSuccess: (out) => {
-          if (out.kind === "transfer" && out.transfer) {
-            const st = out.transfer.status
-            const title =
-              st === "pending_approval"
-                ? `Request sent to ${o.source_name}`
-                : st === "declined"
-                  ? `${o.source_name} can't spare it`
-                  : `Transfer from ${o.source_name} approved`
-            const fn = st === "declined" ? toast.error : toast.success
-            fn(title, { description: out.message })
-          } else {
-            toast.success(out.kind === "order" ? `Ordered from ${o.source_name}` : "Reserved", { description: `${result.description} · ready ${fmtClock(o.ready_p80)}` })
-          }
-        },
-        onError: (e) => toast.error("Couldn't do that", { description: e instanceof ApiError ? e.detail : undefined }),
-      }
+    whenDone(
+      run.mutateAsync({ line_id: result.line_id, part_no: result.part_no, option_id: o.id }),
+      (out) => {
+        if (out.kind === "transfer" && out.transfer) {
+          const st = out.transfer.status
+          const title =
+            st === "pending_approval"
+              ? `Request sent to ${o.source_name}`
+              : st === "declined"
+                ? `${o.source_name} can't spare it`
+                : `Transfer from ${o.source_name} approved`
+          const fn = st === "declined" ? toast.error : toast.success
+          fn(title, { description: out.message })
+        } else {
+          toast.success(out.kind === "order" ? `Ordered from ${o.source_name}` : "Reserved", { description: `${result.description} · ready ${fmtClock(o.ready_p80)}` })
+        }
+      },
+      (e) => toast.error("Couldn't do that", { description: e instanceof ApiError ? e.detail : undefined })
     )
 
   return (

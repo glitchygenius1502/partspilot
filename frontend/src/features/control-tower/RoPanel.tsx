@@ -24,6 +24,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import type { PartCheck, RODetail, Technician } from "@/lib/api/types"
 import { ApiError } from "@/lib/api/client"
 import { useCanDecide, useRecordAuthorization } from "@/lib/governance"
+import { whenDone } from "@/lib/mutation"
 import { useStores } from "@/lib/queries"
 import { useSession } from "@/lib/session"
 import { useRoDetail } from "@/lib/shop"
@@ -107,12 +108,10 @@ function RecordAnswer({ roId, lineId, name }: { roId: string; lineId: string; na
   const record = useRecordAuthorization(roId)
   const [how, setHow] = useState<"by phone" | "in person">("by phone")
   const answer = (approved: boolean) =>
-    record.mutate(
-      { lineId, approved, how },
-      {
-        onSuccess: () => toast(approved ? `Recorded: ${name} approved` : `Recorded: ${name} declined`),
-        onError: (e) => toast.error("Couldn't record that", { description: e instanceof ApiError ? e.detail : undefined }),
-      }
+    whenDone(
+      record.mutateAsync({ lineId, approved, how }),
+      () => toast(approved ? `Recorded: ${name} approved` : `Recorded: ${name} declined`),
+      (e) => toast.error("Couldn't record that", { description: e instanceof ApiError ? e.detail : undefined })
     )
   return (
     <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md border border-dashed border-border-strong px-2.5 py-2 text-2xs text-fg-3">

@@ -28,6 +28,7 @@ import type { TechJob, TechNext, TechPart } from "@/lib/api/types"
 import { LANGS, useT, type Key, type Lang } from "@/lib/i18n"
 import { useLive } from "@/lib/live"
 import { useLiveConnection } from "@/lib/liveConnection"
+import { whenDone } from "@/lib/mutation"
 import { useQueryClient } from "@tanstack/react-query"
 import { useSession } from "@/lib/session"
 import { techKey, useBinEmpty, useJobAction, useTechDay } from "@/lib/tech"
@@ -72,10 +73,11 @@ function PartRow({ part, roId, t, canFlag }: { part: TechPart; roId: string; t: 
             ? { icon: <UserIcon />, text: t("part.waiting_ok"), tone: "text-fg-3" }
             : { icon: <WarningIcon />, text: t("part.short"), tone: "text-danger" }
   const flag = () =>
-    empty.mutate(part.part_no, {
-      onSuccess: () => toast(t("part.binEmptyDone", { bin: part.bin ?? "" })),
-      onError: (e) => toast.error(e instanceof ApiError ? e.detail : String(e)),
-    })
+    whenDone(
+      empty.mutateAsync(part.part_no),
+      () => toast(t("part.binEmptyDone", { bin: part.bin ?? "" })),
+      (e) => toast.error(e instanceof ApiError ? e.detail : String(e))
+    )
   return (
     <li className="flex items-start gap-3 py-2">
       <PackageIcon className="mt-0.5 size-4 shrink-0 text-fg-3" aria-hidden="true" />
@@ -113,11 +115,11 @@ function JobCard({ job, t, onScan, onReport }: { job: TechJob; t: T; onScan: () 
   const finish = useJobAction("finish")
   const busy = start.isPending || finish.isPending
   const go = (kind: "start" | "finish") =>
-    (kind === "start" ? start : finish).mutate(job.ro_id, {
-      onSuccess: () => toast.success(t(kind === "start" ? "tech.started" : "tech.finished", { ro: job.ro_number })),
-      onError: (e) =>
-        toast.error(t(kind === "start" ? "tech.cantStart" : "tech.cantFinish"), { description: e instanceof ApiError ? e.detail : undefined }),
-    })
+    whenDone(
+      (kind === "start" ? start : finish).mutateAsync(job.ro_id),
+      () => toast.success(t(kind === "start" ? "tech.started" : "tech.finished", { ro: job.ro_number })),
+      (e) => toast.error(t(kind === "start" ? "tech.cantStart" : "tech.cantFinish"), { description: e instanceof ApiError ? e.detail : undefined })
+    )
   const risk = job.risk === "red" ? "bg-danger" : job.risk === "amber" ? "bg-warn" : null
   return (
     <article data-tour="tech-job" className="overflow-hidden rounded-xl border border-border bg-surface shadow-panel" aria-label={`RO ${job.ro_number}`}>

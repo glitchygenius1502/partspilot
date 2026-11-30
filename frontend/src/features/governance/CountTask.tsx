@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input"
 import { ApiError } from "@/lib/api/client"
 import type { ShelfCheck } from "@/lib/api/types"
 import { useCount } from "@/lib/governance"
+import { whenDone } from "@/lib/mutation"
 import { fmtClock } from "@/lib/time"
 
 /** PartsPilot can't see the shelf. A person counts the bin; a short count becomes a real shortage. */
@@ -42,15 +43,13 @@ export function CountTask({ check, canCount, showRo = false }: { check: ShelfChe
             e.preventDefault()
             const n = Number.parseInt(found, 10)
             if (Number.isNaN(n) || n < 0) return
-            count.mutate(
-              { check, found: n },
-              {
-                onSuccess: () =>
-                  toast(n < check.expected ? "Short count recorded" : "Count confirmed", {
-                    description: n < check.expected ? "PartsPilot is re-checking every job that needs this part." : undefined,
-                  }),
-                onError: (err) => toast.error("Couldn't record the count", { description: err instanceof ApiError ? err.detail : undefined }),
-              }
+            whenDone(
+              count.mutateAsync({ check, found: n }),
+              () =>
+                toast(n < check.expected ? "Short count recorded" : "Count confirmed", {
+                  description: n < check.expected ? "PartsPilot is re-checking every job that needs this part." : undefined,
+                }),
+              (err) => toast.error("Couldn't record the count", { description: err instanceof ApiError ? err.detail : undefined })
             )
           }}
         >

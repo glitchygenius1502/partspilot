@@ -186,6 +186,7 @@ export function StoryHost() {
         import("@/features/tech/TechPage"),
         import("@/features/status/StatusPage"),
         import("@/features/lot/LotPage"),
+        import("@/features/story/SeatSwitch"),
         import("@/features/impact/ImpactPage"),
       ])
       // A fresh day, so the story plays the same way every time.
