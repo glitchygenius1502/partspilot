@@ -13,6 +13,7 @@ docs/media
 **/.mypy_cache
 **/.ruff_cache
 frontend/dist
+frontend/dist-e2e
 frontend/test-results
 frontend/playwright-report
 **/*.log

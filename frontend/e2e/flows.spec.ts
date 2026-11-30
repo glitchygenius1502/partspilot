@@ -78,11 +78,12 @@ test("lot walk: one sentence becomes a recon job", async ({ page }) => {
 })
 
 test("agents: the dispatcher re-plans on its own, says why, and undo works", async ({ page }) => {
+  test.setTimeout(180_000) // a deterministic solve: the same plan on a slow CI runner, just later
   await seat(page, SEATS.manager)
   await api(page, "POST", "/api/sim/disruptions", { kind: "no_show" })
   await page.getByRole("button", { name: /^Agents/ }).click()
   const dispatcher = page.locator('[aria-labelledby="agent-dispatcher"]')
-  await expect(dispatcher).toContainText("1 done today", { timeout: 60_000 })
+  await expect(dispatcher).toContainText("1 done today", { timeout: 120_000 })
   await expect(dispatcher).toContainText("didn't show")
   await dispatcher.getByRole("button", { name: /^Undo/ }).click()
   await expect(page.getByText("Undone").first()).toBeVisible()

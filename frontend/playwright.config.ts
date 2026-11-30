@@ -1,8 +1,8 @@
 import { defineConfig, devices } from "@playwright/test"
 
 // End-to-end tests run against their own pair of loopback servers: the API with no LLM key (so
-// the offline engine answers, the same way every run, and nothing is billed) and Vite proxying to
-// it. `make e2e` from the repo root.
+// the offline engine answers, the same way every run, and nothing is billed) and the production
+// build, served by `vite preview` and proxying to it. `make e2e` from the repo root.
 const API_PORT = 8010
 const WEB_PORT = 5180
 
@@ -25,17 +25,20 @@ export default defineConfig({
       command: `uv run uvicorn app.main:app --host 127.0.0.1 --port ${API_PORT}`,
       cwd: "../backend",
       url: `http://127.0.0.1:${API_PORT}/api/health`,
-      // Wall-clock solver budgets (the default): plans take seconds on any machine, CI included.
-      env: { GEMINI_API_KEY: "", PP_SESSION_RATE_PER_CLIENT: "500", PP_MAX_SESSIONS: "200" },
+      // Deterministic solves: the same plans on every machine (a slow CI runner only takes longer),
+      // so what passes here passes there. Wall-clock budgets make plan quality depend on the CPU.
+      env: { GEMINI_API_KEY: "", PP_SOLVER_DETERMINISTIC: "1", PP_SESSION_RATE_PER_CLIENT: "500", PP_MAX_SESSIONS: "200" },
       reuseExistingServer: false,
       timeout: 120_000,
     },
     {
-      command: `npx vite --port ${WEB_PORT} --strictPort --bypass-lock`, // alongside your own dev server
+      // The bundle users get, in its own folder so your dist/ is untouched. Far lighter than the dev
+      // server, which compiles hundreds of modules for every fresh browser context.
+      command: `npx vite build --outDir dist-e2e --emptyOutDir --logLevel warn && npx vite preview --outDir dist-e2e --port ${WEB_PORT} --strictPort`,
       url: `http://127.0.0.1:${WEB_PORT}`,
       env: { PP_API_URL: `http://127.0.0.1:${API_PORT}`, PP_WEB_PORT: String(WEB_PORT) },
       reuseExistingServer: false,
-      timeout: 120_000,
+      timeout: 240_000,
     },
   ],
 })
