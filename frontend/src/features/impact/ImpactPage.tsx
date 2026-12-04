@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/common/EmptyState"
 import { Aurora } from "@/components/brand/Backdrop"
 import { PAGE_BODY } from "@/components/common/page"
 import { PageHeader } from "@/components/common/PageHeader"
+import { QueryError } from "@/components/common/QueryError"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { Kpis, Sample } from "@/lib/api/types"
@@ -108,13 +109,37 @@ function HourlyTable({ base, pilot }: { base: Sample[]; pilot: Sample[] }) {
   )
 }
 
+/** What actually happened in this session up to now: the decisions people and agents made, not a replay. */
+function SoFar({ live, clock }: { live: Kpis; clock: number }) {
+  const items = [
+    { label: "jobs finished", value: String(live.jobs_done) },
+    { label: "labor gross profit", value: usd.format(live.labor_gross_profit) },
+    { label: "promises kept", value: `${live.promises_kept} of ${live.promises_due}` },
+    { label: "stalled for parts", value: String(live.stalls) },
+    { label: "idle technician time", value: hours(live.idle_tech_hours) },
+  ]
+  return (
+    <section aria-label="Your session so far" className="rounded-lg border border-border bg-surface px-4 py-3">
+      <p className="text-2xs font-medium tracking-wide text-fg-3 uppercase">Your session so far · {fmtClock(clock)} · as you ran it</p>
+      <dl className="mt-2 flex flex-wrap gap-x-6 gap-y-2">
+        {items.map((i) => (
+          <div key={i.label} className="flex items-baseline gap-1.5">
+            <dt className="order-2 text-xs text-fg-3">{i.label}</dt>
+            <dd className="order-1 font-mono text-sm font-semibold text-foreground tabular">{i.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  )
+}
+
 function Today() {
-  const { data, isFetching, isError, error } = useImpactToday()
+  const { data, isFetching, isError, error, refetch } = useImpactToday()
   const qc = useQueryClient()
   const sid = useSession((s) => s.sessionId)
   const [table, setTable] = useState(false)
-  if (isError) {
-    return <p className="text-sm text-danger">Couldn't run the comparison: {error instanceof Error ? error.message : "unknown error"}</p>
+  if (isError && !data) {
+    return <QueryError what="today's comparison" error={error} onRetry={() => void refetch()} />
   }
   if (!data) {
     return (
@@ -145,6 +170,7 @@ function Today() {
           <ArrowClockwiseIcon /> {isFetching ? "Running…" : "Run again"}
         </Button>
       </div>
+      <SoFar live={data.live} clock={data.clock} />
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
         {TILES.map((t) => (
           <Tile key={t.label} spec={t} base={base.kpis} pilot={pilot.kpis} />

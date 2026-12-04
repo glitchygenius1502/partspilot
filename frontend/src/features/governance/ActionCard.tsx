@@ -1,4 +1,4 @@
-import { ArrowCounterClockwiseIcon, CheckIcon, PencilSimpleIcon, ShieldCheckIcon, XIcon } from "@phosphor-icons/react"
+import { ArrowCounterClockwiseIcon, CheckIcon, PencilSimpleIcon, ShieldCheckIcon, UserCheckIcon, XIcon } from "@phosphor-icons/react"
 import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 
@@ -12,7 +12,7 @@ import type { Action } from "@/lib/api/types"
 import { refocusWithin, useDrafts } from "@/lib/drafts"
 import { useDecideAction, useUndoAction } from "@/lib/governance"
 import { linkProps } from "@/lib/linked"
-import { whenDone } from "@/lib/mutation"
+import { useOneAtATime, whenDone } from "@/lib/mutation"
 import { fmtClock, usd2 } from "@/lib/time"
 import { cn } from "@/lib/utils"
 
@@ -50,6 +50,7 @@ export function TextBubble({ body, lang, className }: { body: string; lang?: str
 
 export function ActionCard({ action, canDecide, onFocusRo }: { action: Action; canDecide: boolean; onFocusRo?: (roId: string) => void }) {
   const decide = useDecideAction()
+  const once = useOneAtATime()
   const [editing, setEditing] = useState(false)
   const body = useDrafts((s) => s.bodies[action.id]) ?? action.preview
   const setBody = (v: string) => useDrafts.getState().setBody(action.id, v)
@@ -65,13 +66,16 @@ export function ActionCard({ action, canDecide, onFocusRo }: { action: Action; c
   const meta = ACTION_TYPE[action.type]
   const Icon = meta.icon
   const isText = action.type === "customer_msg"
+  // An aftermarket part needs the customer's yes before it's ordered: the approval records it.
+  const payload = (action.executes as { payload?: { needs_consent?: boolean } } | undefined)?.payload
+  const needsConsent = payload?.needs_consent === true
 
   const run = (decision: "approve" | "reject") => {
     const el = card.current
     const scope = el?.closest("[data-focus-scope]")
     // A live update usually removes this card before its own request returns: say what happened anyway.
-    whenDone(
-      decide.mutateAsync({ action, decision, note: decision === "reject" ? note : undefined, body: isText && body !== action.preview ? body : undefined }),
+    once(
+      () => decide.mutateAsync({ action, decision, note: decision === "reject" ? note : undefined, body: isText && body !== action.preview ? body : undefined }),
       (a) => {
         useDrafts.getState().clear(action.id)
         refocusWithin(scope, el)
@@ -133,6 +137,12 @@ export function ActionCard({ action, canDecide, onFocusRo }: { action: Action; c
         </div>
       )}
 
+      {needsConsent && (
+        <div className="mx-3.5 mt-2.5 flex items-start gap-1.5 rounded-md bg-warn-soft px-2.5 py-1.5 text-2xs leading-snug text-foreground">
+          <UserCheckIcon className="mt-px size-3.5 shrink-0 text-warn" />
+          <span>Aftermarket part. Approve once the customer has said yes; it's recorded on the RO.</span>
+        </div>
+      )}
       <div className="mx-3.5 mt-2.5 flex items-start gap-1.5 rounded-md bg-surface-2 px-2.5 py-1.5 text-2xs leading-snug text-fg-2">
         <ShieldCheckIcon className="mt-px size-3.5 shrink-0 text-fg-3" />
         <span>{action.policy?.reason ?? "Waiting for a decision."}</span>
@@ -183,7 +193,7 @@ export function ActionCard({ action, canDecide, onFocusRo }: { action: Action; c
             disabled={!canDecide || decide.isPending || (isText && !body.trim())}
             onClick={() => run("approve")}
           >
-            <CheckIcon /> {APPROVE_LABEL[action.type]}
+            <CheckIcon /> {needsConsent ? "Customer said yes: order it" : APPROVE_LABEL[action.type]}
           </Button>
           <Button ref={rejectButton} size="sm" variant="ghost" disabled={!canDecide || decide.isPending} onClick={() => setRejecting(true)}>
             Reject
@@ -199,11 +209,19 @@ export function ActionCard({ action, canDecide, onFocusRo }: { action: Action; c
 export function ActionRow({ action, canUndo, onFocusRo, compact = false }: { action: Action; canUndo: boolean; onFocusRo?: (roId: string) => void; compact?: boolean }) {
   const undo = useUndoAction()
   const meta = ACTION_TYPE[action.type]
-  const status = ACTION_STATUS[action.status]
+  // A transfer request is "done" once it's sent; what counts is the other store's answer.
+  const asked = action.type === "transfer_request" && action.status === "executed"
+  const answer = asked ? (/declined/.test(action.result) ? "declined" : /approved/.test(action.result) ? "approved" : "waiting") : null
+  const status =
+    answer === "declined"
+      ? { label: "Declined", tone: "warn" as const }
+      : answer === "waiting"
+        ? { label: "Sent", tone: "info" as const }
+        : ACTION_STATUS[action.status]
   const Icon = meta.icon
   const auto = !!action.decided_by?.endsWith("(auto)")
   const autoLabel = action.decided_by?.startsWith("Dispatcher") ? "dispatcher · auto" : "auto"
-  const undoable = action.status === "executed" && action.reversible
+  const undoable = action.status === "executed" && action.reversible && !action.undo_note
   const row = useRef<HTMLLIElement>(null)
   return (
     <li ref={row} tabIndex={-1} className={cn("flex gap-2.5 py-2.5 outline-none", !compact && "px-4")}>
@@ -227,6 +245,9 @@ export function ActionRow({ action, canUndo, onFocusRo, compact = false }: { act
           {action.decided_at != null && <span className="shrink-0 font-mono whitespace-nowrap tabular">{fmtClock(action.decided_at)}</span>}
           {action.result && <span className="min-w-0 truncate">· {action.result}</span>}
         </div>
+        {action.undo_note && canUndo && action.status === "executed" && (
+          <p className="mt-0.5 text-2xs text-fg-4">{action.undo_note.charAt(0).toUpperCase() + action.undo_note.slice(1)}.</p>
+        )}
       </div>
       {undoable && canUndo && (
         <Button

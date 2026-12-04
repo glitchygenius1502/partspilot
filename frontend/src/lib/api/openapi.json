@@ -168,6 +168,17 @@
             "additionalProperties": true,
             "title": "Undo",
             "type": "object"
+          },
+          "undo_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Undo Note"
           }
         },
         "required": [
@@ -194,6 +205,7 @@
           "result",
           "reversible",
           "undo",
+          "undo_note",
           "preview",
           "preview_lang",
           "dedupe_key"
@@ -3869,7 +3881,8 @@
           "delay",
           "schedule_change",
           "back_on_track",
-          "ready"
+          "ready",
+          "confirmation"
         ],
         "title": "MessageIntent",
         "type": "string"
@@ -7229,6 +7242,10 @@
             "title": "Part No",
             "type": "string"
           },
+          "ro_id": {
+            "title": "Ro Id",
+            "type": "string"
+          },
           "ro_number": {
             "title": "Ro Number",
             "type": "string"
@@ -7241,6 +7258,7 @@
         "required": [
           "part_no",
           "description",
+          "ro_id",
           "ro_number",
           "store_id"
         ],

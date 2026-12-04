@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useCallback, useState } from "react"
 import { toast } from "sonner"
 
+import { PhoneSeatMenu } from "@/app/shell/PhoneSeatMenu"
 import { LogoMark } from "@/components/brand/Logo"
 import { Button } from "@/components/ui/button"
 import {
@@ -18,7 +19,7 @@ import type { CustomerStatus, StatusMessage } from "@/lib/api/types"
 import { LANGS, useLang, useT, type Key, type Lang } from "@/lib/i18n"
 import { useLiveConnection } from "@/lib/liveConnection"
 import { useSession } from "@/lib/session"
-import { fmtClock } from "@/lib/time"
+import { fmtClockIn } from "@/lib/time"
 import { ReconnectBanner } from "@/components/common/ReconnectBanner"
 import { QueryError } from "@/components/common/QueryError"
 import { cn } from "@/lib/utils"
@@ -73,7 +74,7 @@ function Progress({ step, t, showParts }: { step: CustomerStatus["step"]; t: T; 
   )
 }
 
-function Message({ msg, t, onReply, busy }: { msg: StatusMessage; t: T; onReply: (i: number) => void; busy: boolean }) {
+function Message({ msg, t, at, onReply, busy }: { msg: StatusMessage; t: T; at: (m: number) => string; onReply: (i: number) => void; busy: boolean }) {
   const waiting = msg.status === "delivered" && msg.options.length > 0
   return (
     <li className="space-y-2">
@@ -83,7 +84,7 @@ function Message({ msg, t, onReply, busy }: { msg: StatusMessage; t: T; onReply:
         </span>
         <div className="max-w-[86%] rounded-2xl rounded-bl-sm border border-border bg-surface px-3.5 py-2.5 text-sm leading-relaxed text-foreground shadow-[0_6px_20px_-12px_rgb(0_0_0/0.5)]">
           {msg.body}
-          {msg.sent_at != null && <span className="mt-1 block text-2xs text-fg-3">{fmtClock(msg.sent_at)}</span>}
+          {msg.sent_at != null && <span className="mt-1 block text-2xs text-fg-3">{at(msg.sent_at)}</span>}
         </div>
       </div>
       {waiting ? (
@@ -144,7 +145,8 @@ export function StatusPage() {
   const refresh = useCallback(() => void qc.invalidateQueries({ queryKey: statusKey(sid) }), [qc, sid])
   useLiveConnection(refresh)
   const { data: s, isLoading, isError, error, refetch } = useStatus()
-  const { t } = useT((s?.language as Lang | undefined) ?? "en")
+  const { t, lang } = useT((s?.language as Lang | undefined) ?? "en")
+  const at = (m: number) => fmtClockIn(m, lang)
   const [answered, setAnswered] = useState<string | null>(null)
   const reply = useMutation({
     mutationFn: ({ id, option }: { id: string; option: number }) => api.post<unknown>(`/api/messages/${id}/reply`, { option }),
@@ -172,19 +174,21 @@ export function StatusPage() {
     )
   }
   const ready = s.status === "done"
-  const when = s.expected_ready != null ? fmtClock(s.expected_ready) : null
+  const when = s.expected_ready != null ? at(s.expected_ready) : null
   const headline = ready
     ? t("cust.ready")
-    : s.late && when
-      ? t("cust.eta", { at: when })
-      : t("cust.onTime", { at: fmtClock(s.rescheduled_to ?? s.promise_time) })
+    : s.rescheduled_to != null
+      ? t("cust.readyAt", { at: at(s.rescheduled_to) })
+      : s.late && when
+        ? t("cust.eta", { at: when })
+        : t("cust.onTime", { at: at(s.promise_time) })
   const part = s.reason_part ? `${s.reason_part.charAt(0).toUpperCase()}${s.reason_part.slice(1)}` : null
   const why =
     s.reason === "needs_ok"
       ? t("cust.needsOkWhy")
       : s.reason === "waiting_part" && part
         ? s.reason_eta != null
-          ? t("cust.partArrives", { part, at: fmtClock(s.reason_eta) })
+          ? t("cust.partArrives", { part, at: at(s.reason_eta) })
           : t("cust.partComing", { part })
         : null
   // Waiting on the customer's own OK isn't "waiting on a part": the work is underway.
@@ -197,6 +201,7 @@ export function StatusPage() {
           <LogoMark className="size-7" />
           <span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">{s.store_name}</span>
           <LangMenu />
+          <PhoneSeatMenu lang={s.language as Lang} />
         </div>
       </header>
       <ReconnectBanner />
@@ -224,11 +229,11 @@ export function StatusPage() {
             <p className={cn("relative text-3xl leading-tight font-semibold tracking-[-0.03em]", ready ? "text-ok" : s.late ? "text-warn" : "text-foreground")} aria-live="polite">
               {headline}
             </p>
-            {!ready && s.late && <p className="text-sm text-fg-3">{t("cust.promised", { at: fmtClock(s.promise_time) })}</p>}
+            {!ready && s.late && <p className="text-sm text-fg-3">{t("cust.promised", { at: at(s.promise_time) })}</p>}
           </div>
           <Progress step={step} t={t} showParts={step === "parts" || s.reason === "waiting_part"} />
           {s.loaner && <p className="rounded-md bg-info-soft px-3 py-2 text-sm text-foreground">{t("cust.loanerReady")}</p>}
-          {s.rescheduled_to != null && <p className="rounded-md bg-info-soft px-3 py-2 text-sm text-foreground">{t("cust.rescheduled")}</p>}
+          {s.rescheduled_to != null && <p className="rounded-md bg-info-soft px-3 py-2 text-sm text-foreground">{t("cust.rescheduled", { at: at(s.rescheduled_to) })}</p>}
           {why && (
             <div className={cn("rounded-md px-3 py-2", s.reason === "needs_ok" ? "bg-warn-soft" : "bg-surface-2")}>
               <p className="text-2xs font-medium tracking-wide text-fg-3 uppercase">{t("cust.why")}</p>
@@ -250,6 +255,7 @@ export function StatusPage() {
                   key={m.id}
                   msg={m}
                   t={t}
+                  at={at}
                   busy={reply.isPending || answered === m.id}
                   onReply={(option) => reply.mutate({ id: m.id, option })}
                 />

@@ -1301,6 +1301,8 @@ export interface components {
             undo: {
                 [key: string]: unknown;
             };
+            /** Undo Note */
+            undo_note: string | null;
         };
         /** ActionCard */
         ActionCard: {
@@ -2711,7 +2713,7 @@ export interface components {
          * MessageIntent
          * @enum {string}
          */
-        MessageIntent: "additional_work" | "delay" | "schedule_change" | "back_on_track" | "ready";
+        MessageIntent: "additional_work" | "delay" | "schedule_change" | "back_on_track" | "ready" | "confirmation";
         /** ModelCard */
         ModelCard: {
             /** Brier Learned */
@@ -3927,6 +3929,8 @@ export interface components {
             description: string;
             /** Part No */
             part_no: string;
+            /** Ro Id */
+            ro_id: string;
             /** Ro Number */
             ro_number: string;
             /** Store Id */

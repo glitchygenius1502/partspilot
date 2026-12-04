@@ -20,6 +20,7 @@ import { toast } from "sonner"
 import { AiMark } from "@/components/brand/AiMark"
 import { PAGE_BODY } from "@/components/common/page"
 import { PageHeader } from "@/components/common/PageHeader"
+import { QueryError } from "@/components/common/QueryError"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -314,7 +315,7 @@ function DispatcherRules({ value, onChange, editable, tier }: { value: DispatchR
 
 export function PoliciesPage() {
   const storeId = useViewStoreId()
-  const { data: view, isLoading } = usePolicy(storeId)
+  const { data: view, isLoading, isError, error, refetch } = usePolicy(storeId)
   const { data: stores } = useStores()
   const save = useSavePolicy(storeId)
   // Edits belong to one version of one store's policy; switching stores or a newer save drops them.
@@ -364,6 +365,14 @@ export function PoliciesPage() {
       }
     )
 
+  if (isError && !view) {
+    return (
+      <div className="flex h-full min-h-0 flex-col">
+        <PageHeader title="Policies" />
+        <QueryError what="this store's policy" error={error} onRetry={() => void refetch()} className="m-6" />
+      </div>
+    )
+  }
   return (
     <div className="flex h-full min-h-0 flex-col">
       <PageHeader

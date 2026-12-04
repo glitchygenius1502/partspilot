@@ -1,6 +1,5 @@
 import {
   ArrowCircleRightIcon,
-  ArrowsLeftRightIcon,
   ProhibitIcon,
   BarcodeIcon,
   CarIcon,
@@ -16,7 +15,6 @@ import {
   WarningIcon,
 } from "@phosphor-icons/react"
 import { useCallback, useEffect, useState } from "react"
-import { Link } from "react-router"
 import { toast } from "sonner"
 
 import { AiMark } from "@/components/brand/AiMark"
@@ -36,6 +34,7 @@ import { useSession } from "@/lib/session"
 import { techKey, useBinEmpty, useJobAction, useTechDay } from "@/lib/tech"
 import { fmtClock, fmtRange } from "@/lib/time"
 import { LangSwitch } from "@/components/common/LangSwitch"
+import { PhoneSeatMenu } from "@/app/shell/PhoneSeatMenu"
 import { ReconnectBanner } from "@/components/common/ReconnectBanner"
 import { QueryError } from "@/components/common/QueryError"
 import { cn } from "@/lib/utils"
@@ -303,9 +302,7 @@ function TechPageScreen() {
             {fmtClock(clock || day?.clock || 0)}
           </span>
           <LangSwitch />
-          <Link to="/start" className="text-fg-3 hover:text-foreground" aria-label={t("tech.switch")} title={t("tech.switch")}>
-            <ArrowsLeftRightIcon className="size-5" />
-          </Link>
+          <PhoneSeatMenu />
         </div>
       </header>
       <ReconnectBanner />

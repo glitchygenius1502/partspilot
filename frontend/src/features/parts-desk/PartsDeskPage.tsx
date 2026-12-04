@@ -1,10 +1,12 @@
 import { ArrowDownLeftIcon, ArrowUpRightIcon, CheckIcon, EyeSlashIcon, HourglassMediumIcon, ListChecksIcon, MagnifyingGlassIcon, PackageIcon, ShoppingCartIcon, TruckIcon, XIcon } from "@phosphor-icons/react"
 import { useMemo, useState } from "react"
+import { useNavigate } from "react-router"
 import { toast } from "sonner"
 
 import { AiAttribution } from "@/components/brand/AiMark"
 import { EmptyState } from "@/components/common/EmptyState"
 import { PageHeader } from "@/components/common/PageHeader"
+import { QueryError } from "@/components/common/QueryError"
 import { Stat } from "@/components/common/Stat"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -16,22 +18,24 @@ import { AgentConversation } from "@/features/sourcing/AgentConversation"
 import { useShelfChecks } from "@/lib/governance"
 import { ApiError } from "@/lib/api/client"
 import type { TransferRequest } from "@/lib/api/types"
-import { whenDone } from "@/lib/mutation"
+import { useOneAtATime } from "@/lib/mutation"
 import { useStores } from "@/lib/queries"
 import { useSession } from "@/lib/session"
+import { useBoard } from "@/lib/shop"
 import { useDecideTransfer, useNetworkPart, useOrders, useTransfers } from "@/lib/sourcing"
 import { fmtClock, usd2 } from "@/lib/time"
-import { useViewStoreId } from "@/lib/ui"
+import { useUi, useViewStoreId } from "@/lib/ui"
 import { cn } from "@/lib/utils"
 
 function SupplyCard({ x, names, canDecide }: { x: TransferRequest; names: Record<string, string>; canDecide: boolean }) {
   const decide = useDecideTransfer()
+  const once = useOneAtATime()
   const pending = x.status === "pending_approval"
   const agentView = [...x.messages].reverse().find((m) => m.store_id === x.from_store && m.actor === "agent")
   const value = x.qty * x.unit_cost
   const act = (decision: "approve" | "decline") =>
-    whenDone(
-      decide.mutateAsync({ id: x.id, decision }),
+    once(
+      () => decide.mutateAsync({ id: x.id, decision }),
       () => toast.success(decision === "approve" ? `Approved for ${names[x.to_store]}` : "Declined", { description: `${x.qty} × ${x.part_no} · RO ${x.ro_number}` }),
       (e) => toast.error("Couldn't record that", { description: e instanceof ApiError ? e.detail : undefined })
     )
@@ -79,6 +83,13 @@ function NetworkLookup({ storeId, suggestions }: { storeId: string; suggestions:
   const [query, setQuery] = useState(suggestions[0] ?? "")
   const [part, setPart] = useState<string | null>(suggestions[0] ?? null)
   const { data, isFetching, isError } = useNetworkPart(part, storeId)
+  const { data: board } = useBoard(storeId)
+  const navigate = useNavigate()
+  const setViewStore = useUi((s) => s.setViewStore)
+  // Transfers and orders are for a car: the jobs here that need this part are where to act.
+  const needing = (board?.risks ?? []).filter((r) =>
+    r.parts.some((p) => p.part_no === part && (p.coverage === "short" || (p.coverage === "inbound" && p.p_not_ready >= 0.5)))
+  )
   return (
     <section className="rounded-lg border border-border bg-surface">
       <header className="flex items-center justify-between border-b border-border px-4 py-2.5">
@@ -141,6 +152,35 @@ function NetworkLookup({ storeId, suggestions }: { storeId: string; suggestions:
             </TableBody>
           </Table>
         )}
+        {data && !isFetching && (
+          <div className="border-t border-border px-2 pt-2.5 pb-1">
+            {needing.length > 0 ? (
+              <>
+                <p className="text-2xs font-medium tracking-wide text-fg-3 uppercase">Jobs here waiting on it</p>
+                <ul className="mt-1.5 flex flex-wrap gap-1.5">
+                  {needing.map((r) => (
+                    <li key={r.ro_id}>
+                      <Button
+                        size="xs"
+                        variant="outline"
+                        onClick={() => {
+                          setViewStore(storeId)
+                          navigate(`/app/control-tower?ro=${r.ro_id}`)
+                        }}
+                      >
+                        <TruckIcon /> Source it for RO {r.ro_number}
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <p className="text-xs text-fg-3">
+                No job here is waiting on this part. Transfers and orders start from the repair order that needs them, so each part is tied to its car.
+              </p>
+            )}
+          </div>
+        )}
       </div>
     </section>
   )
@@ -150,7 +190,7 @@ export function PartsDeskPage() {
   const storeId = useViewStoreId()
   const persona = useSession((s) => s.persona)
   const { data: stores } = useStores()
-  const { data: book, isLoading } = useTransfers(storeId)
+  const { data: book, isLoading, isError, error, refetch } = useTransfers(storeId)
   const { data: orders } = useOrders(storeId)
   const names = useMemo(() => Object.fromEntries((stores ?? []).map((s) => [s.id, s.short_name])), [stores])
   const store = stores?.find((s) => s.id === storeId)
@@ -166,6 +206,14 @@ export function PartsDeskPage() {
   const inbound = receiving.filter((x) => ["pending_approval", "approved", "dispatched"].includes(x.status))
   const suggestions = [...new Set([...supplying, ...receiving].map((x) => x.part_no))].slice(0, 4)
 
+  if (isError && !book) {
+    return (
+      <div className="flex h-full min-h-0 flex-col">
+        <PageHeader title="Parts Desk" />
+        <QueryError what="transfers and orders" error={error} onRetry={() => void refetch()} className="m-6" />
+      </div>
+    )
+  }
   return (
     <div className="flex h-full min-h-0 flex-col">
       <PageHeader title="Parts Desk" meta={store ? `${store.short_name} · transfers, orders and network stock` : undefined} />

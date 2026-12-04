@@ -1,9 +1,12 @@
-import { ArrowRightIcon, ArrowUUpLeftIcon, BrainIcon, ClockCountdownIcon, PackageIcon, TrendUpIcon } from "@phosphor-icons/react"
+import { ArrowRightIcon, ArrowUUpLeftIcon, BrainIcon, ClockCountdownIcon, CopyIcon, PackageIcon, TrendUpIcon } from "@phosphor-icons/react"
 import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
+import { Link } from "react-router"
+import { toast } from "sonner"
 
 import { PAGE_BODY } from "@/components/common/page"
 import { PageHeader } from "@/components/common/PageHeader"
+import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { TableToggle } from "@/features/impact/charts"
 import { api } from "@/lib/api/client"
@@ -34,7 +37,7 @@ function Kpi({ label, value, note }: { label: string; value: string; note: strin
   )
 }
 
-function Section({ icon, title, note, children }: { icon: React.ReactNode; title: string; note?: string; children: React.ReactNode }) {
+function Section({ icon, title, note, action, children }: { icon: React.ReactNode; title: string; note?: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
     <section className="overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_20px_50px_-36px_rgb(0_0_0/0.6)]">
       <header className="flex items-center gap-3 border-b border-border px-5 py-3">
@@ -44,7 +47,8 @@ function Section({ icon, title, note, children }: { icon: React.ReactNode; title
           </span>
           {title}
         </h2>
-        {note && <p className="truncate text-xs text-fg-3">{note}</p>}
+        {note && <p className="min-w-0 flex-1 truncate text-xs text-fg-3">{note}</p>}
+        {action && <div className="ml-auto shrink-0">{action}</div>}
       </header>
       <div className="p-5">{children}</div>
     </section>
@@ -135,6 +139,23 @@ const SOURCE: Record<string, string> = {
 }
 
 /** What PartsPilot learned from the store's own history. */
+/** Hand the list to whoever places stock orders and returns (it pastes into the DMS). */
+function copyList(title: string, lines: string[]) {
+  const text = [title, ...lines].join("\n")
+  navigator.clipboard
+    .writeText(text)
+    .then(() => toast.success("Copied", { description: `${lines.length} line${lines.length === 1 ? "" : "s"}, ready to paste into a stock order` }))
+    .catch(() => toast.error("Couldn't copy", { description: "Your browser blocked the clipboard." }))
+}
+
+function PartLink({ partNo }: { partNo: string }) {
+  return (
+    <Link to={`/app/network?part=${encodeURIComponent(partNo)}`} className="text-2xs text-brand-ink hover:underline">
+      Who has it
+    </Link>
+  )
+}
+
 export function InsightsPage() {
   const persona = useSession((s) => s.persona)
   const { data: d, isLoading, isError, error, refetch } = useInsights(persona?.store_id)
@@ -170,7 +191,16 @@ export function InsightsPage() {
               </p>
             )}
             {d.stocking.length > 0 && (
-              <Section icon={<PackageIcon />} title="Keep more on the shelf" note="Parts that stalled jobs again and again. Ranked by stalls avoided per dollar of stock.">
+              <Section
+                icon={<PackageIcon />}
+                title="Keep more on the shelf"
+                note="Parts that stalled jobs again and again. Ranked by stalls avoided per dollar of stock."
+                action={
+                  <Button size="xs" variant="outline" onClick={() => copyList("Stock order (PartsPilot Insights)", d.stocking.map((x) => `${x.part_no}  ${x.description}  keep at least ${x.keep} (now ${x.keep_now})`))}>
+                    <CopyIcon /> Copy as stock order
+                  </Button>
+                }
+              >
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="text-left text-2xs text-fg-3 uppercase">
@@ -188,7 +218,9 @@ export function InsightsPage() {
                       <tr key={s.part_no} className="transition-colors hover:bg-surface-2/50">
                         <td className="py-2">
                           <div className="text-foreground">{s.description}</div>
-                          <div className="font-mono text-2xs text-fg-3">{s.part_no}</div>
+                          <div className="flex items-center gap-2 font-mono text-2xs text-fg-3">
+                            {s.part_no} <PartLink partNo={s.part_no} />
+                          </div>
                         </td>
                         <td className="py-2 text-right font-mono text-fg-2 tabular">
                           {s.days_short}/{d.history_days} days
@@ -227,7 +259,25 @@ export function InsightsPage() {
             )}
 
             {d.aging.length > 0 && (
-              <Section icon={<ClockCountdownIcon />} title="Aging stock" note="Units nearing the end of the OEM return window. Move them where jobs need them, or send them back.">
+              <Section
+                icon={<ClockCountdownIcon />}
+                title="Aging stock"
+                note="Units nearing the end of the OEM return window. Move them where jobs need them, or send them back."
+                action={
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    onClick={() =>
+                      copyList(
+                        "Aging stock: moves and returns (PartsPilot Insights)",
+                        d.aging.map((a) => `${a.qty} × ${a.part_no}  ${a.description}  ${a.store_name} → ${a.move_to_name ?? "return to OEM"}  (${a.return_by_days} days left)`)
+                      )
+                    }
+                  >
+                    <CopyIcon /> Copy moves and returns
+                  </Button>
+                }
+              >
                 <ul className="divide-y divide-border">
                   {d.aging.map((a) => (
                     <li key={`${a.store_id}:${a.part_no}`} className="flex items-center gap-4 py-2.5 text-sm">
@@ -235,7 +285,9 @@ export function InsightsPage() {
                         <div className="truncate text-foreground">
                           {a.qty} × {a.description}
                         </div>
-                        <div className="font-mono text-2xs text-fg-3">{a.part_no}</div>
+                        <div className="flex items-center gap-2 font-mono text-2xs text-fg-3">
+                          {a.part_no} <PartLink partNo={a.part_no} />
+                        </div>
                       </div>
                       <div className="flex w-56 items-center gap-1.5 text-fg-2">
                         {a.store_name}

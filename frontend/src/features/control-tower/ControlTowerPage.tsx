@@ -319,10 +319,17 @@ export function ControlTowerPage() {
   const red = risks.filter((r) => r.level === "red").length
   const atStake = risks.reduce((s, r) => s + r.cost_of_delay, 0)
   const open = ros.filter((r) => !r.is_flex && ["scheduled", "checked_in", "in_progress", "waiting_on_parts"].includes(r.status))
-  const promisesAtRisk = risks.filter((r) => {
-    const ro = roMap.get(r.ro_id)
-    return ro && (r.stalled || (r.need_by ?? 0) + r.expected_delay_minutes > ro.promise_time - 30)
-  }).length
+  // A promise is at risk for a part (stalled, or the part lands too late) or for the plan itself
+  // (the job is scheduled to finish after the time the customer was given).
+  const promisesAtRisk = new Set([
+    ...risks
+      .filter((r) => {
+        const ro = roMap.get(r.ro_id)
+        return ro && (r.stalled || (r.need_by ?? 0) + r.expected_delay_minutes > ro.promise_time - 30)
+      })
+      .map((r) => r.ro_id),
+    ...open.filter((r) => r.end != null && r.end > r.promise_time).map((r) => r.id),
+  ]).size
 
   if (boardFailed && !board) {
     return <QueryError what="the shop board" error={boardError} onRetry={() => void refetchBoard()} className="m-6" />

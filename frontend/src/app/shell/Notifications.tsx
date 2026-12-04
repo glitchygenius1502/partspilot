@@ -17,6 +17,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import type { Notification } from "@/lib/api/types"
 import { useMarkRead, useNotifications, useOwnStore } from "@/lib/governance"
 import { fmtClock } from "@/lib/time"
+import { useAgentsPanel } from "@/lib/agents"
 import { useUi } from "@/lib/ui"
 import { cn } from "@/lib/utils"
 
@@ -43,9 +44,18 @@ export function Notifications() {
   const go = (n: Notification) => {
     if (!n.read) markRead.mutate({ ids: [n.id] })
     setOpen(false)
-    if (n.ro_id) {
+    // Every notice leads somewhere: a store-to-store request to the Parts Desk, an agent's own
+    // move to the Agents panel, anything about a job to that job.
+    if (n.kind === "transfer" && !n.ro_id) {
+      setViewStore(n.store_id)
+      navigate("/app/parts-desk")
+    } else if (n.ro_id) {
       setViewStore(n.store_id)
       navigate(`/app/control-tower?ro=${n.ro_id}`)
+    } else if (n.kind === "auto_action") {
+      useAgentsPanel.getState().setOpen(true)
+    } else {
+      navigate("/app/audit")
     }
   }
 

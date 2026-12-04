@@ -83,9 +83,10 @@ export function TopBar() {
   const setCommandOpen = useUi((s) => s.setCommandOpen)
 
   return (
-    <header className="@container relative z-10 flex h-12 shrink-0 items-center gap-3 border-b border-[var(--glass-line)] bg-surface/80 px-3 backdrop-blur-xl">
+    <header className="@container relative z-10 flex h-12 shrink-0 items-center gap-3 border-b border-[var(--glass-line)] bg-surface/80 px-3 backdrop-blur-xl max-[560px]:h-auto max-[560px]:flex-wrap max-[560px]:gap-1.5 max-[560px]:px-2 max-[560px]:py-1.5">
       <StoreSwitcher />
-      <div className="flex flex-1 justify-center">
+      {/* On a phone the clock and Ask wrap to a second row, so every control stays on screen. */}
+      <div className="flex flex-1 justify-center max-[560px]:order-last max-[560px]:justify-start">
         <ClockControl />
       </div>
       <LiveIndicator />
@@ -101,18 +102,19 @@ export function TopBar() {
       >
         <MagnifyingGlassIcon className="size-4" />
         <span className="hidden flex-1 text-left @[960px]:inline">Jump to or run…</span>
-        <Kbd>⌘K</Kbd>
+        <Kbd className="hidden @[640px]:inline-flex">⌘K</Kbd>
       </button>
       <Button
         variant="outline"
         size="sm"
         data-tour="ask"
-        className="ring-ai shrink-0 gap-2 border-transparent transition-shadow hover:shadow-[0_0_24px_-8px_var(--ai-2)]"
+        className="ring-ai shrink-0 gap-2 border-transparent transition-shadow hover:shadow-[0_0_24px_-8px_var(--ai-2)] max-[560px]:order-last"
         onClick={() => useAgent.getState().toggle()}
         aria-keyshortcuts="Meta+J"
+        aria-label="Ask PartsPilot"
       >
         <AiMark className="size-3.5" />
-        Ask PartsPilot
+        <span className="hidden @[640px]:inline">Ask PartsPilot</span>
       </Button>
     </header>
   )

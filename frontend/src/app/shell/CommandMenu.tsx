@@ -1,5 +1,6 @@
 import { CarIcon, CarProfileIcon, FlaskIcon, MoonIcon, PackageIcon, RobotIcon, SignOutIcon, StorefrontIcon, SunIcon, UserIcon, WrenchIcon } from "@phosphor-icons/react"
 import { useQuery } from "@tanstack/react-query"
+import { defaultFilter } from "cmdk"
 import { useEffect, useState } from "react"
 import { useNavigate } from "react-router"
 
@@ -25,6 +26,16 @@ import { useSession } from "@/lib/session"
 import { useTheme } from "@/lib/theme"
 import { useBoard } from "@/lib/shop"
 import { useUi, useViewStoreId } from "@/lib/ui"
+
+/** Server search hits first (already ranked), then words that start with what you typed ("theme"
+ * finds the theme switch before "the agents"), then cmdk's fuzzy match. */
+function rank(value: string, search: string, keywords?: string[]): number {
+  if (value.startsWith("hit:")) return 1
+  const q = search.trim().toLowerCase()
+  const hay = ` ${value} ${(keywords ?? []).join(" ")}`.toLowerCase()
+  if (q && hay.includes(` ${q}`)) return 0.95
+  return defaultFilter(value, search, keywords) * 0.9
+}
 
 export function CommandMenu() {
   const open = useUi((s) => s.commandOpen)
@@ -55,6 +66,25 @@ export function CommandMenu() {
     staleTime: 10_000,
   })
   const hits = debounced.length >= 2 ? found : undefined
+  // Search results are already ranked by the server: they come first, and the best one is the one
+  // Enter opens. Everything else (screens, actions) is filtered and ranked as you type.
+  const firstHit = hits
+    ? hits.ros[0]
+      ? `hit:ro:${hits.ros[0].id}`
+      : hits.parts[0]
+        ? `hit:part:${hits.parts[0].part_no}`
+        : hits.vehicles[0]
+          ? `hit:car:${hits.vehicles[0].stock_no}`
+          : hits.people[0]
+            ? `hit:person:${hits.people[0].id}`
+            : undefined
+    : undefined
+  const [active, setActive] = useState("")
+  const [seenHit, setSeenHit] = useState<string | undefined>()
+  if (firstHit !== seenHit) {
+    setSeenHit(firstHit)
+    if (firstHit) setActive(firstHit)
+  }
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -76,7 +106,17 @@ export function CommandMenu() {
   }
 
   return (
-    <CommandDialog open={open} onOpenChange={setOpen} title="Command menu" description="Jump anywhere or run an action">
+    <CommandDialog
+      open={open}
+      onOpenChange={setOpen}
+      title="Command menu"
+      description="Jump anywhere or run an action"
+      commandProps={{
+        value: active,
+        onValueChange: setActive,
+        filter: rank,
+      }}
+    >
       <CommandInput value={query} onValueChange={setQuery} placeholder="Search ROs, parts, people, screens or actions…" />
       <CommandList>
         <CommandEmpty>Nothing matches. Try an RO number, a part number, a name or a screen like "parts".</CommandEmpty>
@@ -85,7 +125,7 @@ export function CommandMenu() {
             {hits.ros.map((ro) => (
               <CommandItem
                 key={ro.id}
-                value={`${query} RO ${ro.number} ${ro.vehicle} ${ro.detail}`}
+                value={`hit:ro:${ro.id}`}
                 onSelect={run(() => {
                   setViewStore(ro.store_id)
                   navigate(`/app/control-tower?ro=${ro.id}`)
@@ -103,7 +143,7 @@ export function CommandMenu() {
         {hits && hits.parts.length > 0 && (
           <CommandGroup heading="Parts · where it is across the network">
             {hits.parts.map((p) => (
-              <CommandItem key={p.part_no} value={`${query} part ${p.part_no} ${p.description}`} onSelect={run(() => navigate(`/app/network?part=${encodeURIComponent(p.part_no)}`))}>
+              <CommandItem key={p.part_no} value={`hit:part:${p.part_no}`} onSelect={run(() => navigate(`/app/network?part=${encodeURIComponent(p.part_no)}`))}>
                 <PackageIcon />
                 <span className="shrink-0 font-mono whitespace-nowrap">{p.part_no}</span>
                 <span className="min-w-0 truncate text-fg-3">
@@ -118,7 +158,7 @@ export function CommandMenu() {
             {hits.vehicles.map((v) => (
               <CommandItem
                 key={v.stock_no}
-                value={`${query} car ${v.stock_no} ${v.label} ${v.color} ${v.vin_tail}`}
+                value={`hit:car:${v.stock_no}`}
                 onSelect={run(() => navigate(`/app/lot?car=${encodeURIComponent(v.stock_no)}`))}
               >
                 <CarIcon />
@@ -135,7 +175,7 @@ export function CommandMenu() {
             {hits.people.map((t) => (
               <CommandItem
                 key={t.id}
-                value={`${query} ${t.name} ${t.detail}`}
+                value={`hit:person:${t.id}`}
                 onSelect={run(() => {
                   setViewStore(t.store_id)
                   navigate("/app/control-tower?tab=technicians")

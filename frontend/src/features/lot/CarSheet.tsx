@@ -1,4 +1,4 @@
-import { ArrowsOutCardinalIcon, CheckIcon, EyeIcon, WrenchIcon } from "@phosphor-icons/react"
+import { LockSimpleIcon, LockSimpleOpenIcon, ArrowsOutCardinalIcon, CheckIcon, EyeIcon, WrenchIcon } from "@phosphor-icons/react"
 import { useState } from "react"
 import { toast } from "sonner"
 
@@ -50,7 +50,7 @@ export function CarSheet({
     onClose()
   }
   const fail = (e: unknown) => toast.error(e instanceof ApiError ? e.detail : String(e))
-  const send = (body: { findings?: string; zone?: "A" | "B"; row?: number; spot?: number }) =>
+  const send = (body: { findings?: string; zone?: "A" | "B"; row?: number; spot?: number; hold?: boolean }) =>
     car && log.mutate({ stock_no: car.stock_no, ...body }, { onSuccess: (o) => done([o.summary, ...o.parts].join(" ")), onError: fail })
 
   const zones = view?.zones ?? {}
@@ -140,6 +140,18 @@ export function CarSheet({
                     <ArrowsOutCardinalIcon className="size-5" /> {t("lot.moved")}
                   </Button>
                 </div>
+                {car.stage !== "sold" && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="w-full justify-center text-fg-2"
+                    disabled={log.isPending}
+                    onClick={() => send({ hold: car.stage !== "hold" })}
+                  >
+                    {car.stage === "hold" ? <LockSimpleOpenIcon /> : <LockSimpleIcon />}
+                    {car.stage === "hold" ? t("lot.unhold") : t("lot.putOnHold")}
+                  </Button>
+                )}
 
                 {mode === "work" && (
                   <form

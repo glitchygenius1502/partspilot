@@ -13,6 +13,18 @@ export function fmtClock(t: Minute, opts: { seconds?: boolean; suffix?: boolean 
   return suffix ? `${h12}:${mm} ${h24 < 12 ? "AM" : "PM"}` : `${h12}:${mm}`
 }
 
+/** A time as a customer reads it in their language (matches the texts the store sends). */
+export function fmtClockIn(t: Minute, lang: "en" | "es" | "hi"): string {
+  const later = t >= 1440
+  const total = Math.max(0, Math.floor(t)) % 1440
+  const h24 = Math.floor(total / 60)
+  const mm = String(total % 60).padStart(2, "0")
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12
+  if (lang === "es") return `${h12}:${mm} ${h24 < 12 ? "a. m." : "p. m."}${later ? " de mañana" : ""}`
+  if (lang === "hi") return `${later ? "कल " : ""}${h24 < 12 ? "सुबह" : h24 < 16 ? "दोपहर" : "शाम"} ${h12}:${mm}`
+  return `${later ? "tomorrow " : ""}${h12}:${mm} ${h24 < 12 ? "AM" : "PM"}`
+}
+
 /** "11:00–11:55 AM" within a half-day, "11:00 AM–12:55 PM" across noon. */
 export function fmtRange(start: Minute, end: Minute): string {
   const sameHalf = start < 720 === end < 720

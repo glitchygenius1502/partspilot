@@ -7,6 +7,7 @@ import { AiAttribution } from "@/components/brand/AiMark"
 import { EmptyState } from "@/components/common/EmptyState"
 import { PAGE_BODY } from "@/components/common/page"
 import { PageHeader } from "@/components/common/PageHeader"
+import { QueryError } from "@/components/common/QueryError"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -92,7 +93,7 @@ function ChainLinks({ entries, brokenAt }: { entries: { seq: number; hash: strin
 export function AuditPage() {
   const { storeId: ownStore, persona } = useOwnStore()
   const storeId = useViewStoreId()
-  const { data: page, isLoading } = useAudit(storeId)
+  const { data: page, isLoading, isError, error, refetch } = useAudit(storeId)
   const { data: actions } = useActions(ownStore, storeId === ownStore) // undo lives with your own store
   const { data: stores } = useStores()
   const tamper = useTamper()
@@ -122,6 +123,14 @@ export function AuditPage() {
     })
   }
 
+  if (isError && !page) {
+    return (
+      <div className="flex h-full min-h-0 flex-col">
+        <PageHeader title="Audit log" />
+        <QueryError what="the audit log" error={error} onRetry={() => void refetch()} className="m-6" />
+      </div>
+    )
+  }
   return (
     <div className="flex h-full min-h-0 flex-col">
       <PageHeader

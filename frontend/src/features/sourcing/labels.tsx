@@ -38,6 +38,7 @@ export const PART_TYPE_LABEL: Record<string, string> = { oem: "OEM", aftermarket
 
 export function actionLabel(o: SourceOption): string {
   if (o.method === "superseded") return "Use"
+  if (o.needs_consent) return "Customer OK'd: order"
   if (o.kind === "sister_store" || o.kind === "network_store") return "Request"
   return "Order"
 }

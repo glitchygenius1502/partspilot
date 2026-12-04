@@ -236,7 +236,8 @@ export function RoPanel({
 
   const risk = d.risk
   const red = risk?.level === "red"
-  const hasShort = d.parts.some((p) => p.coverage === "short")
+  // Short, or on order but likely late: either way a faster source may save the promise.
+  const hasShort = d.parts.some((p) => p.coverage === "short" || (p.coverage === "inbound" && p.p_not_ready >= 0.5))
   const canAct =
     !!persona && persona.store_id === d.ro.store_id && ["service_manager", "advisor", "parts_manager"].includes(persona.role)
   const pendingActions = d.actions.filter((a) => a.status === "pending_approval")

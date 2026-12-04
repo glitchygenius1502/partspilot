@@ -1,9 +1,9 @@
-import { ArrowUpIcon, ArrowsLeftRightIcon, ClockIcon, MagnifyingGlassIcon, WarningIcon, WaveformIcon } from "@phosphor-icons/react"
+import { ArrowUpIcon, ClockIcon, MagnifyingGlassIcon, WarningIcon, WaveformIcon } from "@phosphor-icons/react"
 import { useEffect, useMemo, useState } from "react"
-import { Link } from "react-router"
 
 import { LogoMark } from "@/components/brand/Logo"
 import { LangSwitch } from "@/components/common/LangSwitch"
+import { PhoneSeatMenu } from "@/app/shell/PhoneSeatMenu"
 import { QueryError } from "@/components/common/QueryError"
 import { ReconnectBanner } from "@/components/common/ReconnectBanner"
 import { StatusDot } from "@/components/common/StatusDot"
@@ -129,9 +129,7 @@ function LotPageScreen() {
             {fmtClock(clock || 0)}
           </span>
           <LangSwitch />
-          <Link to="/start" className="text-fg-3 hover:text-foreground" aria-label={t("tech.switch")} title={t("tech.switch")}>
-            <ArrowsLeftRightIcon className="size-5" />
-          </Link>
+          <PhoneSeatMenu />
         </div>
       </header>
       <ReconnectBanner />

@@ -1,9 +1,10 @@
 import { ArrowRightIcon, LeafIcon, LockSimpleIcon, MagnifyingGlassIcon, PackageIcon, TruckIcon } from "@phosphor-icons/react"
 import { useQuery } from "@tanstack/react-query"
 import { useMemo, useState } from "react"
-import { useSearchParams } from "react-router"
+import { useNavigate, useSearchParams } from "react-router"
 
 import { PageHeader } from "@/components/common/PageHeader"
+import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { api } from "@/lib/api/client"
@@ -110,10 +111,11 @@ export function NetworkPage() {
   const { data: map, isLoading, isError, error, refetch } = useNetworkMap()
   const clock = useLive((s) => s.clock)
   const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
   const [query, setQuery] = useState("")
   const part = params.get("part") ?? map?.short[0]?.part_no ?? null
   const me = map?.stores.find((s) => s.is_you)
-  const { data: stock } = useNetworkPart(part, me?.id ?? "")
+  const { data: stock, isError: unknownPart } = useNetworkPart(part, me?.id ?? "")
   const [hover, setHover] = useState<string | null>(null)
   const pts = useMemo(() => (map ? project(map.stores) : new Map<string, Pt>()), [map])
   const byStore = useMemo(() => new Map((stock ?? []).map((r) => [r.store_id, r])), [stock])
@@ -351,9 +353,10 @@ export function NetworkPage() {
             )}
           </section>
 
-          {part && (
+          {part && unknownPart && <p className="text-sm text-fg-3">No part numbered {part} in the catalog.</p>}
+          {part && !unknownPart && (
             <section>
-              <h2 className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-foreground">
+              <h2 className="mb-1 flex min-w-0 flex-wrap items-center gap-1.5 text-sm font-semibold break-all text-foreground">
                 <PackageIcon className="size-4 text-fg-3" /> {partName ?? "Part"} <span className="font-mono text-xs font-normal text-fg-3">{part}</span>
               </h2>
               <table className="w-full text-sm">
@@ -377,6 +380,21 @@ export function NetworkPage() {
                   ))}
                 </tbody>
               </table>
+              {(() => {
+                // Stock moves for a car: the jobs waiting on this part are where to act on it.
+                const waiting = (map?.short ?? []).filter((s) => s.part_no === part && s.store_id === me?.id)
+                return waiting.length ? (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {waiting.map((s) => (
+                      <Button key={s.ro_id} size="xs" variant="outline" onClick={() => navigate(`/app/control-tower?ro=${s.ro_id}`)}>
+                        <TruckIcon /> Source it for RO {s.ro_number}
+                      </Button>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="mt-2 text-xs text-fg-3">Transfers and orders start from the repair order that needs the part.</p>
+                )
+              })()}
             </section>
           )}
 

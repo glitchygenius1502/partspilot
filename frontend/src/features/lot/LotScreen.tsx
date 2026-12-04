@@ -2,6 +2,7 @@ import { ArrowRightIcon, CarIcon, CurrencyDollarIcon, EyeSlashIcon, SealCheckIco
 import { useMemo } from "react"
 import { useNavigate, useSearchParams } from "react-router"
 
+import { EmptyState } from "@/components/common/EmptyState"
 import { PageHeader } from "@/components/common/PageHeader"
 import { QueryError } from "@/components/common/QueryError"
 import { Stat } from "@/components/common/Stat"
@@ -9,11 +10,12 @@ import { StatusDot } from "@/components/common/StatusDot"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { ApiError } from "@/lib/api/client"
 import type { LotCar, LotStage } from "@/lib/api/types"
 import { translate, type Key } from "@/lib/i18n"
 import { RECON_STAGES, STAGE, useLot } from "@/lib/lot"
 import { fmtClock, usd } from "@/lib/time"
-import { useViewStoreId } from "@/lib/ui"
+import { useUi, useViewStoreId } from "@/lib/ui"
 import { cn } from "@/lib/utils"
 
 import { CarSheet } from "./CarSheet"
@@ -51,6 +53,7 @@ function PipelineCard({ car, onOpen, onRo }: { car: LotCar; onOpen: () => void; 
 /** The office view of the lot: where everything is, the recon pipeline, and what the walk found. */
 export function LotScreen() {
   const storeId = useViewStoreId()
+  const setViewStore = useUi((s) => s.setViewStore)
   const { data: view, isLoading, isError, error, refetch } = useLot(storeId)
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
@@ -74,6 +77,27 @@ export function LotScreen() {
   const s = view?.summary
   const inRecon = stock.filter((c) => RECON_STAGES.includes(c.stage as LotStage)).length
 
+  // Only Downtown's lot is in the demo: say so and go there, rather than a retry that can't work.
+  const noLot = error instanceof ApiError && error.status === 404
+  if (isError && !view && noLot) {
+    return (
+      <div className="flex h-full min-h-0 flex-col">
+        <PageHeader title="Lot" />
+        <EmptyState
+          icon={<CarIcon />}
+          title="This store's lot isn't in the demo"
+          className="m-6"
+          action={
+            <Button size="sm" onClick={() => setViewStore("downtown")}>
+              View Downtown's lot <ArrowRightIcon />
+            </Button>
+          }
+        >
+          Downtown's lot walk, recon pipeline and cars for sale are fully simulated.
+        </EmptyState>
+      </div>
+    )
+  }
   if (isError && !view) return <QueryError what="the lot" error={error} onRetry={() => void refetch()} className="m-6" />
   return (
     <div className="flex h-full min-h-0 flex-col">

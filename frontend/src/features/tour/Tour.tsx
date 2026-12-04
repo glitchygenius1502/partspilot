@@ -119,7 +119,12 @@ export function TourHost() {
     return <Invitation tour={tour} onStart={begin} onSkip={() => setOffered(seat)} />
   }
   if (!current) return null
-  const last = step + 1 === steps.length
+  // Count only the steps this screen can show right now (a fresh day has no shelf counts yet).
+  const shown = steps.map((x, i) => ({ i, on: i === step || !!document.querySelector(x.target) })).filter((x) => x.on)
+  const pos = shown.findIndex((x) => x.i === step)
+  const last = pos === shown.length - 1
+  const next = shown[pos + 1]?.i
+  const prev = pos > 0 ? shown[pos - 1]?.i : undefined
   return (
     <Spotlight target={current.target} onBackdrop={() => undefined}>
       <div className="flex items-start gap-2">
@@ -133,18 +138,18 @@ export function TourHost() {
         </button>
       </div>
       <div className="mt-4 flex items-center gap-2">
-        <span className="flex gap-1" aria-label={`Step ${step + 1} of ${steps.length}`}>
-          {steps.map((_, i) => (
-            <span key={i} className={cn("h-1.5 rounded-full transition-all", i === step ? "w-4 bg-brand" : "w-1.5 bg-border-strong")} />
+        <span className="flex gap-1" aria-label={`Step ${pos + 1} of ${shown.length}`}>
+          {shown.map((x) => (
+            <span key={x.i} className={cn("h-1.5 rounded-full transition-all", x.i === step ? "w-4 bg-brand" : "w-1.5 bg-border-strong")} />
           ))}
         </span>
         <span className="ml-auto flex gap-1.5">
-          {step > 0 && (
-            <Button size="sm" variant="ghost" onClick={() => go(step - 1)}>
+          {prev != null && (
+            <Button size="sm" variant="ghost" onClick={() => go(prev)}>
               <ArrowLeftIcon /> Back
             </Button>
           )}
-          <Button size="sm" onClick={() => (last ? stop(true) : go(step + 1))} autoFocus>
+          <Button size="sm" onClick={() => (last || next == null ? stop(true) : go(next))} autoFocus>
             {last ? "Done" : "Next"} {!last && <ArrowRightIcon />}
           </Button>
         </span>

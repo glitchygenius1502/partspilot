@@ -1,4 +1,5 @@
 import {
+  ArrowCounterClockwiseIcon,
   ArrowRightIcon,
   ClipboardTextIcon,
   CarIcon,
@@ -13,8 +14,8 @@ import {
 } from "@phosphor-icons/react"
 import { useMutation } from "@tanstack/react-query"
 import { motion } from "motion/react"
-import { useEffect } from "react"
-import { useNavigate } from "react-router"
+import { useEffect, useState } from "react"
+import { Link, useNavigate } from "react-router"
 
 import { homeFor } from "@/app/nav"
 import { AiMark } from "@/components/brand/AiMark"
@@ -23,10 +24,10 @@ import { Wordmark } from "@/components/brand/Logo"
 import { Button } from "@/components/ui/button"
 import { Kbd } from "@/components/ui/kbd"
 import { Skeleton } from "@/components/ui/skeleton"
-import { api } from "@/lib/api/client"
+import { api, ApiError } from "@/lib/api/client"
 import type { Persona, Role, SessionOut } from "@/lib/api/types"
 import { usePersonas } from "@/lib/queries"
-import { useSession } from "@/lib/session"
+import { isSessionLive, useSession } from "@/lib/session"
 import { requestStory } from "@/lib/story"
 import { cn } from "@/lib/utils"
 import { ReducedMotion } from "@/components/common/ReducedMotion"
@@ -128,6 +129,8 @@ function StartPageScreen() {
   const navigate = useNavigate()
   const setSession = useSession((s) => s.set)
   const notice = useSession((s) => s.notice)
+  const live = useSession((s) => (isSessionLive(s) ? s.persona : null))
+  const [confirmStory, setConfirmStory] = useState(false)
   const { data: personas, isLoading, isError, refetch } = usePersonas()
 
   const start = useMutation({
@@ -156,7 +159,9 @@ function StartPageScreen() {
         <Aurora intensity={0.85} />
         <Grid />
         <div className="relative flex flex-1 flex-col px-12 py-10">
-          <Wordmark className="text-lg" />
+          <Link to="/" aria-label="PartsPilot home" className="w-fit rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+            <Wordmark className="text-lg" />
+          </Link>
           <div className="mt-auto mb-auto max-w-md pt-16">
             <p className="mb-4 inline-flex items-center gap-2 text-sm text-fg-3">
               <AiMark className="size-3.5" /> Service Parts Shortage Resolver
@@ -197,16 +202,36 @@ function StartPageScreen() {
       {/* Seats */}
       <section className="flex flex-col px-6 py-10 sm:px-12 lg:px-16">
         <div className="lg:hidden">
-          <Wordmark className="text-lg" />
+          <Link to="/" aria-label="PartsPilot home" className="inline-block rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+            <Wordmark className="text-lg" />
+          </Link>
         </div>
         <div className="mx-auto my-auto w-full max-w-xl pt-10 lg:pt-0">
           <h2 className="text-3xl font-semibold tracking-[-0.03em] text-foreground">Choose a seat</h2>
           <p className="mt-1.5 text-sm text-fg-3">
-            Everyone shares the same simulated day. You can switch seats at any time.
+            {live
+              ? "Picking a seat below starts a fresh day. To keep your day, continue it."
+              : "Everyone shares the same simulated day. You can switch seats at any time."}
           </p>
+          {live && (
+            <button
+              type="button"
+              onClick={() => navigate(homeFor(live.role))}
+              className="group mt-5 flex w-full items-center gap-3.5 rounded-xl border border-brand/50 bg-brand-soft px-4 py-3.5 text-left transition-[background-color,box-shadow] hover:shadow-[0_10px_34px_-14px_var(--brand)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
+              <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-surface text-brand-ink">
+                <ArrowCounterClockwiseIcon className="size-5" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium text-foreground">Continue your day as {live.name}</span>
+                <span className="block text-xs text-fg-3">{live.title} · everything you did is still there</span>
+              </span>
+              <ArrowRightIcon className="size-4 text-fg-3 transition-transform group-hover:translate-x-1" />
+            </button>
+          )}
           <button
             type="button"
-            onClick={requestStory}
+            onClick={() => (live && !confirmStory ? setConfirmStory(true) : requestStory())}
             className="ring-ai group mt-5 flex w-full items-center gap-3.5 rounded-xl bg-surface px-4 py-3.5 text-left transition-[background-color,box-shadow] hover:bg-surface-2 hover:shadow-[0_10px_34px_-14px_var(--ai-2)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
             <span className="relative grid size-10 shrink-0 place-items-center">
@@ -218,6 +243,21 @@ function StartPageScreen() {
               <span className="block text-xs text-fg-3">Three minutes, narrated: the whole day across all seven seats. You can stop at any point and explore.</span>
             </span>
           </button>
+          {confirmStory && (
+            <div role="alert" className="mt-2 flex flex-wrap items-center gap-2 rounded-md border border-warn/30 bg-warn-soft px-3 py-2 text-sm text-foreground">
+              <WarningCircleIcon className="size-4 shrink-0 text-warn" />
+              <span className="min-w-0 flex-1">The story starts a fresh day. Your current day ends.</span>
+              <Button size="xs" onClick={() => {
+                  setConfirmStory(false)
+                  requestStory()
+                }}>
+                Play the story
+              </Button>
+              <Button size="xs" variant="ghost" onClick={() => setConfirmStory(false)}>
+                Keep my day
+              </Button>
+            </div>
+          )}
 
           {notice && (
             <div className="mt-5 flex items-start gap-2 rounded-md border border-warn/30 bg-warn-soft px-3 py-2.5 text-sm text-foreground">
@@ -229,7 +269,9 @@ function StartPageScreen() {
           {start.isError && (
             <div className="mt-5 flex items-start gap-2 rounded-md border border-danger/30 bg-danger-soft px-3 py-2.5 text-sm text-foreground">
               <WarningCircleIcon className="mt-0.5 size-4 shrink-0 text-danger" />
-              {start.error instanceof Error ? start.error.message : "Couldn't start a session."}
+              {start.error instanceof ApiError && start.error.status < 500
+                ? start.error.detail
+                : "Couldn't start a demo day. The server may be restarting; try again in a moment."}
             </div>
           )}
 
