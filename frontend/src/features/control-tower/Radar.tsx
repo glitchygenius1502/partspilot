@@ -1,4 +1,4 @@
-import { CheckCircleIcon, WarningIcon, WarningOctagonIcon } from "@phosphor-icons/react"
+import { CheckCircleIcon, TimerIcon, WarningIcon, WarningOctagonIcon } from "@phosphor-icons/react"
 import { AnimatePresence, motion } from "motion/react"
 
 import { Skeleton } from "@/components/ui/skeleton"
@@ -44,14 +44,18 @@ function RadarItem({
           (selected || linked) && "bg-surface-2"
         )}
       >
-        <span className={cn("absolute inset-y-0 left-0 w-0.5", red ? "bg-danger" : "bg-warn")} />
+        <span className={cn("absolute inset-y-2 left-0 w-1 rounded-r-full", red ? "bg-danger shadow-[0_0_12px_var(--danger)]" : "bg-warn shadow-[0_0_12px_var(--warn)]")} />
         <div className="flex items-start gap-2.5">
           <Icon weight="fill" className={cn("mt-0.5 size-4 shrink-0", red ? "text-danger" : "text-warn")} />
           <div className="min-w-0 flex-1">
             <div className="flex items-baseline justify-between gap-2">
-              <span className="truncate text-sm font-medium text-foreground">{risk.headline}</span>
+              <span className="line-clamp-2 text-sm leading-snug font-semibold text-foreground">{risk.headline}</span>
               {runway != null && !risk.stalled && runway > 0 && (
-                <span className={cn("shrink-0 font-mono text-2xs tabular", red ? "text-danger" : "text-warn")}>
+                <span
+                  className={cn("flex shrink-0 items-center gap-1 rounded-full px-1.5 py-px font-mono text-2xs font-medium tabular", red ? "bg-danger-soft text-danger" : "bg-warn-soft text-warn")}
+                  title="Time left before the bay is committed"
+                >
+                  <TimerIcon weight="bold" className="size-3" aria-hidden="true" />
                   {fmtDuration(runway)}
                 </span>
               )}
@@ -100,10 +104,17 @@ export function Radar({
   return (
     <section data-tour="radar" aria-label="Shortage radar" className="flex min-h-0 flex-col border-r border-border bg-surface">
       <header className="flex h-9 shrink-0 items-center justify-between border-b border-border px-4">
-        <span className="text-2xs font-medium tracking-wide text-fg-3 uppercase">Shortage radar</span>
-        <span className="flex items-center gap-2 font-mono text-2xs tabular">
-          <span className={cn(red ? "text-danger" : "text-fg-4")}>{red} critical</span>
-          <span className={cn(amber ? "text-warn" : "text-fg-4")}>{amber} at risk</span>
+        <span className="flex items-center gap-1.5 text-2xs font-medium tracking-wide whitespace-nowrap text-fg-3 uppercase">
+          <span className="relative flex size-1.5" aria-hidden="true">
+            {risks.length > 0 && <span className="absolute inline-flex size-full rounded-full bg-warn opacity-70 motion-safe:animate-ping" />}
+            <span className={cn("relative inline-flex size-1.5 rounded-full", risks.length ? "bg-warn" : "bg-ok")} />
+          </span>
+          Shortage radar
+        </span>
+        <span className="flex items-center gap-1.5 font-mono text-2xs whitespace-nowrap tabular">
+          {red > 0 && <span className="rounded-full bg-danger-soft px-1.5 py-px text-danger">{red} critical</span>}
+          {amber > 0 && <span className="rounded-full bg-warn-soft px-1.5 py-px text-warn">{amber} at risk</span>}
+          {red + amber === 0 && <span className="text-ok">all clear</span>}
         </span>
       </header>
       <ul className="min-h-0 flex-1 overflow-auto" aria-live="polite">

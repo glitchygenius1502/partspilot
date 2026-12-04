@@ -1,5 +1,5 @@
 import { FlaskIcon, MoonIcon, SunIcon } from "@phosphor-icons/react"
-import { NavLink } from "react-router"
+import { NavLink, useLocation } from "react-router"
 
 import { NAV, NAV_GROUPS } from "@/app/nav"
 import { PersonaMenu } from "@/app/shell/PersonaMenu"
@@ -28,35 +28,34 @@ function RailLink({
   keys?: string
   group?: string
 }) {
+  const { pathname } = useLocation()
+  const active = pathname === to || pathname.startsWith(`${to}/`)
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <NavLink
           to={to}
           aria-label={label}
-          className={({ isActive }) =>
-            cn(
-              "group relative grid size-10 place-items-center rounded-md text-fg-3 transition-colors hover:bg-surface-2 hover:text-foreground",
-              isActive && "bg-surface-2 text-foreground"
-            )
-          }
-        >
-          {({ isActive }) => (
-            <>
-              <span
-                className={cn(
-                  "absolute top-2 bottom-2 -left-2 w-0.5 rounded-full bg-brand transition-opacity",
-                  isActive ? "opacity-100" : "opacity-0"
-                )}
-              />
-              <Icon className="size-5" weight={isActive ? "fill" : "regular"} />
-              {badge ? (
-                <span className="absolute top-1 right-1 grid min-w-4 place-items-center rounded-full bg-warn px-1 font-mono text-[0.625rem] leading-4 font-semibold text-background">
-                  {badge}
-                </span>
-              ) : null}
-            </>
+          // A plain class string: the tooltip trigger merges class names, and would turn a class
+          // function into text (every link then picked up the active styles).
+          className={cn(
+            "group relative grid size-10 place-items-center rounded-lg text-fg-3 transition-[background-color,color,box-shadow] duration-200 hover:bg-surface-2 hover:text-foreground",
+            active &&
+              "bg-brand-soft text-brand-ink shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--brand)_35%,transparent),0_0_22px_-8px_var(--brand)] hover:bg-brand-soft hover:text-brand-ink"
           )}
+        >
+          <span
+            className={cn(
+              "absolute top-2 bottom-2 -left-2 w-0.5 rounded-full bg-brand shadow-[0_0_10px_var(--brand)] transition-opacity",
+              active ? "opacity-100" : "opacity-0"
+            )}
+          />
+          <Icon className="size-5" weight={active ? "fill" : "regular"} />
+          {badge ? (
+            <span className="absolute top-1 right-1 grid min-w-4 place-items-center rounded-full bg-warn px-1 font-mono text-[0.625rem] leading-4 font-semibold text-background">
+              {badge}
+            </span>
+          ) : null}
         </NavLink>
       </TooltipTrigger>
       <TooltipContent side="right" sideOffset={10}>

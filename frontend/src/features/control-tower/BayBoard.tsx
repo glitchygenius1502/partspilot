@@ -12,6 +12,13 @@ import { DAY_END, DAY_START, pct, placed, type Gap } from "./timeline"
 const ROW_H = 46
 const LABEL_W = 156
 const BAY_ORDER: Record<string, number> = { general: 0, alignment: 1, ev_hv: 2, express: 3 }
+const TINTS = ["var(--chart-1)", "var(--chart-2)", "var(--chart-4)", "var(--chart-3)", "var(--ai-4)", "var(--chart-5)"]
+/** A steady colour per technician, so the same person reads the same everywhere on the board. */
+function techTint(id: string): string {
+  let h = 0
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0
+  return TINTS[h % TINTS.length] ?? TINTS[0]!
+}
 
 export function BayBoard({
   bays,
@@ -136,12 +143,23 @@ export function BayBoard({
           {hours.map((t) => (
             <span
               key={t}
-              className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 font-mono text-2xs text-fg-3 tabular"
+              className={cn(
+                "absolute top-1/2 -translate-x-1/2 -translate-y-1/2 font-mono text-2xs text-fg-3 tabular transition-opacity",
+                nowVisible && Math.abs(t - clock) < 22 && "opacity-0"
+              )}
               style={{ left: `${pct(t)}%` }}
             >
               {fmtHourTick(t)}
             </span>
           ))}
+          {nowVisible && (
+            <span
+              className="absolute top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand px-1.5 py-px font-mono text-[0.625rem] font-semibold whitespace-nowrap text-primary-foreground tabular shadow-[0_0_14px_-2px_var(--brand)]"
+              style={{ left: `${pct(clock)}%` }}
+            >
+              {fmtClock(clock).replace(/\s?[AP]M$/, "")}
+            </span>
+          )}
         </div>
       </div>
 
@@ -184,10 +202,19 @@ export function BayBoard({
                 title={`${bay.name} · ${BAY_TYPE_LABEL[bay.type]} · ${bay.equipment.join(", ")}`}
               >
                 <BayTypeIcon type={bay.type} className={cn("text-fg-3", bay.type === "ev_hv" && "text-info")} />
-                <div className="min-w-0 leading-tight">
+                <div className="min-w-0 flex-1 leading-tight">
                   <div className="truncate text-sm font-medium text-foreground">{bay.name}</div>
                   <div className="truncate text-2xs text-fg-3">{owner ? owner.name.split(" ")[0] : BAY_TYPE_LABEL[bay.type]}</div>
                 </div>
+                {owner && (
+                  <span
+                    aria-hidden="true"
+                    className="grid size-6 shrink-0 place-items-center rounded-full font-mono text-[0.5625rem] font-semibold"
+                    style={{ background: `color-mix(in oklab, ${techTint(owner.id)} 22%, var(--surface))`, color: techTint(owner.id) }}
+                  >
+                    {owner.name.split(" ").map((w) => w[0]).join("").slice(0, 2)}
+                  </span>
+                )}
               </div>
               <div role="gridcell" aria-label={`${bay.name} schedule`} className="relative flex-1 transition-colors group-hover:bg-surface-2/30">
                 {gaps
@@ -238,6 +265,7 @@ export function BayBoard({
                     selected={selectedId === ro.id}
                     onSelect={onSelect}
                     pxWidth={(ro.end - ro.start) * pxPerMinute}
+                    clock={clock}
                     highlighted={highlight?.has(ro.id)}
                     draggable={!!onMove && (ro.status === "scheduled" || ro.status === "checked_in")}
                     drag={drag?.roId === ro.id ? drag : null}
@@ -251,9 +279,7 @@ export function BayBoard({
 
         {nowVisible && (
           <div className="pointer-events-none absolute inset-y-0 right-0 z-10" style={{ left: LABEL_W }} aria-hidden="true">
-            <div className="absolute inset-y-0 w-px bg-brand" style={{ left: `${pct(clock)}%` }}>
-              <span className="absolute -top-1 left-1/2 size-2 -translate-x-1/2 rounded-full bg-brand ring-2 ring-surface" />
-            </div>
+            <div className="absolute inset-y-0 w-px bg-brand shadow-[0_0_10px_1px_color-mix(in_oklab,var(--brand)_70%,transparent)]" style={{ left: `${pct(clock)}%` }} />
           </div>
         )}
       </div>

@@ -29,12 +29,15 @@ export function JobBlock({
   selected,
   onSelect,
   pxWidth,
+  clock,
   highlighted = false,
   draggable = false,
   drag,
   onDrag,
 }: {
   pxWidth: number
+  /** shop time: an in-progress job fills up to it */
+  clock?: number
   highlighted?: boolean
   draggable?: boolean
   /** current pointer offset while this block is being dragged */
@@ -52,6 +55,8 @@ export function JobBlock({
   const flagged = risk && risk.level !== "green"
   const summary = ro.lines.map((l) => l.description).join(" · ")
   const linked = useLinked((s) => s.ro === ro.id)
+  const progress =
+    ro.status === "in_progress" && clock != null && ro.end > ro.start ? Math.max(0, Math.min(1, (clock - ro.start) / (ro.end - ro.start))) : null
   const origin = useRef<{ x: number; y: number; moved: boolean } | null>(null)
   const justDragged = useRef(false)
 
@@ -104,7 +109,7 @@ export function JobBlock({
             onSelect(ro.id)
           }}
           className={cn(
-            "absolute top-1 bottom-1 flex min-w-0 flex-col justify-center overflow-hidden rounded-md border text-left transition-[border-color,background-color,box-shadow] duration-150",
+            "absolute top-1 bottom-1 flex min-w-0 flex-col justify-center overflow-hidden rounded-md border text-left shadow-[inset_0_1px_0_color-mix(in_oklab,white_7%,transparent)] transition-[border-color,background-color,box-shadow] duration-150",
             "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
             STATUS_STYLE[ro.status] ?? STATUS_STYLE.scheduled,
             flagged && ro.status !== "waiting_on_parts" && (risk.level === "red" ? "border-danger/70" : "border-warn/70"),
@@ -123,7 +128,15 @@ export function JobBlock({
             touchAction: draggable ? "none" : undefined,
           }}
         >
-          <span className="flex items-center gap-1.5 leading-none">
+          {progress != null && (
+            // how far the job has got: fills up as the shop clock moves
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 left-0 border-r border-brand/80 bg-[linear-gradient(90deg,color-mix(in_oklab,var(--brand)_6%,transparent),color-mix(in_oklab,var(--brand)_30%,transparent))] transition-[width] duration-700"
+              style={{ width: `${progress * 100}%` }}
+            />
+          )}
+          <span className="relative flex items-center gap-1.5 leading-none">
             {ro.pinned && <LockSimpleIcon weight="fill" className="size-3 shrink-0 text-danger" aria-label="Pinned to lift" />}
             {!tiny && <span className="font-mono text-[0.6875rem] font-semibold whitespace-nowrap tabular">{ro.number}</span>}
             {!compact && tech && (
@@ -138,7 +151,7 @@ export function JobBlock({
               />
             )}
           </span>
-          {!compact && <span className="mt-1 truncate text-[0.6875rem] leading-none text-fg-3">{ro.vehicle_label}</span>}
+          {!compact && <span className="relative mt-1 truncate text-[0.6875rem] leading-none text-fg-3">{ro.vehicle_label}</span>}
         </motion.button>
       </HoverCardTrigger>
       <HoverCardContent side="top" align="start" className="w-72 p-0">

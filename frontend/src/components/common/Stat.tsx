@@ -1,3 +1,4 @@
+import type { Icon } from "@phosphor-icons/react"
 import { AnimatePresence, motion } from "motion/react"
 import { useEffect, useState } from "react"
 
@@ -18,7 +19,9 @@ export function Stat({
   hint,
   tone,
   better,
+  icon: StatIcon,
 }: {
+  icon?: Icon
   label: string
   value: string
   hint?: string
@@ -33,8 +36,17 @@ export function Stat({
   }, [delta])
   const good = delta && better ? (better === "down" ? delta.amount < 0 : delta.amount > 0) : null
   return (
-    <div className="flex min-w-[150px] flex-col justify-center border-r border-border px-5 py-2.5">
-      <span className="flex h-4 items-center gap-2">
+    <div className="relative flex min-w-[170px] flex-col justify-center border-r border-border px-5 py-3">
+      {tone && (
+        // a hairline of the status colour along the top, brightest in the middle
+        <span
+          aria-hidden="true"
+          className="absolute inset-x-0 top-0 h-px"
+          style={{ background: `linear-gradient(90deg, transparent, var(--${tone}) 50%, transparent)` }}
+        />
+      )}
+      <span className="flex h-4 items-center gap-1.5">
+        {StatIcon && <StatIcon weight="duotone" className={cn("size-3.5", tone ? TONE[tone] : "text-fg-3")} aria-hidden="true" />}
         <span className="text-2xs font-medium tracking-wide text-fg-3 uppercase">{label}</span>
         {/* The change shows beside the label, so nothing next to the number shifts. */}
         <AnimatePresence>
