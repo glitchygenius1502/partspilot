@@ -137,8 +137,9 @@ function Today() {
     <div className={cn("space-y-4 transition-opacity", isFetching && "opacity-60")}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-3">
         <span>
-          Today played to closing both ways: {data.events_replayed} thing{data.events_replayed === 1 ? "" : "s"} that happened in this
-          session{data.scripted_ahead ? ` plus ${data.scripted_ahead} story moment${data.scripted_ahead === 1 ? "" : "s"} still ahead` : ""}.
+          This day, played to closing time twice: once as dealers work today, once with PartsPilot. Both include{" "}
+          {data.events_replayed === 1 ? "the 1 thing" : `the ${data.events_replayed} things`} that happened in this session
+          {data.scripted_ahead ? ` and the ${data.scripted_ahead} story moment${data.scripted_ahead === 1 ? "" : "s"} still to come` : ""}.
         </span>
         <Button size="xs" variant="ghost" onClick={() => qc.invalidateQueries({ queryKey: simKeys.today(sid) })} disabled={isFetching}>
           <ArrowClockwiseIcon /> {isFetching ? "Running…" : "Run again"}

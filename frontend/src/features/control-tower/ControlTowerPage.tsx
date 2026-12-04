@@ -237,7 +237,7 @@ export function ControlTowerPage() {
         .map((c) => c.before!),
     [proposal]
   )
-  const highlight = useMemo(() => new Set((proposal?.diff ?? []).filter((c) => c.kind !== "source").map((c) => c.ro_id)), [proposal])
+  const highlight = useMemo(() => new Set((proposal?.diff ?? []).map((c) => c.ro_id)), [proposal])
 
   const runPlan = (pins: Parameters<typeof propose.mutate>[0] = [], note: string | null = null) => {
     setPinNote(note)
@@ -295,13 +295,26 @@ export function ControlTowerPage() {
   const pxPerHour = ZOOM_PX[zoom]
   const loaded = !!board
 
-  // Keep "now" in view: a third of the way across when zoomed in.
+  // Keep "now" in view: a third of the way across when zoomed in (unless a job is open).
   useEffect(() => {
     const el = scroller.current
-    if (!el || !loaded || pxPerHour == null) return
+    if (!el || !loaded || pxPerHour == null || selectedId) return
     const x = 156 + ((clock - DAY_START) / 60) * pxPerHour
     el.scrollTo({ left: Math.max(0, x - el.clientWidth / 3), behavior: "smooth" })
-  }, [pxPerHour, loaded, clock])
+  }, [pxPerHour, loaded, clock, selectedId])
+  // An opened job comes into view, with when its part is needed and when it can be ready.
+  useEffect(() => {
+    const el = scroller.current
+    const ro = selectedId ? board?.repair_orders.find((r) => r.id === selectedId) : undefined
+    if (!el || !ro || ro.start == null || ro.end == null || pxPerHour == null) return
+    const risk = board?.risks.find((r) => r.ro_id === ro.id)
+    const times = [ro.start, ro.end, risk?.need_by, ...(risk?.parts.map((p) => p.earliest_ready) ?? [])].filter((v): v is number => v != null)
+    const x = (t: number) => 156 + ((t - DAY_START) / 60) * pxPerHour
+    const lo = x(Math.min(...times)) - 40
+    const hi = x(Math.max(...times)) + 40
+    if (lo >= el.scrollLeft + 156 && hi <= el.scrollLeft + el.clientWidth) return
+    el.scrollTo({ left: Math.max(0, lo - 156 - 24), behavior: "smooth" })
+  }, [selectedId, pxPerHour, board])
   const risks = board?.risks ?? []
   const red = risks.filter((r) => r.level === "red").length
   const atStake = risks.reduce((s, r) => s + r.cost_of_delay, 0)
@@ -374,7 +387,9 @@ export function ControlTowerPage() {
                 <span className="ring-ai inline-flex h-5 items-center gap-1 rounded-sm px-1.5 text-2xs font-medium text-foreground">
                   <AiMark className="size-3" /> Preview
                 </span>
-                <span className="truncate">Outlined jobs change. Dashed boxes show where they were.</span>
+                <span className="truncate">
+                  {ghosts.length ? "Outlined jobs change. Dashed boxes show where they were." : highlight.size ? "Outlined jobs get their parts a new way; nobody's slot moves." : "Nothing on the board moves."}
+                </span>
               </div>
             ) : (
               <Legend />

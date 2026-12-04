@@ -48,11 +48,18 @@ function Metric({
   return (
     <div className="rounded-md border border-border bg-surface px-3 py-2">
       <div className="text-2xs text-fg-3">{label}</div>
-      <div className="mt-1 flex items-baseline gap-1.5 font-mono text-sm tabular">
-        <span className="text-fg-3 line-through decoration-fg-4">{format(before)}</span>
-        <ArrowRightIcon className="size-3 text-fg-4" />
-        <span className={cn("font-medium", improved ? "text-ok" : worse ? "text-warn" : "text-foreground")}>{format(after)}</span>
-      </div>
+      {format(before) === format(after) ? (
+        <div className="mt-1 flex items-baseline gap-1.5 font-mono text-sm tabular">
+          <span className="font-medium text-foreground">{format(after)}</span>
+          <span className="font-sans text-2xs text-fg-3">no change</span>
+        </div>
+      ) : (
+        <div className="mt-1 flex items-baseline gap-1.5 font-mono text-sm tabular">
+          <span className="text-fg-3 line-through decoration-fg-4">{format(before)}</span>
+          <ArrowRightIcon className="size-3 text-fg-4" />
+          <span className={cn("font-medium", improved ? "text-ok" : worse ? "text-warn" : "text-foreground")}>{format(after)}</span>
+        </div>
+      )}
     </div>
   )
 }
@@ -147,7 +154,7 @@ export function PlanPanel({
           <AiMark className="size-4" />
           <h2 className="text-sm font-semibold text-foreground">Proposed plan</h2>
           <span className="ml-auto font-mono text-2xs text-fg-3 tabular">
-            {plan.solver === "greedy" ? "fallback" : plan.solve_status} · {(plan.solve_ms / 1000).toFixed(1)} s
+            {plan.solver === "greedy" ? "Quick fallback" : plan.solve_status === "optimal" ? "Best possible plan" : "Best found in time"} · {(plan.solve_ms / 1000).toFixed(1)} s
           </span>
           <Button variant="ghost" size="icon-sm" onClick={onDiscard} aria-label="Discard plan">
             <XIcon />

@@ -22,7 +22,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       theme={theme}
       className="toaster group"
-      position={narrow || story ? "top-center" : "bottom-center"}
+      position={narrow || story ? "top-center" : "bottom-right"}
       icons={{
         success: <CheckCircleIcon weight="fill" className="size-4 text-ok" />,
         info: <InfoIcon weight="fill" className="size-4 text-info" />,

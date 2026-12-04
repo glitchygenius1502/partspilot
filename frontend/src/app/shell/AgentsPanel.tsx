@@ -97,7 +97,7 @@ function AgentSection({ agent, storeName }: { agent: AgentProfile; storeName: st
         </div>
         <div className="flex gap-2">
           <dt className="flex w-20 shrink-0 items-center gap-1 text-fg-3">
-            <ShieldCheckIcon className="size-3.5" /> May
+            <ShieldCheckIcon className="size-3.5" /> Can
           </dt>
           <dd className="min-w-0 text-fg-2">
             {agent.may} <span className="text-fg-3">({storeName}'s policy)</span>

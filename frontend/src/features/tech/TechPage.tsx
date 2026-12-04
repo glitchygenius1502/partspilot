@@ -1,6 +1,7 @@
 import {
   ArrowCircleRightIcon,
   ArrowsLeftRightIcon,
+  ProhibitIcon,
   BarcodeIcon,
   CarIcon,
   CheckCircleIcon,
@@ -108,13 +109,20 @@ function PartRow({ part, roId, t, canFlag }: { part: TechPart; roId: string; t: 
             {chip.icon}
             {chip.text}
           </span>
-          {canFlag && part.state === "staged" && part.bin && (
-            <button type="button" className="text-fg-3 underline-offset-2 hover:text-danger hover:underline" disabled={empty.isPending} onClick={flag}>
-              {t("part.binEmpty")}
-            </button>
-          )}
         </div>
       </div>
+      {canFlag && part.state === "staged" && part.bin && (
+        <button
+          type="button"
+          className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg text-fg-4 transition-colors hover:bg-danger-soft hover:text-danger focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          disabled={empty.isPending}
+          onClick={flag}
+          aria-label={`${t("part.binEmpty")} ${part.bin}`}
+          title={t("part.binEmpty")}
+        >
+          <ProhibitIcon className="size-4" />
+        </button>
+      )}
     </li>
   )
 }

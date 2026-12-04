@@ -15,7 +15,7 @@ const badgeVariants = cva(
         danger: "bg-danger-soft text-danger",
         info: "bg-info-soft text-info",
         outline: "border-border-strong text-fg-2",
-        ai: "ring-ai text-foreground",
+        ai: "border-[color-mix(in_oklab,var(--ai-2)_45%,transparent)] bg-[color-mix(in_oklab,var(--ai-2)_9%,transparent)] text-foreground", // the full gradient ring is kept for live drafts and Ask
         secondary: "bg-surface-3 text-foreground",
         destructive: "bg-danger-soft text-danger",
         ghost: "text-fg-3 hover:bg-surface-2",

@@ -107,7 +107,7 @@ function PersonaRow({
               {persona.title} · {STORE_LABEL[persona.store_id] ?? persona.store_id}
             </span>
           </span>
-          <span className="mt-0.5 block text-sm text-fg-3 sm:truncate">{persona.description}</span>
+          <span className="mt-0.5 line-clamp-2 block text-sm text-fg-3">{persona.description}</span>
         </span>
         {pending ? (
           <span className="relative flex items-center gap-2 text-sm text-brand-ink">

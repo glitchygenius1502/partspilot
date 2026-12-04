@@ -4,6 +4,7 @@ import { BAY_TYPE_LABEL, BayTypeIcon } from "@/components/domain/BayTypeIcon"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { Assignment, Bay, RepairOrder, RiskItem, Technician } from "@/lib/api/types"
 import { fmtClock, fmtDuration, fmtHourTick } from "@/lib/time"
+import { useLinked } from "@/lib/linked"
 import { cn } from "@/lib/utils"
 
 import { JobBlock } from "./JobBlock"
@@ -18,6 +19,54 @@ function techTint(id: string): string {
   let h = 0
   for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0
   return TINTS[h % TINTS.length] ?? TINTS[0]!
+}
+
+/**
+ * The agent's reasoning, drawn where it matters: when the part is needed, when it can be ready,
+ * and the gap between them, on the job's own row. Shown for the RO a person is pointing at or
+ * has open, so the board stays calm otherwise. (The same facts are in the radar's text.)
+ */
+function RiskTrace({ risk }: { risk: RiskItem }) {
+  const need = risk.need_by
+  if (need == null) return null
+  const waiting = risk.parts.filter((p) => p.coverage !== "issued" && p.coverage !== "available")
+  const readies = waiting.map((p) => p.earliest_ready).filter((t): t is number => t != null)
+  const ready = readies.length ? Math.max(...readies) : null
+  const part = waiting.find((p) => p.earliest_ready === ready) ?? waiting[0]
+  const spare = ready != null ? need - ready : null
+  const ok = spare != null && spare >= 0
+  const [from, to] = ready != null ? [Math.min(ready, need), Math.max(ready, need)] : [need, need]
+  const tag = "absolute -top-2.5 -translate-x-1/2 rounded-full px-1.5 py-px font-mono text-[0.625rem] leading-4 font-medium whitespace-nowrap shadow-float"
+  return (
+    <div className="pointer-events-none absolute inset-0 z-[3]" aria-hidden="true">
+      {ready != null && (
+        <>
+          <div
+            className={cn("absolute top-1/2 h-0.5 -translate-y-1/2 rounded-full", ok ? "bg-ok/80" : "bg-danger/80")}
+            style={{ left: `${pct(from)}%`, width: `${pct(to) - pct(from)}%` }}
+          />
+          <span
+            className={cn("absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full px-1.5 py-px font-mono text-[0.625rem] leading-4 font-semibold whitespace-nowrap shadow-float", ok ? "bg-ok text-background" : "bg-danger text-background")}
+            style={{ left: `${(pct(from) + pct(to)) / 2}%` }}
+          >
+            {ok ? `${fmtDuration(spare ?? 0)} spare` : `${fmtDuration(-(spare ?? 0))} late`}
+          </span>
+          <div className="absolute inset-y-0 w-0 border-l-2 border-dashed border-ai-1" style={{ left: `${pct(ready)}%` }}>
+            <span className={cn(tag, "bg-ai-1 text-white")}>
+              {part?.description ? `${part.description.split(" ").slice(0, 3).join(" ").toLowerCase()} ` : ""}
+              {fmtClock(ready).replace(/\s?[AP]M$/, "")}
+            </span>
+          </div>
+        </>
+      )}
+      <div className={cn("absolute inset-y-0 w-0 border-l-2", ok ? "border-ok" : "border-danger")} style={{ left: `${pct(need)}%` }}>
+        <span className={cn(tag, ok ? "bg-surface text-ok ring-1 ring-ok/50" : "bg-surface text-danger ring-1 ring-danger/50")}>
+          need {fmtClock(need).replace(/\s?[AP]M$/, "")}
+          {ready == null && " · no source yet"}
+        </span>
+      </div>
+    </div>
+  )
 }
 
 export function BayBoard({
@@ -79,6 +128,10 @@ export function BayBoard({
     return map
   }, [techs])
   const nowVisible = clock >= DAY_START && clock <= DAY_END
+  const pointed = useLinked((st) => st.ro)
+  const focusId = pointed ?? selectedId
+  const focusRisk = focusId ? risks.get(focusId) : undefined
+  const focusBay = focusRisk && focusRisk.level !== "green" ? ros.find((r) => r.id === focusId)?.bay_id : undefined
   const ref = useRef<HTMLDivElement>(null)
   const [fitWidth, setFitWidth] = useState(900)
   useEffect(() => {
@@ -256,6 +309,7 @@ export function BayBoard({
                     </span>
                   </div>
                 )}
+                {focusRisk && focusBay === bay.id && <RiskTrace risk={focusRisk} />}
                 {(byBay.get(bay.id) ?? []).map((ro) => (
                   <JobBlock
                     key={ro.id}
@@ -278,7 +332,7 @@ export function BayBoard({
         })}
 
         {nowVisible && (
-          <div className="pointer-events-none absolute inset-y-0 right-0 z-10" style={{ left: LABEL_W }} aria-hidden="true">
+          <div className="pointer-events-none absolute inset-y-0 right-0 z-[1]" style={{ left: LABEL_W }} aria-hidden="true">
             <div className="absolute inset-y-0 w-px bg-brand shadow-[0_0_10px_1px_color-mix(in_oklab,var(--brand)_70%,transparent)]" style={{ left: `${pct(clock)}%` }} />
           </div>
         )}

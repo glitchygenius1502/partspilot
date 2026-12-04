@@ -100,7 +100,7 @@ function Stock({ row }: { row: NetworkAvailability | undefined }) {
     <span className="font-mono tabular">
       <span className="text-foreground">{row.on_hand}</span>
       <span className="text-fg-3"> on hand</span>
-      {row.shareable > 0 && <span className="text-ok"> · {row.shareable} to spare</span>}
+      {row.shareable > 0 && <span className="block text-2xs text-ok">{row.shareable} to spare</span>}
     </span>
   )
 }
@@ -369,7 +369,7 @@ export function NetworkPage() {
                   {(stock ?? []).map((r) => (
                     <tr key={r.store_id}>
                       <td className="py-2 text-foreground">{r.store_name.replace("Summit Auto ", "")}</td>
-                      <td className="py-2 text-right font-mono text-fg-3 tabular">{r.distance_mi ? r.distance_mi.toFixed(1) : "—"}</td>
+                      <td className="py-2 pr-6 text-right font-mono text-fg-3 tabular">{r.distance_mi ? r.distance_mi.toFixed(1) : "—"}</td>
                       <td className="py-2 text-right text-xs">
                         <Stock row={r} />
                       </td>

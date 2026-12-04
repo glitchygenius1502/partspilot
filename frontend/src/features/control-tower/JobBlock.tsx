@@ -109,7 +109,7 @@ export function JobBlock({
             onSelect(ro.id)
           }}
           className={cn(
-            "absolute top-1 bottom-1 flex min-w-0 flex-col justify-center overflow-hidden rounded-md border text-left shadow-[inset_0_1px_0_color-mix(in_oklab,white_7%,transparent)] transition-[border-color,background-color,box-shadow] duration-150",
+            "absolute top-1 bottom-1 z-[2] flex min-w-0 flex-col justify-center overflow-hidden rounded-md border text-left shadow-[inset_0_1px_0_color-mix(in_oklab,white_7%,transparent)] transition-[border-color,background-color,box-shadow] duration-150",
             "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
             STATUS_STYLE[ro.status] ?? STATUS_STYLE.scheduled,
             flagged && ro.status !== "waiting_on_parts" && (risk.level === "red" ? "border-danger/70" : "border-warn/70"),

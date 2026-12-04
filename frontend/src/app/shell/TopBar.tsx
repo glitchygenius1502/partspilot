@@ -25,7 +25,7 @@ import { useUi, useViewStoreId } from "@/lib/ui"
 const LIVE: Record<LiveStatus, { label: string; tone: Tone; detail: string }> = {
   idle: { label: "Offline", tone: "neutral", detail: "Not connected" },
   connecting: { label: "Connecting", tone: "warn", detail: "Opening the live feed" },
-  live: { label: "Live", tone: "ok", detail: "Receiving events in real time" },
+  live: { label: "Connected", tone: "ok", detail: "Receiving events in real time" },
   reconnecting: { label: "Reconnecting", tone: "warn", detail: "Connection dropped, retrying" },
   closed: { label: "Disconnected", tone: "danger", detail: "Session ended. Start a new one." },
 }

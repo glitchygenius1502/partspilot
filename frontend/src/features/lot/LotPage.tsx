@@ -185,7 +185,7 @@ function LotPageScreen() {
               send()
             }}
           >
-            <Input value={text} onChange={(e) => setText(e.target.value.slice(0, 280))} placeholder={t("lot.example")} aria-label={t("lot.typed")} className="h-11" />
+            <Input value={text} onChange={(e) => setText(e.target.value.slice(0, 280))} placeholder={`${t("lot.typed")}…`} aria-label={t("lot.typed")} className="h-11" />
             <Button type="submit" size="icon" className="size-11" aria-label={t("lot.send")} disabled={!text.trim() || busy}>
               <ArrowUpIcon weight="bold" />
             </Button>
