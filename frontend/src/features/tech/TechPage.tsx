@@ -49,7 +49,8 @@ function nextText(n: TechNext, t: T): string {
   const at = n.at != null ? fmtClock(n.at) : ""
   const part = (n.part ?? "").toLowerCase()
   const line = (n.line ?? "").toLowerCase()
-  const text = t(`next.${n.kind}` as Key, { at, part, line, bins: n.bins.join(", ") })
+  const said = t(`next.${n.kind}` as Key, { at, part, line, bins: n.bins.join(", ") })
+  const text = said.charAt(0).toUpperCase() + said.slice(1) // the part's name can start the sentence
   return n.pinned ? `${text} ${t("next.pinned")}` : text
 }
 

@@ -298,8 +298,9 @@ def evaluate_ro(world: World, ro: RepairOrder, now: Minute, checkpoint: Checkpoi
         headline = f"{worst.description}: transfer awaiting approval"
     elif worst.coverage == "short":
         headline = f"{worst.description} short"
-    elif worst.coverage == "inbound":
-        headline = f"{worst.description} may arrive late"
+    elif worst.coverage == "inbound":  # wording only: a sure miss doesn't say "may"
+        late = "arrives too late" if worst.p_not_ready >= 0.95 else "may arrive late"
+        headline = f"{worst.description} {late}"
     else:
         headline = f"Verify {lower_first(worst.description)} on the shelf"
 
