@@ -4,6 +4,7 @@ import { useState } from "react"
 
 import { AiMark } from "@/components/brand/AiMark"
 import { EmptyState } from "@/components/common/EmptyState"
+import { Aurora } from "@/components/brand/Backdrop"
 import { PAGE_BODY } from "@/components/common/page"
 import { PageHeader } from "@/components/common/PageHeader"
 import { Button } from "@/components/ui/button"
@@ -339,30 +340,55 @@ export function ImpactPage() {
       <PageHeader title="Impact" meta="The same day, with and without PartsPilot" />
       <div className="min-h-0 flex-1 overflow-auto">
         <div className={cn(PAGE_BODY, "space-y-8")}>
-          <section data-tour="impact-hero" aria-labelledby="hero" className="flex flex-wrap items-end justify-between gap-6 border-b border-border pb-6">
-            <div>
-              <h2 id="hero" className="text-sm text-fg-3">
-                Extra labor gross profit per store, per year
-              </h2>
-              {report?.annual_labor_gp ? (
-                <>
-                  <div className="mt-1 text-5xl font-semibold tracking-tight text-foreground">
-                    +{usd.format(report.annual_labor_gp.mean)}
-                  </div>
-                  <p className="mt-1.5 text-sm text-fg-3">
-                    {gp && `+${usd.format(gp.mean)} a day on average (95% CI ${usd.format(gp.ci95[0])} to ${usd.format(gp.ci95[1])}) across ${report.days} simulated days.`}
-                  </p>
-                </>
-              ) : isLoading ? (
-                <Skeleton className="mt-2 h-12 w-64" />
-              ) : (
-                <p className="mt-2 text-sm text-fg-3">The many-days report hasn't been generated yet.</p>
-              )}
+          <section
+            data-tour="impact-hero"
+            aria-labelledby="hero"
+            className="glass relative overflow-hidden rounded-3xl p-7 shadow-[0_30px_80px_-40px_rgb(0_0_0/0.7)]"
+          >
+            <Aurora intensity={0.6} />
+            <div className="relative flex flex-wrap items-end justify-between gap-8">
+              <div>
+                <h2 id="hero" className="text-sm text-fg-2">
+                  Extra labor gross profit per store, per year
+                </h2>
+                {report?.annual_labor_gp ? (
+                  <>
+                    <div className="mt-2 text-[clamp(3rem,6vw,4.75rem)] leading-none font-semibold tracking-[-0.045em] tabular">
+                      <span className="text-grad">+{usd.format(report.annual_labor_gp.mean)}</span>
+                    </div>
+                    <p className="mt-3 text-sm text-fg-2">
+                      {gp && `+${usd.format(gp.mean)} a day on average (95% CI ${usd.format(gp.ci95[0])} to ${usd.format(gp.ci95[1])}) across ${report.days} simulated days.`}
+                    </p>
+                    <ul className="mt-5 flex flex-wrap gap-2 text-xs">
+                      {(() => {
+                        const days = report.per_day.filter((d) => (d.partspilot_labor_gross_profit ?? 0) > (d.reactive_labor_gross_profit ?? 0)).length
+                        const kept = [report.policies.reactive.promise_kept_rate, report.policies.partspilot.promise_kept_rate]
+                        const stalls = [report.policies.reactive.stalls, report.policies.partspilot.stalls]
+                        return [
+                          `Ahead on ${days} of ${report.days} days`,
+                          kept[0]?.n && kept[1]?.n ? `Promises kept ${pct(kept[0].mean)} → ${pct(kept[1].mean)}` : null,
+                          stalls[0]?.n && stalls[1]?.n ? `Stalls a day ${stalls[0].mean.toFixed(1)} → ${stalls[1].mean.toFixed(1)}` : null,
+                        ]
+                          .filter(Boolean)
+                          .map((t) => (
+                            <li key={t} className="rounded-full border border-[var(--glass-line)] bg-surface/60 px-3 py-1 font-medium text-foreground">
+                              {t}
+                            </li>
+                          ))
+                      })()}
+                    </ul>
+                  </>
+                ) : isLoading ? (
+                  <Skeleton className="mt-2 h-14 w-72" />
+                ) : (
+                  <p className="mt-2 text-sm text-fg-3">The many-days report hasn't been generated yet.</p>
+                )}
+              </div>
+              <p className="flex max-w-xs items-start gap-2 text-xs leading-relaxed text-fg-2">
+                <InfoIcon className="mt-0.5 size-4 shrink-0" />
+                Computed by simulation, not assumed: every day is played twice with the same appointments, stock, surprises and people.
+              </p>
             </div>
-            <p className="flex max-w-sm items-start gap-2 text-xs leading-relaxed text-fg-3">
-              <InfoIcon className="mt-0.5 size-4 shrink-0" />
-              Computed by simulation, not assumed: every day is played twice with the same appointments, stock, surprises and people.
-            </p>
           </section>
 
           <section aria-labelledby="today-h" className="space-y-3">

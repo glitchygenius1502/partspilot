@@ -30,7 +30,12 @@ function AppShellScreen() {
       <div className={cn("flex min-w-0 flex-1 flex-col transition-[padding] duration-200", agentOpen && "xl:pr-[440px]")}>
         <TopBar />
         <ReconnectBanner />
-        <main id="main" className="min-h-0 flex-1 overflow-auto">
+        <main id="main" className="relative min-h-0 flex-1 overflow-auto">
+          {/* a faint glow at the top of every page, behind its frosted header */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-80 bg-[radial-gradient(55%_100%_at_22%_0%,color-mix(in_oklab,var(--brand)_9%,transparent),transparent_75%),radial-gradient(45%_90%_at_88%_0%,color-mix(in_oklab,var(--ai-1)_7%,transparent),transparent_75%)]"
+          />
           <Outlet />
         </main>
       </div>

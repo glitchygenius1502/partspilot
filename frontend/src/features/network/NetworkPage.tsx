@@ -15,6 +15,9 @@ import { fmtClock } from "@/lib/time"
 import { QueryError } from "@/components/common/QueryError"
 import { cn } from "@/lib/utils"
 
+/** SVG animations ignore the reduced-motion CSS rule, so they check the preference themselves. */
+const CALM = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+
 const W = 1000
 const H = 620
 const PAD = 90
@@ -149,6 +152,10 @@ export function NetworkPage() {
                 <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
                   <circle cx="1" cy="1" r="1" fill="var(--border-strong)" />
                 </pattern>
+              <radialGradient id="node-halo">
+                  <stop offset="0%" stopColor="var(--brand)" stopOpacity="0.35" />
+                  <stop offset="100%" stopColor="var(--brand)" stopOpacity="0" />
+                </radialGradient>
               </defs>
               <rect width={W} height={H} fill="url(#dots)" opacity="0.55" />
               {/* Roads from your store, with driving distance */}
@@ -222,7 +229,14 @@ export function NetworkPage() {
                     onMouseLeave={() => setHover(null)}
                     className="cursor-default"
                   >
-                    {s.is_you && <circle r={22} fill="var(--brand)" opacity={0.12} />}
+                    {/* a soft halo for the group's stores; yours breathes */}
+                    {s.in_group && <circle r={s.is_you ? 30 : 20} fill="url(#node-halo)" />}
+                    {s.is_you && !CALM && (
+                      <circle r={16} fill="none" stroke="var(--brand)" strokeOpacity={0.5} strokeWidth={1.5}>
+                        <animate attributeName="r" values="14;26;14" dur="3.2s" repeatCount="indefinite" />
+                        <animate attributeName="stroke-opacity" values="0.55;0;0.55" dur="3.2s" repeatCount="indefinite" />
+                      </circle>
+                    )}
                     <circle
                       r={s.is_you ? 11 : 9}
                       fill={s.in_group ? "var(--brand)" : "var(--surface)"}

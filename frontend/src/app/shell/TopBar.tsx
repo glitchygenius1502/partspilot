@@ -83,7 +83,7 @@ export function TopBar() {
   const setCommandOpen = useUi((s) => s.setCommandOpen)
 
   return (
-    <header className="@container flex h-12 shrink-0 items-center gap-3 border-b border-border bg-surface px-3">
+    <header className="@container relative z-10 flex h-12 shrink-0 items-center gap-3 border-b border-[var(--glass-line)] bg-surface/80 px-3 backdrop-blur-xl">
       <StoreSwitcher />
       <div className="flex flex-1 justify-center">
         <ClockControl />
@@ -107,7 +107,7 @@ export function TopBar() {
         variant="outline"
         size="sm"
         data-tour="ask"
-        className="shrink-0 gap-2"
+        className="ring-ai shrink-0 gap-2 border-transparent transition-shadow hover:shadow-[0_0_24px_-8px_var(--ai-2)]"
         onClick={() => useAgent.getState().toggle()}
         aria-keyshortcuts="Meta+J"
       >

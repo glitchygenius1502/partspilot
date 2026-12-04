@@ -1,10 +1,11 @@
-import { CheckIcon, EyeSlashIcon, MagnifyingGlassIcon, PackageIcon, TruckIcon, XIcon } from "@phosphor-icons/react"
+import { ArrowDownLeftIcon, ArrowUpRightIcon, CheckIcon, EyeSlashIcon, HourglassMediumIcon, ListChecksIcon, MagnifyingGlassIcon, PackageIcon, ShoppingCartIcon, TruckIcon, XIcon } from "@phosphor-icons/react"
 import { useMemo, useState } from "react"
 import { toast } from "sonner"
 
 import { AiAttribution } from "@/components/brand/AiMark"
 import { EmptyState } from "@/components/common/EmptyState"
 import { PageHeader } from "@/components/common/PageHeader"
+import { Stat } from "@/components/common/Stat"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -22,17 +23,6 @@ import { useDecideTransfer, useNetworkPart, useOrders, useTransfers } from "@/li
 import { fmtClock, usd2 } from "@/lib/time"
 import { useViewStoreId } from "@/lib/ui"
 import { cn } from "@/lib/utils"
-
-function Kpi({ label, value, tone }: { label: string; value: number; tone?: "warn" | "info" }) {
-  return (
-    <div className="flex min-w-[150px] flex-col border-r border-border px-5 py-2.5">
-      <span className="text-2xs font-medium tracking-wide text-fg-3 uppercase">{label}</span>
-      <span className={cn("font-mono text-lg font-medium tabular", value && tone === "warn" ? "text-warn" : value && tone === "info" ? "text-info" : "text-foreground")}>
-        {value}
-      </span>
-    </div>
-  )
-}
 
 function SupplyCard({ x, names, canDecide }: { x: TransferRequest; names: Record<string, string>; canDecide: boolean }) {
   const decide = useDecideTransfer()
@@ -180,11 +170,11 @@ export function PartsDeskPage() {
     <div className="flex h-full min-h-0 flex-col">
       <PageHeader title="Parts Desk" meta={store ? `${store.short_name} · transfers, orders and network stock` : undefined} />
       <div className="flex shrink-0 border-b border-border bg-surface">
-        <Kpi label="Waiting on you" value={waiting.length} tone="warn" />
-        <Kpi label="Going out" value={outbound.length} tone="info" />
-        <Kpi label="Coming in" value={inbound.length} tone="info" />
-        <Kpi label="Vendor orders today" value={orders?.length ?? 0} />
-        {ownStore && <Kpi label="Bins to count" value={openChecks.length} tone="warn" />}
+        <Stat icon={HourglassMediumIcon} label="Waiting on you" value={String(waiting.length)} tone={waiting.length ? "warn" : undefined} />
+        <Stat icon={ArrowUpRightIcon} label="Going out" value={String(outbound.length)} />
+        <Stat icon={ArrowDownLeftIcon} label="Coming in" value={String(inbound.length)} />
+        <Stat icon={ShoppingCartIcon} label="Vendor orders today" value={String(orders?.length ?? 0)} />
+        {ownStore && <Stat icon={ListChecksIcon} label="Bins to count" value={String(openChecks.length)} tone={openChecks.length ? "warn" : undefined} />}
       </div>
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-5 overflow-auto p-5">
         <section data-tour="requests" aria-label="Requests from other stores" className="min-w-0">

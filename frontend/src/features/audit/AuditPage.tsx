@@ -62,6 +62,33 @@ function matches(e: AuditEntry, f: Filter, q: string) {
   return hay.includes(q.toLowerCase())
 }
 
+/** The last few entries as linked blocks: each carries the hash of the one before it. */
+function ChainLinks({ entries, brokenAt }: { entries: { seq: number; hash: string }[]; brokenAt: number | null | undefined }) {
+  const last = [...entries].sort((a, b) => a.seq - b.seq).slice(-7)
+  return (
+    <ol className="flex w-full items-center gap-1 overflow-x-auto pt-2" aria-label="The latest entries, each linked to the one before">
+      {last.map((e, i) => {
+        const bad = brokenAt != null && e.seq >= brokenAt
+        return (
+          <li key={e.seq} className="flex items-center gap-1">
+            {i > 0 && (
+              <span aria-hidden="true" className={cn("h-px w-6", bad ? "border-t border-dashed border-danger" : "bg-ok/50")} />
+            )}
+            <span
+              className={cn(
+                "rounded-lg border px-2 py-1 font-mono text-2xs whitespace-nowrap tabular",
+                bad ? "border-danger/50 bg-danger-soft text-danger" : "border-ok/30 bg-surface/70 text-fg-2"
+              )}
+            >
+              <span className="text-fg-3">#{e.seq}</span> {short(e.hash)}
+            </span>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
 export function AuditPage() {
   const { storeId: ownStore, persona } = useOwnStore()
   const storeId = useViewStoreId()
@@ -113,9 +140,17 @@ export function AuditPage() {
           {check && (
             <section
               aria-live="polite"
-              className={cn("flex items-start gap-3 rounded-lg border px-4 py-3.5", check.ok ? "border-ok/30 bg-ok-soft/40" : "border-danger/40 bg-danger-soft/60")}
+              className={cn(
+                "relative flex flex-wrap items-start gap-3 overflow-hidden rounded-2xl border px-5 py-4",
+                check.ok ? "border-ok/30 bg-ok-soft/40" : "border-danger/40 bg-danger-soft/60"
+              )}
             >
-              {check.ok ? <SealCheckIcon weight="fill" className="mt-0.5 size-5 text-ok" /> : <SealWarningIcon weight="fill" className="mt-0.5 size-5 text-danger" />}
+              <span
+                aria-hidden="true"
+                className={cn("grid size-10 shrink-0 place-items-center rounded-xl", check.ok ? "bg-ok-soft text-ok shadow-[0_0_24px_-6px_var(--ok)]" : "bg-danger-soft text-danger shadow-[0_0_24px_-6px_var(--danger)]")}
+              >
+                {check.ok ? <SealCheckIcon weight="fill" className="size-6" /> : <SealWarningIcon weight="fill" className="size-6" />}
+              </span>
               <div className="min-w-0 flex-1">
                 <div className={cn("text-sm font-medium", check.ok ? "text-ok" : "text-danger")}>
                   {check.ok ? "Chain intact" : `Chain broken at entry #${check.broken_at}`}
@@ -130,6 +165,7 @@ export function AuditPage() {
                 <div className="text-2xs text-fg-3">Head</div>
                 <div className="font-mono text-xs text-fg-2">{short(check.head)}</div>
               </div>
+              {page && page.entries.length > 1 && <ChainLinks entries={page.entries} brokenAt={check.ok ? null : check.broken_at} />}
             </section>
           )}
 

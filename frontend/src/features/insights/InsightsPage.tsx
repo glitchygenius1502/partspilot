@@ -28,7 +28,7 @@ function Kpi({ label, value, note }: { label: string; value: string; note: strin
   return (
     <div className="min-w-0 flex-1 border-r border-border px-5 py-3 last:border-r-0">
       <div className="text-2xs font-medium tracking-wide text-fg-3 uppercase">{label}</div>
-      <div className="mt-0.5 font-mono text-2xl font-semibold text-foreground tabular">{value}</div>
+      <div className="mt-1 font-mono text-[1.75rem] leading-8 font-semibold tracking-[-0.04em] text-foreground tabular">{value}</div>
       <div className="truncate text-xs text-fg-3">{note}</div>
     </div>
   )
@@ -36,10 +36,12 @@ function Kpi({ label, value, note }: { label: string; value: string; note: strin
 
 function Section({ icon, title, note, children }: { icon: React.ReactNode; title: string; note?: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-xl border border-border bg-surface">
-      <header className="flex items-baseline gap-3 border-b border-border px-5 py-3">
-        <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground [&_svg]:size-4 [&_svg]:text-fg-3">
-          {icon}
+    <section className="overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_20px_50px_-36px_rgb(0_0_0/0.6)]">
+      <header className="flex items-center gap-3 border-b border-border px-5 py-3">
+        <h2 className="flex items-center gap-2.5 text-sm font-semibold text-foreground">
+          <span className="grid size-7 place-items-center rounded-lg bg-brand-soft text-brand-ink [&_svg]:size-4" aria-hidden="true">
+            {icon}
+          </span>
           {title}
         </h2>
         {note && <p className="truncate text-xs text-fg-3">{note}</p>}
@@ -140,6 +142,8 @@ export function InsightsPage() {
   const agingValue = d?.aging.reduce((a, s) => a + s.value, 0) ?? 0
   const better = d?.model ? 1 - d.model.brier_learned / d.model.brier_rule : 0
 
+  const maxStalls = Math.max(1, ...(d?.stocking ?? []).map((x) => x.stalls))
+  const maxWorth = Math.max(1, ...(d?.stocking ?? []).map((x) => x.value_per_year))
   return (
     <div className="flex h-full flex-col">
       <PageHeader title="Insights" meta={d ? `What ${d.history_days} days of history teach PartsPilot` : undefined} />
@@ -181,7 +185,7 @@ export function InsightsPage() {
                   </thead>
                   <tbody className="divide-y divide-border">
                     {d.stocking.map((s) => (
-                      <tr key={s.part_no}>
+                      <tr key={s.part_no} className="transition-colors hover:bg-surface-2/50">
                         <td className="py-2">
                           <div className="text-foreground">{s.description}</div>
                           <div className="font-mono text-2xs text-fg-3">{s.part_no}</div>
@@ -189,7 +193,14 @@ export function InsightsPage() {
                         <td className="py-2 text-right font-mono text-fg-2 tabular">
                           {s.days_short}/{d.history_days} days
                         </td>
-                        <td className="py-2 text-right font-mono tabular">{s.stalls}</td>
+                        <td className="py-2 text-right font-mono tabular">
+                          <span className="inline-flex items-center justify-end gap-2">
+                            <span className="h-1.5 w-16 overflow-hidden rounded-full bg-surface-3" aria-hidden="true">
+                              <span className="block h-full rounded-full bg-danger/70" style={{ width: `${(s.stalls / maxStalls) * 100}%` }} />
+                            </span>
+                            {s.stalls}
+                          </span>
+                        </td>
                         <td className="py-2 text-right font-mono text-fg-2 tabular">{s.busy_day_demand}</td>
                         <td className="py-2 text-right font-mono tabular">
                           <span className="text-fg-3">{s.keep_now} →</span> <span className="font-semibold text-foreground">{s.keep}</span>
@@ -197,7 +208,14 @@ export function InsightsPage() {
                         <td className="py-2 text-right font-mono text-fg-2 tabular">
                           {money(s.added_cost)} <span className="text-fg-4">({money(s.holding_per_year)}/yr)</span>
                         </td>
-                        <td className="py-2 text-right font-mono font-medium text-ok tabular">{money(s.value_per_year)}/yr</td>
+                        <td className="py-2 text-right font-mono font-medium text-ok tabular">
+                          <span className="inline-flex items-center justify-end gap-2">
+                            <span className="h-1.5 w-16 overflow-hidden rounded-full bg-surface-3" aria-hidden="true">
+                              <span className="block h-full rounded-full bg-ok/70" style={{ width: `${(s.value_per_year / maxWorth) * 100}%` }} />
+                            </span>
+                            {money(s.value_per_year)}/yr
+                          </span>
+                        </td>
                       </tr>
                     ))}
                   </tbody>

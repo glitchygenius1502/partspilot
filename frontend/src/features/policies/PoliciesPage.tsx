@@ -1,4 +1,19 @@
-import { CalendarCheckIcon, CaretDownIcon, CaretUpIcon, CheckIcon, FlaskIcon, LockSimpleIcon, MinusIcon, PlusIcon, ShieldCheckIcon, TrashIcon, XIcon } from "@phosphor-icons/react"
+import {
+  CalendarCheckIcon,
+  CaretDownIcon,
+  CaretUpIcon,
+  CheckIcon,
+  EyeIcon,
+  FlaskIcon,
+  HandPointingIcon,
+  LightningIcon,
+  LockSimpleIcon,
+  MinusIcon,
+  PlusIcon,
+  ShieldCheckIcon,
+  TrashIcon,
+  XIcon,
+} from "@phosphor-icons/react"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
 
@@ -393,8 +408,10 @@ export function PoliciesPage() {
                         disabled={!editable}
                         onClick={() => setTier(t.tier)}
                         className={cn(
-                          "relative flex flex-col rounded-lg border bg-surface p-4 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                          on ? "border-brand shadow-[inset_0_0_0_1px_var(--brand)]" : "border-border enabled:hover:border-border-strong",
+                          "relative flex flex-col rounded-xl border bg-surface p-4 text-left transition-[border-color,box-shadow,transform] duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                          on
+                          ? "border-brand bg-[radial-gradient(120%_80%_at_0%_0%,color-mix(in_oklab,var(--brand)_12%,transparent),transparent_70%)] shadow-[inset_0_0_0_1px_var(--brand),0_14px_44px_-18px_var(--brand)]"
+                          : "border-border enabled:hover:-translate-y-px enabled:hover:border-border-strong",
                           !editable && !on && "opacity-70"
                         )}
                       >
@@ -402,7 +419,11 @@ export function PoliciesPage() {
                           <span className={cn("grid size-4 place-items-center rounded-full border", on ? "border-brand bg-brand" : "border-border-strong")}>
                             {on && <span className="size-1.5 rounded-full bg-background" />}
                           </span>
-                          <span className="text-sm font-semibold text-foreground">{t.label}</span>
+                          {(() => {
+                          const TierIcon = t.tier === "advise" ? EyeIcon : t.tier === "assist" ? HandPointingIcon : LightningIcon
+                          return <TierIcon weight="duotone" className={cn("size-4", on ? "text-brand-ink" : "text-fg-3")} aria-hidden="true" />
+                        })()}
+                        <span className="text-sm font-semibold text-foreground">{t.label}</span>
                           {view.policy.tier === t.tier && <span className="ml-auto text-2xs text-fg-3">current</span>}
                         </span>
                         <span className="mt-2 text-xs leading-relaxed text-fg-2">{t.summary}</span>
