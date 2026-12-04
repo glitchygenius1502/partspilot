@@ -11,6 +11,7 @@ import { ApiError } from "@/lib/api/client"
 import type { Action } from "@/lib/api/types"
 import { refocusWithin, useDrafts } from "@/lib/drafts"
 import { useDecideAction, useUndoAction } from "@/lib/governance"
+import { linkProps } from "@/lib/linked"
 import { whenDone } from "@/lib/mutation"
 import { fmtClock, usd2 } from "@/lib/time"
 import { cn } from "@/lib/utils"
@@ -83,7 +84,7 @@ export function ActionCard({ action, canDecide, onFocusRo }: { action: Action; c
   }
 
   return (
-    <article ref={card} className="rounded-lg border border-warn/40 bg-surface shadow-xs" aria-label={action.summary}>
+    <article ref={card} {...linkProps(action.ro_id)} className="rounded-lg border border-warn/40 bg-surface shadow-xs" aria-label={action.summary}>
       <div className="flex items-center gap-2 px-3.5 pt-3 text-2xs text-fg-3">
         <Icon className="size-3.5 text-fg-2" />
         <span className="font-medium tracking-wide uppercase">{meta.label}</span>

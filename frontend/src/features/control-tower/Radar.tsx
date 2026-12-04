@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { RepairOrder, RiskItem } from "@/lib/api/types"
 import { fmtClock, fmtDuration, usd } from "@/lib/time"
+import { linkProps, useLinked } from "@/lib/linked"
 import { cn } from "@/lib/utils"
 
 import { CHECKPOINT_LABEL } from "./labels"
@@ -23,6 +24,7 @@ function RadarItem({
   const Icon = red ? WarningOctagonIcon : WarningIcon
   const evidence = risk.reasons.filter((r) => r.code !== "RUNWAY").slice(0, 2)
   const runway = risk.lead_minutes
+  const linked = useLinked((s) => s.ro === risk.ro_id)
   return (
     <motion.li
       layout
@@ -34,11 +36,12 @@ function RadarItem({
       <button
         type="button"
         onClick={() => onSelect(risk.ro_id)}
+        {...linkProps(risk.ro_id)}
         aria-pressed={selected}
         className={cn(
           "group relative w-full border-b border-border px-4 py-3 text-left transition-colors hover:bg-surface-2/60",
           "focus-visible:bg-surface-2 focus-visible:outline-none",
-          selected && "bg-surface-2"
+          (selected || linked) && "bg-surface-2"
         )}
       >
         <span className={cn("absolute inset-y-0 left-0 w-0.5", red ? "bg-danger" : "bg-warn")} />

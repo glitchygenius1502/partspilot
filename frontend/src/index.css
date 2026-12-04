@@ -333,6 +333,16 @@
   }
 }
 
+/* The landing hero's autoplay: how long until it plays the other side. */
+@keyframes hero-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
 /* Transfer routes on the network map: dashes flow from supplier to requester. */
 @keyframes dash {
   to {

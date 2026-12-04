@@ -275,12 +275,19 @@ for (const theme of THEMES) {
     for (const width of screen.widths ?? WIDTHS) {
       const context = await browser.newContext({ viewport: { width, height: width < 600 ? 844 : 900 }, deviceScaleFactor: 2 })
       await context.addInitScript((pref) => localStorage.setItem("pp-theme", JSON.stringify({ state: { pref }, version: 0 })), theme)
+      // The first-visit tour invitation would sit over the screens being shot.
+      await context.addInitScript(() => localStorage.setItem("pp-tour", JSON.stringify({ state: { offered: true, done: {} }, version: 0 })))
       const page = await context.newPage()
-      await screen.run(page)
-      const file = path.join(OUT, `${screen.name}-${theme}-${width}.png`)
-      await page.screenshot({ path: file, fullPage: !!screen.full })
-      console.log("shot", path.relative(process.cwd(), file))
-      await context.close()
+      try {
+        await screen.run(page)
+        const file = path.join(OUT, `${screen.name}-${theme}-${width}.png`)
+        await page.screenshot({ path: file, fullPage: !!screen.full })
+        console.log("shot", path.relative(process.cwd(), file))
+      } catch (e) {
+        console.log("skipped", screen.name, theme, width, "-", String(e.message ?? e).split("\n")[0]) // one bad screen doesn't stop the set
+      } finally {
+        await context.close()
+      }
     }
   }
 }

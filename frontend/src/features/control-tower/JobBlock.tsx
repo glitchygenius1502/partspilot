@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card"
 import type { RepairOrder, RiskItem, Technician } from "@/lib/api/types"
 import { fmtClock } from "@/lib/time"
+import { linkProps, useLinked } from "@/lib/linked"
 import { cn, initials } from "@/lib/utils"
 
 import { pct } from "./timeline"
@@ -50,6 +51,7 @@ export function JobBlock({
   const compact = pxWidth < 84
   const flagged = risk && risk.level !== "green"
   const summary = ro.lines.map((l) => l.description).join(" · ")
+  const linked = useLinked((s) => s.ro === ro.id)
   const origin = useRef<{ x: number; y: number; moved: boolean } | null>(null)
   const justDragged = useRef(false)
 
@@ -91,6 +93,7 @@ export function JobBlock({
           transition={{ type: "spring", stiffness: 420, damping: 38 }}
           type="button"
           {...pointer}
+          {...linkProps(ro.id)}
           aria-label={`RO ${ro.number}, ${ro.vehicle_label}, ${STATUS_LABEL[ro.status]}${flagged ? `, ${risk.headline}` : ""}`}
           aria-pressed={selected}
           onClick={() => {
@@ -107,6 +110,7 @@ export function JobBlock({
             flagged && ro.status !== "waiting_on_parts" && (risk.level === "red" ? "border-danger/70" : "border-warn/70"),
             selected && "ring-2 ring-brand ring-offset-1 ring-offset-surface",
             highlighted && !selected && "ring-ai shadow-[0_0_0_1px_transparent]",
+            linked && !selected && "z-20 border-brand shadow-[0_0_0_3px_color-mix(in_oklab,var(--brand)_28%,transparent),0_0_18px_color-mix(in_oklab,var(--brand)_35%,transparent)]",
             draggable && "cursor-grab active:cursor-grabbing",
             drag && "z-30 opacity-90 shadow-float",
             tiny ? "px-0" : "px-2"

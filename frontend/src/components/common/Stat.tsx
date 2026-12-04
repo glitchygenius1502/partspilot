@@ -1,18 +1,60 @@
+import { AnimatePresence, motion } from "motion/react"
+import { useEffect, useState } from "react"
+
 import { cn } from "@/lib/utils"
 
-/** A headline number in a page's stat strip: a label, the value, and a short hint. */
-export function Stat({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: "danger" | "warn" | "ok" }) {
+import { AnimatedValue, type Delta } from "./AnimatedValue"
+
+const TONE = { danger: "text-danger", warn: "text-warn", ok: "text-ok" } as const
+
+/**
+ * A headline number in a page's stat strip: a label, the value, and a short hint. The value rolls
+ * when it changes; with `better`, the change also shows for a moment as a delta, green when it
+ * moved the right way, so the effect of a re-plan is visible where the number lives.
+ */
+export function Stat({
+  label,
+  value,
+  hint,
+  tone,
+  better,
+}: {
+  label: string
+  value: string
+  hint?: string
+  tone?: keyof typeof TONE
+  better?: "up" | "down"
+}) {
+  const [delta, setDelta] = useState<(Delta & { key: number }) | null>(null)
+  useEffect(() => {
+    if (!delta) return
+    const t = window.setTimeout(() => setDelta(null), 2600)
+    return () => window.clearTimeout(t)
+  }, [delta])
+  const good = delta && better ? (better === "down" ? delta.amount < 0 : delta.amount > 0) : null
   return (
     <div className="flex min-w-[150px] flex-col justify-center border-r border-border px-5 py-2.5">
-      <span className="text-2xs font-medium tracking-wide text-fg-3 uppercase">{label}</span>
-      <span className="flex items-baseline gap-2">
-        <span
-          className={cn(
-            "font-mono text-lg font-medium tabular",
-            tone === "danger" ? "text-danger" : tone === "warn" ? "text-warn" : tone === "ok" ? "text-ok" : "text-foreground"
+      <span className="flex h-4 items-center gap-2">
+        <span className="text-2xs font-medium tracking-wide text-fg-3 uppercase">{label}</span>
+        {/* The change shows beside the label, so nothing next to the number shifts. */}
+        <AnimatePresence>
+          {delta && (
+            <motion.span
+              key={delta.key}
+              initial={{ opacity: 0, x: -4 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.25 }}
+              className={cn("rounded-xs px-1 font-mono text-[0.625rem] leading-4 font-medium tabular", good ? "bg-ok-soft text-ok" : "bg-danger-soft text-danger")}
+            >
+              {delta.text}
+            </motion.span>
           )}
-        >
-          {value}
+        </AnimatePresence>
+      </span>
+      <span className="mt-0.5 flex items-baseline gap-2">
+        <span className={cn("font-mono text-[1.375rem] leading-7 font-semibold tracking-[-0.03em] tabular", tone ? TONE[tone] : "text-foreground")}>
+          <AnimatedValue value={value} onDelta={better ? (d) => setDelta({ ...d, key: Date.now() }) : undefined} />
         </span>
         {hint && <span className="truncate text-2xs text-fg-3">{hint}</span>}
       </span>

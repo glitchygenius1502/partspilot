@@ -28,6 +28,7 @@ import { Stat } from "@/components/common/Stat"
 import { cn, isTypingTarget } from "@/lib/utils"
 
 import { BayBoard } from "./BayBoard"
+import { AgentPulse } from "./AgentPulse"
 import { MomentsMenu } from "./MomentsMenu"
 import { Radar } from "./Radar"
 import { RoPanel } from "./RoPanel"
@@ -48,7 +49,7 @@ function Legend() {
       {item("border-border-strong bg-surface-3", "Scheduled")}
       {item("border-brand/50 bg-brand-soft", "In progress")}
       {item("border-danger/60 bg-[repeating-linear-gradient(135deg,var(--danger-soft)_0_3px,transparent_3px_6px)]", "Waiting on parts")}
-      {item("border-dashed border-danger/45 bg-transparent", "Idle")}
+      {item("border-dashed border-fg-4/50 bg-transparent", "Idle")}
       {item("border-border bg-surface-2", "Done")}
     </div>
   )
@@ -357,11 +358,11 @@ export function ControlTowerPage() {
         }
       />
       <div className="flex shrink-0 overflow-x-auto border-b border-border bg-surface">
-        <Stat label="At risk" value={String(risks.length)} hint={red ? `${red} critical` : "none critical"} tone={red ? "danger" : risks.length ? "warn" : undefined} />
-        <Stat label="Idle bay-hours ahead" value={idleHours(gaps).toFixed(1)} hint={`from ${fmtClock(clock)}`} tone={gaps.length ? "warn" : undefined} />
-        <Stat label="Gross profit at stake" value={usd.format(atStake)} hint="if nothing changes" tone={atStake > 0 ? "danger" : undefined} />
-        <Stat label="Promises at risk" value={String(promisesAtRisk)} hint={`of ${open.length} open`} />
-        <div className="flex-1 border-r-0" />
+        <Stat better="down" label="At risk" value={String(risks.length)} hint={red ? `${red} critical` : "none critical"} tone={red ? "danger" : risks.length ? "warn" : undefined} />
+        <Stat better="down" label="Idle bay-hours ahead" value={idleHours(gaps).toFixed(1)} hint={`from ${fmtClock(clock)}`} tone={gaps.length ? "warn" : undefined} />
+        <Stat better="down" label="Gross profit at stake" value={usd.format(atStake)} hint="if nothing changes" tone={atStake > 0 ? "danger" : undefined} />
+        <Stat better="down" label="Promises at risk" value={String(promisesAtRisk)} hint={`of ${open.length} open`} />
+        <AgentPulse storeId={storeId} changed={board} />
       </div>
 
       <div className="grid min-h-0 flex-1 grid-cols-[300px_minmax(0,1fr)_auto]">

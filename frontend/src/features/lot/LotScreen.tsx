@@ -90,10 +90,10 @@ export function LotScreen() {
         }
       />
       <div className="flex shrink-0 overflow-x-auto border-b border-border bg-surface">
-        <Stat label="For sale" value={String(s?.by_stage.front_line ?? "…")} hint={`of ${stock.length} units`} tone="ok" />
-        <Stat label="In recon" value={String(inRecon)} hint={s ? `avg ${s.recon_days} days on the lot` : undefined} tone={inRecon ? "warn" : undefined} />
-        <Stat label="Recon queue costs" value={s ? usd.format(s.holding_cost_per_day) : "…"} hint="a day, until they're for sale" tone={s?.holding_cost_per_day ? "danger" : undefined} />
-        <Stat label="Not seen 7+ days" value={String(s?.not_seen.length ?? "…")} hint="walk past these first" tone={s?.not_seen.length ? "warn" : undefined} />
+        <Stat better="up" label="For sale" value={String(s?.by_stage.front_line ?? "…")} hint={`of ${stock.length} units`} tone="ok" />
+        <Stat better="down" label="In recon" value={String(inRecon)} hint={s ? `avg ${s.recon_days} days on the lot` : undefined} tone={inRecon ? "warn" : undefined} />
+        <Stat better="down" label="Recon queue costs" value={s ? usd.format(s.holding_cost_per_day) : "…"} hint="a day, until they're for sale" tone={s?.holding_cost_per_day ? "danger" : undefined} />
+        <Stat better="down" label="Not seen 7+ days" value={String(s?.not_seen.length ?? "…")} hint="walk past these first" tone={s?.not_seen.length ? "warn" : undefined} />
         <Stat label="Sold, awaiting prep" value={String(s?.by_stage.sold ?? 0)} hint="delivery prep (PDI)" />
         <div className="flex-1" />
       </div>

@@ -196,13 +196,13 @@ export function BayBoard({
                     <div
                       data-gap
                       key={`${g.start}`}
-                      className="absolute top-1.5 bottom-1.5 flex items-center justify-center overflow-hidden rounded-md border border-dashed border-danger/45 bg-[repeating-linear-gradient(135deg,transparent_0_5px,var(--danger-soft)_5px_7px)]"
+                      className="absolute top-1.5 bottom-1.5 flex items-center justify-center overflow-hidden rounded-md border border-dashed border-fg-4/35 bg-[repeating-linear-gradient(135deg,transparent_0_5px,color-mix(in_oklab,var(--fg-4)_13%,transparent)_5px_7px)]"
                       style={{ left: `${pct(g.start)}%`, width: `${pct(g.end) - pct(g.start)}%` }}
                       role="img"
                       aria-label={`Idle ${fmtDuration(g.end - g.start)}`}
                     >
                       {(g.end - g.start) * pxPerMinute >= 64 && (
-                        <span className="rounded-xs bg-surface/90 px-1 text-[0.625rem] font-medium whitespace-nowrap text-danger">
+                        <span className="rounded-xs bg-surface/90 px-1 text-[0.625rem] font-medium whitespace-nowrap text-fg-3">
                           Idle {fmtDuration(g.end - g.start)}
                         </span>
                       )}

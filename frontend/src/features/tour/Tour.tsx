@@ -1,5 +1,5 @@
 import { ArrowLeftIcon, ArrowRightIcon, CompassIcon, XIcon } from "@phosphor-icons/react"
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { useLocation } from "react-router"
 
 import { AiMark } from "@/components/brand/AiMark"
@@ -13,9 +13,28 @@ import { Spotlight } from "./Spotlight"
 import { tourFor, type TourDef } from "./steps"
 
 function Invitation({ tour, onStart, onSkip }: { tour: TourDef; onStart: () => void; onSkip: () => void }) {
+  // An offer, not an interruption: it never takes focus, and it steps aside the moment someone
+  // starts working (a click elsewhere, or Escape). The tour stays under Help.
+  const box = useRef<HTMLDivElement>(null)
+  const skip = useRef(onSkip)
+  skip.current = onSkip
+  useEffect(() => {
+    const away = (e: PointerEvent) => {
+      if (box.current && e.target instanceof Node && !box.current.contains(e.target)) skip.current()
+    }
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && skip.current()
+    document.addEventListener("pointerdown", away, true)
+    document.addEventListener("keydown", esc)
+    return () => {
+      document.removeEventListener("pointerdown", away, true)
+      document.removeEventListener("keydown", esc)
+    }
+  }, [])
   return (
     <div
+      ref={box}
       role="dialog"
+      aria-modal="false"
       aria-label="Take a tour"
       className="fixed right-4 bottom-4 z-[80] w-[min(340px,calc(100vw-32px))] rounded-xl border border-border bg-popover p-4 shadow-2xl motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-4"
     >
@@ -27,7 +46,7 @@ function Invitation({ tour, onStart, onSkip }: { tour: TourDef; onStart: () => v
           <p className="text-sm font-medium text-foreground">New here?</p>
           <p className="mt-0.5 text-xs text-fg-2">{tour.intro} You can skip it and find it later under Help.</p>
           <div className="mt-3 flex gap-2">
-            <Button size="sm" onClick={onStart} autoFocus>
+            <Button size="sm" onClick={onStart}>
               Take the tour
             </Button>
             <Button size="sm" variant="ghost" onClick={onSkip}>
