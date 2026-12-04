@@ -4,6 +4,7 @@ import { useState } from "react"
 
 import { AiMark } from "@/components/brand/AiMark"
 import { EmptyState } from "@/components/common/EmptyState"
+import { PAGE_BODY } from "@/components/common/page"
 import { PageHeader } from "@/components/common/PageHeader"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -321,7 +322,7 @@ function ManyDays({ report }: { report: ImpactReport }) {
             </ul>
           </div>
         </div>
-        <p className="mt-3 text-fg-3">
+        <p className="mt-3 max-w-[120ch] text-fg-3">
           {report.assumptions.economics} {report.assumptions.annualized} {report.assumptions.synthetic} Generated{" "}
           {new Date(report.generated_at).toLocaleDateString()} · {report.days} days.
         </p>
@@ -337,7 +338,7 @@ export function ImpactPage() {
     <div className="flex h-full min-h-0 flex-col">
       <PageHeader title="Impact" meta="The same day, with and without PartsPilot" />
       <div className="min-h-0 flex-1 overflow-auto">
-        <div className="mx-auto max-w-[1180px] space-y-8 px-6 py-6">
+        <div className={cn(PAGE_BODY, "space-y-8")}>
           <section data-tour="impact-hero" aria-labelledby="hero" className="flex flex-wrap items-end justify-between gap-6 border-b border-border pb-6">
             <div>
               <h2 id="hero" className="text-sm text-fg-3">

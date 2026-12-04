@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
 
 import { AiMark } from "@/components/brand/AiMark"
+import { PAGE_BODY } from "@/components/common/page"
 import { PageHeader } from "@/components/common/PageHeader"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -162,10 +163,12 @@ function Trial({ storeId, tier, rules }: { storeId: string; tier: AutonomyTier; 
   const tone = result?.mode === "auto" ? "ok" : result?.mode === "block" ? "danger" : "warn"
   return (
     <section className="rounded-lg border border-border bg-surface">
-      <header className="flex items-center gap-2 border-b border-border px-4 py-2.5">
-        <FlaskIcon className="size-4 text-fg-3" />
-        <h2 className="text-sm font-medium text-foreground">Try it</h2>
-        <span className="text-xs text-fg-3">What would PartsPilot do with these settings? Nothing is saved or sent.</span>
+      <header className="border-b border-border px-4 py-3">
+        <div className="flex items-center gap-2">
+          <FlaskIcon className="size-4 text-fg-3" />
+          <h2 className="text-sm font-medium text-foreground">Try it</h2>
+        </div>
+        <p className="mt-0.5 text-xs text-fg-3">What would PartsPilot do with these settings? Nothing is saved or sent.</p>
       </header>
       <div className="flex flex-wrap items-center gap-2 px-4 py-3">
         <Select value={type} onValueChange={(v) => setType(v as ActionType)}>
@@ -364,104 +367,109 @@ export function PoliciesPage() {
         }
       />
       <div className="min-h-0 flex-1 overflow-auto">
-        <div className="mx-auto max-w-[1080px] space-y-6 px-6 py-6">
-          <section aria-labelledby="tier-h">
-            <h2 id="tier-h" className="text-sm font-medium text-foreground">
-              How much PartsPilot does on its own
-            </h2>
-            <p className="mt-1 text-sm text-fg-3">Every action is logged and explained, whatever the mode. Customer texts always wait for a person unless a rule allows them.</p>
-            {isLoading ? (
-              <div className="mt-4 grid grid-cols-3 gap-3">
-                {[0, 1, 2].map((i) => (
-                  <Skeleton key={i} className="h-40" />
-                ))}
-              </div>
-            ) : (
-              <div role="radiogroup" aria-label="Autonomy mode" className="mt-4 grid grid-cols-3 gap-3">
-                {view?.tiers.map((t) => {
-                  const on = curTier === t.tier
-                  return (
-                    <button
-                      key={t.tier}
-                      type="button"
-                      role="radio"
-                      aria-checked={on}
-                      disabled={!editable}
-                      onClick={() => setTier(t.tier)}
-                      className={cn(
-                        "relative flex flex-col rounded-lg border bg-surface p-4 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                        on ? "border-brand shadow-[inset_0_0_0_1px_var(--brand)]" : "border-border enabled:hover:border-border-strong",
-                        !editable && !on && "opacity-70"
-                      )}
-                    >
-                      <span className="flex items-center gap-2">
-                        <span className={cn("grid size-4 place-items-center rounded-full border", on ? "border-brand bg-brand" : "border-border-strong")}>
-                          {on && <span className="size-1.5 rounded-full bg-background" />}
+        <div className={cn(PAGE_BODY, "grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px]")}>
+          <div className="min-w-0 space-y-6">
+            <section aria-labelledby="tier-h">
+              <h2 id="tier-h" className="text-sm font-medium text-foreground">
+                How much PartsPilot does on its own
+              </h2>
+              <p className="mt-1 text-sm text-fg-3">Every action is logged and explained, whatever the mode. Customer texts always wait for a person unless a rule allows them.</p>
+              {isLoading ? (
+                <div className="mt-4 grid grid-cols-3 gap-3">
+                  {[0, 1, 2].map((i) => (
+                    <Skeleton key={i} className="h-40" />
+                  ))}
+                </div>
+              ) : (
+                <div role="radiogroup" aria-label="Autonomy mode" className="mt-4 grid grid-cols-3 gap-3">
+                  {view?.tiers.map((t) => {
+                    const on = curTier === t.tier
+                    return (
+                      <button
+                        key={t.tier}
+                        type="button"
+                        role="radio"
+                        aria-checked={on}
+                        disabled={!editable}
+                        onClick={() => setTier(t.tier)}
+                        className={cn(
+                          "relative flex flex-col rounded-lg border bg-surface p-4 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                          on ? "border-brand shadow-[inset_0_0_0_1px_var(--brand)]" : "border-border enabled:hover:border-border-strong",
+                          !editable && !on && "opacity-70"
+                        )}
+                      >
+                        <span className="flex items-center gap-2">
+                          <span className={cn("grid size-4 place-items-center rounded-full border", on ? "border-brand bg-brand" : "border-border-strong")}>
+                            {on && <span className="size-1.5 rounded-full bg-background" />}
+                          </span>
+                          <span className="text-sm font-semibold text-foreground">{t.label}</span>
+                          {view.policy.tier === t.tier && <span className="ml-auto text-2xs text-fg-3">current</span>}
                         </span>
-                        <span className="text-sm font-semibold text-foreground">{t.label}</span>
-                        {view.policy.tier === t.tier && <span className="ml-auto text-2xs text-fg-3">current</span>}
-                      </span>
-                      <span className="mt-2 text-xs leading-relaxed text-fg-2">{t.summary}</span>
-                      <ul className="mt-3 space-y-1 border-t border-border pt-3">
-                        {TIER_CAN[t.tier].map(([label, yes]) => (
-                          <li key={label} className="flex items-center gap-2 text-2xs text-fg-2">
-                            {yes === true ? <CheckIcon className="size-3 text-ok" /> : yes === "some" ? <MinusIcon className="size-3 text-warn" /> : <XIcon className="size-3 text-fg-4" />}
-                            <span className={cn(yes === false && "text-fg-4")}>
-                              {label}
-                              {yes === "some" && <span className="text-fg-3"> · {TIER_SOME[t.tier]}</span>}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    </button>
-                  )
-                })}
-              </div>
-            )}
-          </section>
+                        <span className="mt-2 text-xs leading-relaxed text-fg-2">{t.summary}</span>
+                        <ul className="mt-3 space-y-1 border-t border-border pt-3">
+                          {TIER_CAN[t.tier].map(([label, yes]) => (
+                            <li key={label} className="flex items-center gap-2 text-2xs text-fg-2">
+                              {yes === true ? <CheckIcon className="size-3 text-ok" /> : yes === "some" ? <MinusIcon className="size-3 text-warn" /> : <XIcon className="size-3 text-fg-4" />}
+                              <span className={cn(yes === false && "text-fg-4")}>
+                                {label}
+                                {yes === "some" && <span className="text-fg-3"> · {TIER_SOME[t.tier]}</span>}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+            </section>
 
-          {view && <DispatcherRules value={curDispatch} onChange={setDispatch} editable={editable} tier={curTier} />}
+            {view && <DispatcherRules value={curDispatch} onChange={setDispatch} editable={editable} tier={curTier} />}
 
-          <section aria-labelledby="rules-h" className="rounded-lg border border-border bg-surface">
-            <header className="flex items-center gap-3 border-b border-border px-4 py-3">
-              <div>
-                <h2 id="rules-h" className="text-sm font-medium text-foreground">
-                  Guardrails
-                </h2>
-                <p className="mt-0.5 text-xs text-fg-3">
-                  Checked top to bottom; the first match decides. In Auto, matching actions run on their own. “Never” rules apply in every mode, even to people.
-                </p>
-              </div>
-              {curTier !== "auto" && <Badge variant="info" className="ml-auto shrink-0">Auto rules apply in Auto mode</Badge>}
-            </header>
-            <ul>
-              {curRules.map((r, i) => (
-                <RuleRow key={r.id} rule={r} index={i} editable={editable} last={i === curRules.length - 1} onChange={(x) => update(i, x)} onRemove={() => remove(i)} onMove={(d) => move(i, d)} />
-              ))}
-              {curRules.length === 0 && <li className="px-4 py-6 text-center text-sm text-fg-3">No rules. Everything needs approval.</li>}
-            </ul>
-            {editable && (
-              <div className="flex items-center gap-2 border-t border-border px-4 py-2.5">
-                <Select value={adding} onValueChange={(v) => setAdding(v as ActionType)}>
-                  <SelectTrigger size="sm" className="h-7 w-40 text-xs" aria-label="Kind of action for the new rule">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {TYPES.map((t) => (
-                      <SelectItem key={t} value={t} className="text-xs">
-                        {ACTION_TYPE[t].plural}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Button size="xs" variant="outline" onClick={add}>
-                  <PlusIcon /> Add rule
-                </Button>
-              </div>
-            )}
-          </section>
+            <section aria-labelledby="rules-h" className="rounded-lg border border-border bg-surface">
+              <header className="flex items-center gap-3 border-b border-border px-4 py-3">
+                <div>
+                  <h2 id="rules-h" className="text-sm font-medium text-foreground">
+                    Guardrails
+                  </h2>
+                  <p className="mt-0.5 text-xs text-fg-3">
+                    Checked top to bottom; the first match decides. In Auto, matching actions run on their own. “Never” rules apply in every mode, even to people.
+                  </p>
+                </div>
+                {curTier !== "auto" && <Badge variant="info" className="ml-auto shrink-0">Auto rules apply in Auto mode</Badge>}
+              </header>
+              <ul>
+                {curRules.map((r, i) => (
+                  <RuleRow key={r.id} rule={r} index={i} editable={editable} last={i === curRules.length - 1} onChange={(x) => update(i, x)} onRemove={() => remove(i)} onMove={(d) => move(i, d)} />
+                ))}
+                {curRules.length === 0 && <li className="px-4 py-6 text-center text-sm text-fg-3">No rules. Everything needs approval.</li>}
+              </ul>
+              {editable && (
+                <div className="flex items-center gap-2 border-t border-border px-4 py-2.5">
+                  <Select value={adding} onValueChange={(v) => setAdding(v as ActionType)}>
+                    <SelectTrigger size="sm" className="h-7 w-40 text-xs" aria-label="Kind of action for the new rule">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {TYPES.map((t) => (
+                        <SelectItem key={t} value={t} className="text-xs">
+                          {ACTION_TYPE[t].plural}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Button size="xs" variant="outline" onClick={add}>
+                    <PlusIcon /> Add rule
+                  </Button>
+                </div>
+              )}
+            </section>
 
-          <Trial storeId={storeId} tier={curTier} rules={curRules} />
+          </div>
+          {/* Beside the settings on wide screens, so the answer changes as you edit. */}
+          <aside aria-label="Try these settings" className="xl:sticky xl:top-6">
+            <Trial storeId={storeId} tier={curTier} rules={curRules} />
+          </aside>
         </div>
       </div>
       {canEdit && dirty && (

@@ -5,6 +5,7 @@ import { toast } from "sonner"
 
 import { AiAttribution } from "@/components/brand/AiMark"
 import { EmptyState } from "@/components/common/EmptyState"
+import { PAGE_BODY } from "@/components/common/page"
 import { PageHeader } from "@/components/common/PageHeader"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -108,7 +109,7 @@ export function AuditPage() {
         }
       />
       <div className="min-h-0 flex-1 overflow-auto">
-        <div className="mx-auto max-w-[1180px] space-y-4 px-6 py-6">
+        <div className={cn(PAGE_BODY, "space-y-4")}>
           {check && (
             <section
               aria-live="polite"

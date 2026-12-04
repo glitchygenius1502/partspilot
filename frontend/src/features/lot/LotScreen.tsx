@@ -103,7 +103,7 @@ export function LotScreen() {
           {isLoading || !view ? (
             <Skeleton className="h-96" />
           ) : (
-            <div className="mx-auto max-w-4xl space-y-4">
+            <div className="max-w-[1400px] space-y-4">
               <LotMap view={view} selected={selected} onSelect={(c) => set("car", c.stock_no)} dim={filter === "all" ? undefined : dim} zoneLabel={(_z, name, n) => `${name} · ${n}`} />
               <StageLegend stages={["front_line", "needs_recon", "recon_queued", "in_recon", "waiting_parts", "hold", "sold", "service"]} label={(st) => STAGE[st].label} />
             </div>

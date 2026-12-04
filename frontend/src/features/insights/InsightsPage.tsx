@@ -2,6 +2,7 @@ import { ArrowRightIcon, ArrowUUpLeftIcon, BrainIcon, ClockCountdownIcon, Packag
 import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
 
+import { PAGE_BODY } from "@/components/common/page"
 import { PageHeader } from "@/components/common/PageHeader"
 import { Skeleton } from "@/components/ui/skeleton"
 import { TableToggle } from "@/features/impact/charts"
@@ -158,7 +159,7 @@ export function InsightsPage() {
             <Kpi label="Aging stock" value={String(d.aging.length)} note={`${money(agingValue)} near the end of its OEM return window`} />
           </div>
 
-          <div className="mx-auto max-w-6xl space-y-5 p-5">
+          <div className={cn(PAGE_BODY, "space-y-5")}>
             {!d.covers_store && (
               <p className="rounded-lg border border-border bg-surface px-4 py-3 text-sm text-fg-2">
                 The simulated history covers Downtown, the group's main store. Aging stock below is for the whole group.
@@ -201,7 +202,7 @@ export function InsightsPage() {
                     ))}
                   </tbody>
                 </table>
-                <p className="mt-3 text-xs leading-relaxed text-fg-3">
+                <p className="mt-3 max-w-[120ch] text-xs leading-relaxed text-fg-3">
                   "Keep at least" covers the busiest day in ten. Worth up to: the stalls it would have avoided (80% of them, since a heavy day can still run out), each valued at the labor gross profit on the line it stopped and never more than the {money(d.gp_per_stall)} an average stall cost, less a year of holding cost (25% of the part's cost). PartsPilot's live sourcing already rescues most of these; stocking means there's nothing to rescue.
                 </p>
               </Section>
@@ -276,7 +277,7 @@ export function InsightsPage() {
                 title="Learned add-on rates"
                 note={`How often "while we're in there" work really turns up, learned from ${d.model.history_days} days`}
               >
-                <p className="mb-4 text-sm text-fg-2">
+                <p className="mb-4 max-w-[110ch] text-sm text-fg-2">
                   On {d.model.test_jobs} jobs the model never saw, the learned rates beat the rules of thumb by{" "}
                   <span className="font-semibold text-foreground">{pct(better)}</span> (Brier score {d.model.brier_rule.toFixed(3)} → {d.model.brier_learned.toFixed(3)}). Each RO's "Likely findings" now shows the learned rate, so the parts desk stages for what really turns up here rather than for the rule of thumb.
                 </p>

@@ -91,7 +91,7 @@ export function LandingPage() {
   return (
     <div className="min-h-dvh bg-background text-foreground">
       <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-5">
+        <div className="mx-auto flex h-14 max-w-7xl items-center gap-6 px-5">
           <Wordmark className="text-base" />
           <nav className="hidden items-center gap-5 text-sm text-fg-2 md:flex" aria-label="Sections">
             <a href="#how" className="hover:text-foreground">How it works</a>
@@ -110,7 +110,7 @@ export function LandingPage() {
       <main>
         <section className="relative overflow-hidden border-b border-border">
           <div className="hairline-grid pointer-events-none absolute inset-0 [background-size:56px_56px] opacity-50 [mask-image:radial-gradient(ellipse_at_20%_10%,black,transparent_65%)]" />
-          <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 py-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:py-24">
+          <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-5 py-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:py-24">
             <div>
               <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-xs text-fg-2">
                 <AiMark className="size-3.5" /> Service Parts Shortage Resolver · built on Tekion ARC
@@ -137,7 +137,7 @@ export function LandingPage() {
         </section>
 
         <section className="border-b border-border bg-surface">
-          <div className="mx-auto grid max-w-6xl gap-8 px-5 py-14 md:grid-cols-3">
+          <div className="mx-auto grid max-w-7xl gap-8 px-5 py-14 md:grid-cols-3">
             <div className="md:col-span-1">
               <h2 className="text-sm font-medium tracking-wide text-fg-3 uppercase">The problem</h2>
               <p className="mt-3 text-xl leading-snug font-semibold tracking-tight">
@@ -153,7 +153,7 @@ export function LandingPage() {
         </section>
 
         <section id="how" className="border-b border-border">
-          <div className="mx-auto max-w-6xl px-5 py-16">
+          <div className="mx-auto max-w-7xl px-5 py-16">
             <h2 className="text-3xl font-semibold tracking-tight">Detect, source, re-plan, act.</h2>
             <p className="mt-2 max-w-2xl text-fg-2">One loop, running all day on the events Tekion ARC already produces.</p>
             <ol className="mt-10 grid gap-px overflow-hidden rounded-xl border border-border bg-border md:grid-cols-2 lg:grid-cols-4">
@@ -179,7 +179,7 @@ export function LandingPage() {
         </section>
 
         <section id="results" className="border-b border-border bg-surface">
-          <div className="mx-auto max-w-6xl px-5 py-16">
+          <div className="mx-auto max-w-7xl px-5 py-16">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <h2 className="text-3xl font-semibold tracking-tight">Measured, not promised.</h2>
@@ -218,7 +218,7 @@ export function LandingPage() {
         </section>
 
         <section className="border-b border-border">
-          <div className="mx-auto max-w-6xl px-5 py-16">
+          <div className="mx-auto max-w-7xl px-5 py-16">
             <h2 className="text-3xl font-semibold tracking-tight">Everyone in the shop gets a seat.</h2>
             <p className="mt-2 max-w-2xl text-fg-2">Same simulated day, five points of view. Switch between them at any time in the demo.</p>
             <ul className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -234,7 +234,7 @@ export function LandingPage() {
         </section>
 
         <section id="agent" className="border-b border-border bg-surface">
-          <div className="mx-auto grid max-w-6xl gap-10 px-5 py-16 lg:grid-cols-2">
+          <div className="mx-auto grid max-w-7xl gap-10 px-5 py-16 lg:grid-cols-2">
             <div>
               <p className="inline-flex items-center gap-2 text-sm text-fg-3">
                 <AiMark className="size-4" /> Ask PartsPilot
@@ -265,7 +265,7 @@ export function LandingPage() {
         </section>
 
         <section id="architecture" className="border-b border-border">
-          <div className="mx-auto max-w-6xl px-5 py-16">
+          <div className="mx-auto max-w-7xl px-5 py-16">
             <h2 className="text-3xl font-semibold tracking-tight">How it's built.</h2>
             <p className="mt-2 max-w-2xl text-fg-2">Engines do the math; the model talks and orchestrates. Every number on screen comes from an engine.</p>
             <div className="mt-10 grid gap-3 text-sm lg:grid-cols-[1fr_auto_2fr_auto_1fr] lg:items-stretch">
@@ -312,7 +312,7 @@ export function LandingPage() {
         </section>
 
         <section className="bg-surface">
-          <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-5 py-16 md:flex-row md:items-center md:justify-between">
+          <div className="mx-auto flex max-w-7xl flex-col items-start gap-6 px-5 py-16 md:flex-row md:items-center md:justify-between">
             <div>
               <h2 className="text-2xl font-semibold tracking-tight">See a whole day in ten minutes.</h2>
               <p className="mt-1 text-fg-2">Pick a seat, play the morning, throw in a curveball, and watch the shop re-plan.</p>
@@ -327,7 +327,7 @@ export function LandingPage() {
       </main>
 
       <footer className="border-t border-border">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-6 text-xs text-fg-3">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-5 py-6 text-xs text-fg-3">
           <span>PartsPilot · Team Twix (Lekhni Bakliwal, Mehak Verma · IIIT Kota) · Tek-Qubit Women of Impact 2026</span>
           <span>A hackathon prototype on synthetic data, not a Tekion product.</span>
         </div>
