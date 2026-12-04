@@ -2,7 +2,7 @@ import { motion } from "motion/react"
 
 import type { S } from "@/lib/api/types"
 
-import { Aurora } from "./Backdrop"
+import { Aurora } from "@/components/brand/Backdrop"
 import { Reveal, SectionHead } from "./Reveal"
 
 type Summary = S["PublicSummary"]

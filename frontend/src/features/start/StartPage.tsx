@@ -18,6 +18,7 @@ import { useNavigate } from "react-router"
 
 import { homeFor } from "@/app/nav"
 import { AiMark } from "@/components/brand/AiMark"
+import { Aurora, Grid } from "@/components/brand/Backdrop"
 import { Wordmark } from "@/components/brand/Logo"
 import { Button } from "@/components/ui/button"
 import { Kbd } from "@/components/ui/kbd"
@@ -37,6 +38,15 @@ const ROLE_ICON: Record<Role, Icon> = {
   technician: WrenchIcon,
   lot_associate: CarIcon,
   customer: DeviceMobileIcon,
+}
+
+const ROLE_TINT: Record<Role, string> = {
+  service_manager: "var(--chart-1)",
+  parts_manager: "var(--chart-2)",
+  advisor: "var(--chart-4)",
+  technician: "var(--chart-3)",
+  lot_associate: "var(--chart-5)",
+  customer: "var(--ai-4)",
 }
 
 const STORE_LABEL: Record<string, string> = {
@@ -66,29 +76,33 @@ function PersonaRow({
   onPick: () => void
 }) {
   const RoleIcon = ROLE_ICON[persona.role]
+  const tint = ROLE_TINT[persona.role]
   return (
     <motion.li
-      initial={{ opacity: 0, y: 6 }}
+      initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.05 + index * 0.04, duration: 0.25, ease: [0.2, 0.8, 0.2, 1] }}
+      transition={{ delay: 0.05 + index * 0.045, duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
     >
       <button
         type="button"
         onClick={onPick}
         disabled={disabled}
+        style={{ ["--tint" as string]: tint }}
         className={cn(
-          "group flex w-full items-center gap-4 rounded-lg border border-border bg-surface px-4 py-3.5 text-left transition-[border-color,background-color] duration-150",
-          "hover:border-border-strong hover:bg-surface-2/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-          "disabled:cursor-default",
+          "group relative flex w-full items-center gap-4 overflow-hidden rounded-xl border border-border bg-surface/80 px-4 py-3.5 text-left transition-[border-color,background-color,box-shadow,transform] duration-200",
+          "hover:-translate-y-px hover:border-[color-mix(in_oklab,var(--tint)_55%,transparent)] hover:shadow-[0_10px_30px_-14px_var(--tint)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+          "disabled:cursor-default disabled:hover:translate-y-0",
           pending && "border-brand/60 bg-brand-soft"
         )}
       >
-        <span className="grid size-9 shrink-0 place-items-center rounded-md border border-border bg-background text-fg-2 group-hover:text-foreground">
-          <RoleIcon className="size-[18px]" />
+        {/* a wash of the seat's colour from the left, stronger on hover */}
+        <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 w-40 bg-[linear-gradient(90deg,color-mix(in_oklab,var(--tint)_10%,transparent),transparent)] opacity-70 transition-opacity group-hover:opacity-100" />
+        <span className="relative grid size-10 shrink-0 place-items-center rounded-lg border border-[color-mix(in_oklab,var(--tint)_35%,transparent)] bg-[color-mix(in_oklab,var(--tint)_14%,var(--surface))] text-[var(--tint)]">
+          <RoleIcon className="size-5" weight="duotone" />
         </span>
-        <span className="min-w-0 flex-1">
+        <span className="relative min-w-0 flex-1">
           <span className="flex flex-wrap items-baseline gap-x-2">
-            <span className="font-medium text-foreground">{persona.name}</span>
+            <span className="font-semibold text-foreground">{persona.name}</span>
             <span className="text-sm text-fg-3">
               {persona.title} · {STORE_LABEL[persona.store_id] ?? persona.store_id}
             </span>
@@ -96,13 +110,13 @@ function PersonaRow({
           <span className="mt-0.5 block text-sm text-fg-3 sm:truncate">{persona.description}</span>
         </span>
         {pending ? (
-          <span className="flex items-center gap-2 text-sm text-brand-ink">
+          <span className="relative flex items-center gap-2 text-sm text-brand-ink">
             <SpinnerIcon className="size-4 animate-spin" /> Preparing the day
           </span>
         ) : (
-          <span className="flex items-center gap-3">
+          <span className="relative flex items-center gap-3">
             <Kbd className="hidden opacity-70 group-hover:opacity-100 sm:inline-flex">{index + 1}</Kbd>
-            <ArrowRightIcon className="size-4 text-fg-4 transition-transform group-hover:translate-x-0.5 group-hover:text-fg-2" />
+            <ArrowRightIcon className="size-4 text-fg-4 transition-transform group-hover:translate-x-1 group-hover:text-foreground" />
           </span>
         )}
       </button>
@@ -139,22 +153,23 @@ function StartPageScreen() {
     <div className="grid min-h-dvh grid-cols-[minmax(0,1fr)] bg-background lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
       {/* Story */}
       <section className="relative hidden overflow-hidden border-r border-border bg-surface lg:flex lg:flex-col">
-        <div className="hairline-grid pointer-events-none absolute inset-0 [background-size:48px_48px] opacity-60 [mask-image:radial-gradient(ellipse_at_30%_20%,black,transparent_70%)]" />
+        <Aurora intensity={0.85} />
+        <Grid />
         <div className="relative flex flex-1 flex-col px-12 py-10">
           <Wordmark className="text-lg" />
           <div className="mt-auto mb-auto max-w-md pt-16">
             <p className="mb-4 inline-flex items-center gap-2 text-sm text-fg-3">
               <AiMark className="size-3.5" /> Service Parts Shortage Resolver
             </p>
-            <h1 className="text-[2.5rem] leading-[1.08] font-semibold tracking-[-0.025em] text-foreground">
-              Keep every bay earning.
+            <h1 className="text-[clamp(2.75rem,4.2vw,4rem)] leading-[0.98] font-semibold tracking-[-0.045em] text-balance text-foreground">
+              Keep <span className="text-grad">every bay</span> earning.
             </h1>
             <p className="mt-4 text-base leading-relaxed text-fg-2">
               PartsPilot spots the missing part before the car is on the lift, finds it across the dealer
               group, and re-plans the shop so no bay sits idle. You stay in control of every decision.
             </p>
           </div>
-          <div className="corner-plus relative rounded-lg border border-border bg-background/70 p-5 backdrop-blur-sm">
+          <div className="glass relative rounded-2xl p-5">
             <div className="flex items-center justify-between">
               <div>
                 <div className="text-2xs font-medium tracking-wide text-fg-3 uppercase">Today's scenario</div>
@@ -185,16 +200,19 @@ function StartPageScreen() {
           <Wordmark className="text-lg" />
         </div>
         <div className="mx-auto my-auto w-full max-w-xl pt-10 lg:pt-0">
-          <h2 className="text-xl font-semibold tracking-[-0.01em] text-foreground">Choose a seat</h2>
+          <h2 className="text-3xl font-semibold tracking-[-0.03em] text-foreground">Choose a seat</h2>
           <p className="mt-1.5 text-sm text-fg-3">
             Everyone shares the same simulated day. You can switch seats at any time.
           </p>
           <button
             type="button"
             onClick={requestStory}
-            className="ring-ai mt-4 flex w-full items-center gap-3 rounded-lg bg-surface px-4 py-3 text-left transition-colors hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className="ring-ai group mt-5 flex w-full items-center gap-3.5 rounded-xl bg-surface px-4 py-3.5 text-left transition-[background-color,box-shadow] hover:bg-surface-2 hover:shadow-[0_10px_34px_-14px_var(--ai-2)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
-            <PlayCircleIcon weight="fill" className="size-7 shrink-0 text-brand" />
+            <span className="relative grid size-10 shrink-0 place-items-center">
+              <span aria-hidden="true" className="absolute inset-0 rounded-full bg-brand/25 motion-safe:animate-ping [animation-duration:2.4s]" />
+              <PlayCircleIcon weight="fill" className="relative size-10 text-brand transition-transform group-hover:scale-105" />
+            </span>
             <span className="min-w-0">
               <span className="block text-sm font-medium text-foreground">First time? Watch the story</span>
               <span className="block text-xs text-fg-3">Three minutes, narrated: the whole day across all seven seats. You can stop at any point and explore.</span>

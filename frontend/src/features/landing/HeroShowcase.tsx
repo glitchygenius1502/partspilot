@@ -57,8 +57,8 @@ export function HeroShowcase() {
         {/* light pooling under the window */}
         <div aria-hidden="true" className="absolute -inset-x-10 -bottom-16 h-48 rounded-full bg-[radial-gradient(closest-side,color-mix(in_oklab,var(--brand)_30%,transparent),transparent)] blur-2xl" />
         <motion.div
-          initial={{ opacity: 0, rotateX: 14, rotateY: -10, y: 30 }}
-          animate={{ opacity: 1, rotateX: 6, rotateY: -7, y: 0 }}
+          initial={{ rotateX: 14, rotateY: -10, y: 30 }}
+          animate={{ rotateX: 6, rotateY: -7, y: 0 }}
           whileHover={{ rotateX: 1, rotateY: -1 }}
           transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
           className="glass relative rounded-2xl shadow-[0_40px_120px_-30px_rgb(0_0_0/0.75)]"

@@ -8,7 +8,7 @@ import type { S } from "@/lib/api/types"
 import { requestStory } from "@/lib/story"
 
 import { AgentSection } from "./AgentSection"
-import { Aurora, Grid } from "./Backdrop"
+import { Aurora, Grid } from "@/components/brand/Backdrop"
 import { LoopSection } from "./LoopSection"
 import { ResultsSection } from "./ResultsSection"
 import { Reveal, SectionHead } from "./Reveal"

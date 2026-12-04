@@ -29,7 +29,24 @@ const GROUPS: { seat: string | null; screens: Screen[] }[] = [
   { seat: SEATS.customer, screens: [{ path: "/status", ready: (p) => p.locator('[data-tour="status-card"]').waitFor() }] },
 ]
 
+/** Wait until no one-off animation (an entrance, a fade) is still running: axe should see the
+ *  screen as people do once it has settled. Looping ambience (the aurora, a pulse) is ignored. */
+async function settled(page: Page) {
+  await page
+    .waitForFunction(
+      () =>
+        document.getAnimations().every((a) => {
+          const timing = a.effect?.getComputedTiming()
+          return a.playState !== "running" || timing?.iterations === Infinity
+        }),
+      undefined,
+      { timeout: 4000 }
+    )
+    .catch(() => undefined) // a page that never settles is still scanned
+}
+
 async function serious(page: Page) {
+  await settled(page)
   const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze()
   return result.violations
     .filter((v) => v.impact === "serious" || v.impact === "critical")

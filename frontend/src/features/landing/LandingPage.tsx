@@ -9,7 +9,7 @@ import { api } from "@/lib/api/client"
 import type { S } from "@/lib/api/types"
 import { requestStory } from "@/lib/story"
 
-import { Aurora, Grid } from "./Backdrop"
+import { Aurora, Grid } from "@/components/brand/Backdrop"
 
 // The first screen paints from this chunk alone; the animated window and everything under the
 // hero arrive right after, in their own chunks.
