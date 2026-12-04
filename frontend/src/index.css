@@ -333,6 +333,80 @@
   }
 }
 
+/* ---- Landing visuals -------------------------------------------------------------------------- */
+:root,
+.light {
+  --grad-1: #0f766e;
+  --grad-2: #0369a1;
+  --grad-3: #6d28d9;
+  --glass: color-mix(in oklab, var(--surface) 78%, transparent);
+  --glass-line: color-mix(in oklab, var(--foreground) 9%, transparent);
+}
+.dark {
+  --grad-1: #5eead4;
+  --grad-2: #38bdf8;
+  --grad-3: #a78bfa;
+  --glass: color-mix(in oklab, var(--surface) 62%, transparent);
+  --glass-line: color-mix(in oklab, white 9%, transparent);
+}
+@layer utilities {
+  /* Display type in the brand gradient (theme-aware so it keeps its contrast in light mode) */
+  .text-grad {
+    background: linear-gradient(100deg, var(--grad-1), var(--grad-2) 48%, var(--grad-3));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .glass {
+    background: var(--glass);
+    border: 1px solid var(--glass-line);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    backdrop-filter: blur(18px) saturate(140%);
+  }
+}
+@keyframes aurora {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(4%, 6%, 0) scale(1.08);
+  }
+}
+@keyframes flow-x {
+  from {
+    left: -10%;
+  }
+  to {
+    left: 110%;
+  }
+}
+/* A light entrance for the hero's supporting lines (the headline paints at once). */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rise {
+    animation: rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+@keyframes float-y {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
 /* The landing hero's autoplay: how long until it plays the other side. */
 @keyframes hero-progress {
   from {

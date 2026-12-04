@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, MotionConfig } from "motion/react"
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { AnimatedValue } from "@/components/common/AnimatedValue"
 import { cn } from "@/lib/utils"
@@ -55,8 +55,11 @@ function reducedMotion() {
   return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
 }
 
-export function HeroBoard({ className }: { className?: string }) {
+export function HeroBoard({ className, onChange }: { className?: string; onChange?: (after: boolean) => void }) {
   const [after, setAfter] = useState(false)
+  const report = useRef(onChange)
+  report.current = onChange
+  useEffect(() => report.current?.(after), [after])
   const [auto, setAuto] = useState(() => !reducedMotion())
   const [hold, setHold] = useState(false) // someone is reading it: the cycle waits
   const [cycle, setCycle] = useState(0)
