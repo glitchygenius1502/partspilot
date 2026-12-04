@@ -10,9 +10,11 @@ import asyncio
 import contextlib
 import random
 
+from app.domain.models import ActionType, ROStatus
 from app.domain.sim import ClockState
 from app.domain.ws import WsClock
-from app.engine.actions import notify
+from app.engine.actions import ACTIVE_RO, OPEN, expire, notify
+from app.engine.kpi import compute
 from app.sim.disruptions import MENU, NoTarget, inject
 from app.sim.handlers import EventError, ingest, publish_changes, snapshot, tick
 from app.sim.world import World
@@ -33,6 +35,7 @@ class SimRunner:
         self._rng = random.Random(f"live:{world.seed}")
         self._next_disruption: int | None = None
         self.last_disruption: str | None = None
+        self._closed_out = world.clock.t >= world.stores[world.main_store_id].close_time + 30
 
     # --- state --------------------------------------------------------------------------------
 
@@ -132,6 +135,29 @@ class SimRunner:
         tick(self.world, t)
         if self.disruptions:
             self._maybe_disrupt()
+        if self.world.clock.t >= self.close and not self._closed_out:
+            self._close_out()
+
+    def _close_out(self) -> None:
+        """The day is over: plans drafted for today are moot, and the bell says how it went and
+        what carries over to tomorrow."""
+        self._closed_out = True
+        w, store_id, now = self.world, self.world.main_store_id, self.world.clock.t
+        seen = snapshot(w)
+        for a in list(w.actions.values()):
+            if a.status in OPEN and a.type == ActionType.SCHEDULE_COMMIT:
+                expire(w, a, now, "The day is over; tomorrow starts from a fresh plan.")
+        k = compute(w, store_id)
+        open_ros = [r for r in w.ros_for(store_id) if r.status in ACTIVE_RO and not r.is_flex]
+        waiting = [r.number for r in open_ros if r.status == ROStatus.WAITING_ON_PARTS]
+        carried = [r.number for r in open_ros if r.status != ROStatus.WAITING_ON_PARTS]
+        body = f"{k.promises_kept} of {k.promises_due} promises kept, {k.stalls} stalled for parts."
+        if carried:
+            body += f" Carried over to tomorrow: RO {', '.join(carried[:6])}."
+        if waiting:
+            body += f" Waiting on parts overnight: RO {', '.join(waiting[:6])}."
+        notify(w, store_id, now, "info", f"Day closed: {k.jobs_done} jobs finished", body)
+        publish_changes(w, seen, store_id)
 
     def _maybe_disrupt(self) -> None:
         now = self.world.clock.t

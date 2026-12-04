@@ -66,6 +66,7 @@ def _visit(t: str) -> Intent:
     return Intent("quote_visit", args)
 
 
+PART_NO = re.compile(r"\b[0-9A-Z]{5}-[0-9A-Z]{5}\b", re.IGNORECASE)
 STOCK = re.compile(r"\b([UN])-?\s?(\d{4})\b", re.IGNORECASE)
 SPOT = re.compile(r"\b([AB])\s?(\d)\s?-\s?(\d{1,2})\b", re.IGNORECASE)
 LOT_WORK = (
@@ -74,6 +75,8 @@ LOT_WORK = (
     r"फ़िल्टर|फिल्टर|डेंट"
 )
 WHERE = r"\bwhere\b|find|locate|dónde|encuentra|ubica|कहाँ|कहां|ढूंढो|ढूँढो"
+HOLD = r"\bhold\b|\bsold\b|en espera|vendido|होल्ड|बिक"
+UNHOLD = r"(lift|remove|release|take off|clear)\w* (the |its )?hold|off hold|quita\w* la espera|होल्ड हटा"
 LOT_SUMMARY = (
     r"\blot\b|(not|n't) (been )?seen|missing cars|recon queue|front line|inventario|lote|no (se han )?visto|"
     r"लॉट|नहीं देखी"
@@ -89,6 +92,10 @@ def _lot(t: str) -> Intent | None:
         args: dict[str, Any] = {"stock_no": stock_no, "findings": t}
         if spot := SPOT.search(t):
             args |= {"zone": spot.group(1).upper(), "row": int(spot.group(2)), "spot": int(spot.group(3))}
+        if _has(t, UNHOLD):
+            args["hold"] = False
+        elif _has(t, HOLD):
+            args["hold"] = True
         return Intent("log_lot_update", args)
     if _has(t, WHERE) and _has(t, MODELS):
         return Intent("find_vehicle", {"query": t})
@@ -97,10 +104,20 @@ def _lot(t: str) -> Intent | None:
     return None
 
 
-def parse(text: str) -> Intent:
+YES = re.compile(
+    r"^\s*(yes|yeah|yep|sure|ok(ay)?|please( do)?|go ahead|do it|s[ií]|claro|vale|हाँ|हां|जी)\b", re.IGNORECASE
+)
+
+
+def parse(text: str, last_reply: str = "") -> Intent:
     t = text.strip()
+    # "Yes" to the question in the last answer ("Want me to find sources for RO 4459?").
+    if YES.match(t) and len(t) < 30 and (asked := RO_RE.search(last_reply or "")) and "?" in last_reply:
+        return Intent("find_sources", {"ro_number": asked.group(1).upper()})
     if (lot := _lot(t)) is not None:
         return lot
+    if (part := PART_NO.search(t)) and not RO_RE.search(t.replace(part.group(0), "")):
+        return Intent("network_stock", {"part_no": part.group(0).upper()})
     if _has(t, WALK_IN) or (
         _has(t, MODELS) and re.search(r"\b20[12]\d\b", t) and not re.search(r"\bRO\b", t)
     ):
@@ -151,7 +168,7 @@ def parse(text: str) -> Intent:
                 )
             )
             return Intent("draft_customer_message", {"ro_number": ro, "intent": intent})
-        if _has(t, r"\border it|\brequest it|go ahead|get it|send it|pídel|pide|solicita|मंगाओ|ऑर्डर कर"):
+        if _has(t, r"\border\b|\brequest\b|go ahead|get it|send it|pídel|pide|solicita|ordena|मंगाओ|ऑर्डर"):
             return Intent("propose_sourcing", {"ro_number": ro})
         if _has(
             t,
@@ -190,6 +207,11 @@ T: dict[Lang, dict[str, str]] = {
         "lot_more": "Also close: {others}.",
         "lot_none": "Nothing on the lot matches that. Try the stock number.",
         "lot_ready": "{what}. Say confirm to log it, or tap it on screen.",
+        "net": "{part} ({part_no}): {where}.",
+        "net_row": "{store} {on_hand} on hand ({share} to share)",
+        "net_here": "{store} (here) {on_hand} on hand",
+        "net_jobs": "Waiting on it here: RO {ros}. Open the RO to transfer or order it.",
+        "net_none": "No job here is waiting on it; transfers and orders start from the repair order that needs the part.",
         "lot_summary": "{total} cars: {front} for sale, {recon} in recon (about ${cost} a day waiting). Not seen in a week: {missing}.",
         "prepared": "Prepared: {action}. Confirm it on screen.",
         "blocked": "That's blocked by your policy: {reason}",
@@ -224,6 +246,11 @@ T: dict[Lang, dict[str, str]] = {
         "lot_more": "También: {others}.",
         "lot_none": "No hay nada en el lote que coincida. Prueba con el número de inventario.",
         "lot_ready": "{what}. Di confirmar para registrarlo, o tócalo en pantalla.",
+        "net": "{part} ({part_no}): {where}.",
+        "net_row": "{store} {on_hand} en existencia ({share} para compartir)",
+        "net_here": "{store} (aquí) {on_hand} en existencia",
+        "net_jobs": "Lo esperan aquí: RO {ros}. Abre la RO para pedir el traspaso o la orden.",
+        "net_none": "Ningún trabajo aquí lo espera; los traspasos y pedidos se hacen desde la orden que necesita la pieza.",
         "lot_summary": "{total} autos: {front} a la venta, {recon} en reacondicionamiento (unos ${cost} al día). Sin ver en una semana: {missing}.",
         "prepared": "Preparado: {action}. Confírmalo en pantalla.",
         "blocked": "Tu política lo bloquea: {reason}",
@@ -259,6 +286,11 @@ T: dict[Lang, dict[str, str]] = {
         "lot_more": "पास में: {others}।",
         "lot_none": "लॉट पर ऐसी कोई गाड़ी नहीं मिली। स्टॉक नंबर बताइए।",
         "lot_ready": "{what}। दर्ज करने के लिए कन्फ़र्म बोलिए, या स्क्रीन पर टैप कीजिए।",
+        "net": "{part} ({part_no}): {where}।",
+        "net_row": "{store} में {on_hand} ({share} दे सकते हैं)",
+        "net_here": "{store} (यहाँ) में {on_hand}",
+        "net_jobs": "यहाँ इसका इंतज़ार: RO {ros}। ट्रांसफ़र या ऑर्डर के लिए RO खोलें।",
+        "net_none": "यहाँ कोई काम इसका इंतज़ार नहीं कर रहा; ट्रांसफ़र और ऑर्डर उसी RO से होते हैं जिसे पार्ट चाहिए।",
         "lot_summary": "{total} गाड़ियाँ: {front} बिक्री के लिए, {recon} रीकॉन में (रोज़ लगभग ${cost})। एक हफ़्ते से नहीं देखी: {missing}।",
         "prepared": "तैयार है: {action}। स्क्रीन पर पुष्टि करें।",
         "blocked": "आपकी नीति इसे रोकती है: {reason}",
@@ -342,6 +374,21 @@ def render(lang: Lang, tool: str | None, data: dict[str, Any]) -> str:
         return out
     if tool == "log_lot_update":
         return t["lot_ready"].format(what=data.get("readback", ""))
+    if tool == "network_stock":
+        rows = data.get("stores") or []
+        where = ", ".join(
+            t["net_row" if r["miles"] else "net_here"].format(
+                store=r["store"], on_hand=r["on_hand"], share=r["can_share"]
+            )
+            for r in rows[:4]
+        )
+        waiting = data.get("jobs_waiting_here") or []
+        tail = t["net_jobs"].format(ros=", ".join(waiting)) if waiting else t["net_none"]
+        return (
+            t["net"].format(part=data.get("part", ""), part_no=data.get("part_no", ""), where=where)
+            + " "
+            + tail
+        )
     if tool == "lot_summary":
         stages = data.get("by_stage", {})
         missing = ", ".join(c["stock_no"] for c in data.get("not_seen_7_days", [])) or "-"

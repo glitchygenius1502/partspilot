@@ -469,6 +469,7 @@ class Action(Model):
     result: str = ""
     reversible: bool = False
     undo: dict[str, object] = Field(default_factory=dict)
+    undo_note: str | None = None  # why Undo can't work any more (worked out when actions are listed)
     preview: str = ""  # customer texts: the exact words that will be sent
     preview_lang: str | None = None
     dedupe_key: str = ""

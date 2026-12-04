@@ -34,24 +34,28 @@ DROPOFF_HANDBACK = 30
 
 # Words a customer uses → the op code an advisor would write. Checked in order; first match wins
 # per family, so "brakes grinding, and an oil change" becomes two lines.
+# English, Spanish and Hindi: a walk-in is described however the customer says it.
 CONCERNS: list[tuple[str, str]] = [
-    (r"check engine|engine light|\bcel\b|diagnos", "DIAG"),
-    (r"rotor", "BRK-F-PR"),
-    (r"grind|squeal|squeak|brake|pads?\b", "BRK-F-PADS"),
-    (r"\boil\b|oil change|lube", "OIL-SYN"),
-    (r"rotat", "TIRE-ROT"),
-    (r"battery|won'?t start|dead|jump", "BATT-12V"),
-    (r"wiper|streak", "WIPER"),
-    (r"cabin|musty|smell", "CAB-FLT"),
-    (r"engine air filter|air filter", "AIR-FLT"),
-    (r"align|pulls|pulling", "ALIGN-4W"),
-    (r"\ba/?c\b|air ?con|not cold|blow(s|ing) warm", "AC-RECHARGE"),
-    (r"tpms|tire pressure", "TPMS"),
-    (r"coolant|overheat", "COOL-FLUSH"),
-    (r"spark|misfire", "SPARK"),
+    (r"check engine|engine light|\bcel\b|diagnos|luz del motor|testigo|इंजन लाइट|चेक इंजन", "DIAG"),
+    (r"rotor|\bdiscos?\b|रोटर", "BRK-F-PR"),
+    (r"grind|squeal|squeak|brake|pads?\b|\bfrenos?\b|frenar|pastillas?|rechin|ब्रेक|पैड", "BRK-F-PADS"),
+    (r"\boil\b|oil change|lube|aceite|ऑयल|तेल", "OIL-SYN"),
+    (r"rotat|rotaci|टायर रोटेशन", "TIRE-ROT"),
+    (r"battery|won'?t start|dead|jump|bater[ií]a|no arranca|no prende|बैटरी|स्टार्ट नहीं", "BATT-12V"),
+    (r"wiper|streak|limpiaparabrisas|plumas|वाइपर", "WIPER"),
+    (r"cabin|musty|smell|filtro de cabina|\bolor\b|केबिन|बदबू", "CAB-FLT"),
+    (r"engine air filter|air filter|filtro de aire|एयर फ़िल्टर|एयर फिल्टर", "AIR-FLT"),
+    (r"align|pulls|pulling|alinea|se va (hacia|para)|अलाइनमेंट", "ALIGN-4W"),
+    (
+        r"\ba/?c\b|air ?con|not cold|blow(s|ing) warm|aire acondicionado|no enfr[ií]a|एसी|ठंडा नहीं",
+        "AC-RECHARGE",
+    ),
+    (r"tpms|tire pressure|presi[oó]n de (las )?llantas?|टायर प्रेशर", "TPMS"),
+    (r"coolant|overheat|refrigerante|anticongelante|se calienta|sobrecalient|कूलेंट", "COOL-FLUSH"),
+    (r"spark|misfire|buj[ií]as?|स्पार्क प्लग|मिसफ़ायर", "SPARK"),
     (r"30k|30,000|30000", "MAINT-30K"),
     (r"60k|60,000|60000", "MAINT-60K"),
-    (r"inspect|look at|check it|noise", "MPI"),
+    (r"inspect|look at|check it|noise|inspecci|revis|ruido|जाँच|जांच|आवाज़|आवाज", "MPI"),
 ]
 
 

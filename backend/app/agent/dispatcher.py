@@ -26,11 +26,12 @@ from typing import TYPE_CHECKING, Literal
 from app.domain.events import Event, EventType
 from app.domain.models import Action, ActionStatus, ActionType, AutonomyTier, Plan
 from app.domain.ws import WsClock, WsEvent, WsPong
-from app.engine.actions import AUTO_ACTORS, OPEN, expire, payload_of, plan_action, propose
+from app.engine.actions import AUTO_ACTORS, OPEN, expire, notify, payload_of, plan_action, propose
 from app.engine.dispatch import backlog_fills, customer_visible, job_moves, moves, signature, worth_it
 from app.engine.optimizer.planner import PlanError, make_plan
 from app.engine.optimizer.run import replan_async
 from app.engine.policy import DISPATCHER, decide
+from app.sim.governance_handlers import late_part_notice
 from app.sim.handlers import EventError, publish_changes, snapshot
 from app.sim.world import World, WsOutbound
 from app.time_fmt import clock
@@ -115,6 +116,9 @@ class Dispatcher:
     _again: set[str] = field(default_factory=set)
     _timers: dict[str, asyncio.Task[None]] = field(default_factory=dict)
     _card_why: dict[str, str] = field(default_factory=dict)  # action id -> what prompted it
+    _told_short: set[tuple[str, str]] = field(
+        default_factory=set
+    )  # Advise-mode shortages already on the bell
     _task: asyncio.Task[None] | None = None
     _queue: asyncio.Queue[WsOutbound] | None = None
 
@@ -134,7 +138,7 @@ class Dispatcher:
         if self.running:
             return
         for store_id in self.world.stores:
-            self._sig[store_id] = signature(self.world, store_id)
+            self._sig[store_id] = signature(self.world, store_id, etas=True)
         self._queue = self.world.subscribe()
         self._task = asyncio.get_running_loop().create_task(self._listen())
 
@@ -163,7 +167,7 @@ class Dispatcher:
             self._note(message.event)
             return
         for store_id in self._watching():
-            sig = signature(self.world, store_id)
+            sig = signature(self.world, store_id, etas=True)
             if sig != self._sig.get(store_id):
                 self._sig[store_id] = sig
                 if self.running:
@@ -182,12 +186,87 @@ class Dispatcher:
             undone = self.world.actions.get(str(event.payload.get("action_id", "")))
             if undone is not None and undone.type == ActionType.SCHEDULE_COMMIT:
                 self._human_at[store_id] = event.t
+        if event.type == EventType.VENDOR_ETA_CHANGED:
+            self._late_part(str(event.payload.get("inbound_id", "")))
+        self._bell(event)
         phrase = describe(self.world, event)
         if phrase and event.type != EventType.JOB_COMPLETED:
             reasons = self._why.setdefault(store_id, [])
             if phrase not in reasons:
                 reasons.append(phrase)
                 del reasons[:-MAX_REASONS]
+
+    def _bell(self, event: Event) -> None:
+        """What a person must hear even when nothing is drafted for them: a shortage in Advise mode
+        (PartsPilot only suggests there), and a no-show while the dispatcher is off."""
+        w, store_id = self.world, event.store_id
+        policy = w.policies.get(store_id)
+        if policy is None:
+            return
+        seen = snapshot(w)
+        if event.type == EventType.NO_SHOW and policy.dispatch.mode == "off":
+            ro = w.repair_orders.get(str(event.payload.get("ro_id", ""))) or w.ro_by_number(
+                str(event.payload.get("ro_no", ""))
+            )
+            if ro is not None:
+                notify(
+                    w,
+                    store_id,
+                    event.t,
+                    "info",
+                    f"RO {ro.number} didn't show",
+                    "The dispatcher is off, so nothing was re-planned. Re-plan the day to fill the gap.",
+                    ro_id=ro.id,
+                )
+        if event.type == EventType.POLICY_UPDATED and policy.dispatch.mode == "off":
+            for a in list(w.actions.values()):  # its open cards go with it
+                if (
+                    a.store_id == store_id
+                    and a.status in OPEN
+                    and a.type == ActionType.SCHEDULE_COMMIT
+                    and a.proposed_by == DISPATCHER
+                ):
+                    expire(w, a, event.t, "The dispatcher was switched off.")
+        if event.type == EventType.POLICY_UPDATED:  # only news from here on: what's short now is known
+            self._told_short |= {
+                (r.ro_id, pc.part_no)
+                for r in w.risks.values()
+                if r.store_id == store_id
+                for pc in r.parts
+                if pc.coverage == "short"
+            }
+        elif policy.tier == AutonomyTier.ADVISE:
+            for risk in [r for r in w.risks.values() if r.store_id == store_id]:
+                for pc in risk.parts:
+                    key = (risk.ro_id, pc.part_no)
+                    if pc.coverage != "short" or key in self._told_short:
+                        continue
+                    self._told_short.add(key)
+                    notify(
+                        w,
+                        store_id,
+                        event.t,
+                        "info",
+                        f"RO {risk.ro_number} is short: {pc.description.lower()}",
+                        "Advise mode: PartsPilot suggests sources on the repair order; nothing is drafted.",
+                        ro_id=risk.ro_id,
+                    )
+        publish_changes(w, seen, store_id)
+
+    def _late_part(self, inbound_id: str) -> None:
+        """A delivery slipped: if a customer's promise breaks, their delay text is drafted now,
+        not when the job stalls."""
+        w = self.world
+        inbound = w.inbound.get(inbound_id)
+        if inbound is None:
+            return
+        seen = snapshot(w)
+        events = late_part_notice(w, inbound_id, w.clock.t)
+        if events:
+            with contextlib.suppress(EventError):
+                self.session.arc.ingest(events[0], seen)
+                return
+        publish_changes(w, seen, inbound.store_id)
 
     def _watching(self) -> list[str]:
         return [s for s in self.world.stores if self._active(s)]
@@ -223,7 +302,10 @@ class Dispatcher:
 
     def held(self, store_id: str) -> bool:
         at = self._held.get(store_id)
-        return at is not None and time.monotonic() - at < HOLD_S
+        if at is not None and time.monotonic() - at >= HOLD_S:
+            self.release(store_id)  # the review ran out: catch up on whatever happened meanwhile
+            return False
+        return at is not None
 
     def status(self, store_id: str) -> str:
         if not self._active(store_id):
@@ -246,6 +328,8 @@ class Dispatcher:
         t = w.clock.t
         if not self._active(store_id):
             return self._done(Look(store_id, t, "off"))
+        if t >= w.stores[store_id].close_time + 30:
+            return self._done(Look(store_id, t, "off", "The shop is closed for the day."))
         if self.held(store_id):
             self._deferred.add(store_id)
             return self._done(Look(store_id, t, "held", "A person is reviewing a plan."))
@@ -334,7 +418,7 @@ class Dispatcher:
         else:
             publish_changes(w, seen, store_id)
         self._why.pop(store_id, None)
-        self._sig[store_id] = signature(w, store_id)  # its own moves aren't news
+        self._sig[store_id] = signature(w, store_id, etas=True)  # its own moves aren't news
         outcome: Outcome = "blocked"
         if action.status == ActionStatus.EXECUTED:
             outcome = "applied"
@@ -413,7 +497,14 @@ class Dispatcher:
         action.summary = f"{lead}: {', '.join(bits)}"
         late = plan.after.late_jobs
         if visible:
-            feel = f"{_plural(visible, 'customer')} would notice, so a person decides."
+            who = []
+            protect = w.policies[action.store_id].dispatch.protect_waiters
+            for c in customer_visible(w, plan, protect)[:3]:
+                r = w.repair_orders.get(c.ro_id)
+                if r is not None and c.before is not None and c.after is not None:
+                    who.append(f"RO {r.number} {clock(c.before.start)} → {clock(c.after.start)}")
+            named = f" ({'; '.join(who)})" if who else ""
+            feel = f"{_plural(visible, 'customer')} would notice{named}, so a person decides."
         elif late:
             feel = f"No customer would notice the moves; {_plural(late, 'job')} still run late."
         else:

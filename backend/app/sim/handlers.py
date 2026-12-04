@@ -696,6 +696,15 @@ def _source(world: World, event: Event, fx: Effects) -> dict[str, Any]:
             )
             created["po_id"] = po.id
             created["result"] = f"Ordered from {po.vendor_name}."
+            if option.needs_consent and by not in AUTO_ACTORS:
+                world.note(
+                    ro.id,
+                    event.t,
+                    "parts",
+                    f"Customer OK'd an aftermarket {world.parts[option.part_no].description.lower()} "
+                    f"from {po.vendor_name} (recorded by {by}).",
+                    actor="advisor",
+                )
     except (NegotiationError, OrderError) as exc:
         raise EventError(str(exc)) from exc
     fx.touch(ro, Checkpoint.MONITOR)
@@ -760,6 +769,13 @@ def _decide(world: World, event: Event, fx: Effects) -> None:
     except NegotiationError as exc:
         raise EventError(str(exc)) from exc
     approved = xfer.status != TransferStatus.DECLINED
+    # The request that asked for it says how it ended; a declined one has nothing left to undo.
+    store = world.stores[xfer.from_store].short_name
+    for a in world.actions.values():
+        if a.status == ActionStatus.EXECUTED and str(a.undo.get("transfer_id", "")) == xfer.id:
+            a.result = f"{store} approved it." if approved else f"{store} declined."
+            if not approved:
+                a.reversible = False
     _outcome_to_requester(world, xfer, event.t, approved, str(event.payload.get("note", ""))[:200])
     fx.transfers.add(xfer.id)
     fx.stores |= {xfer.from_store, xfer.to_store}
@@ -984,6 +1000,10 @@ def _describe(world: World, event: Event, ro: RepairOrder | None) -> str:
     )
     if event.type == EventType.CUSTOMER_REPLIED and (msg := world.messages.get(str(p.get("message_id", "")))):
         extra = f"“{msg.reply}”" if msg.reply else ""
+    xfer = world.transfers.get(str(p.get("transfer_id", ""))) if p.get("transfer_id") else None
+    if event.type == EventType.TRANSFER_DECIDED and xfer is not None:
+        verb = "Approved" if p.get("decision") == "approve" else "Declined"
+        extra = f"{verb}: {xfer.qty_requested} × {xfer.part_no} for {world.stores[xfer.to_store].short_name}"
     return f"{what}{on}{' · ' + extra if extra else ''}"
 
 

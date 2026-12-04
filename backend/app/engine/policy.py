@@ -65,6 +65,32 @@ def _matches(rule: PolicyRule, action: Action) -> bool:
     return not (rule.max_changes is not None and action.changes > rule.max_changes)
 
 
+_KIND = {
+    ActionType.TRANSFER_REQUEST: "Store transfers",
+    ActionType.VENDOR_PO: "Vendor orders",
+    ActionType.VERIFY_PICK: "Shelf-count checks",
+    ActionType.CUSTOMER_MSG: "Customer texts",
+    ActionType.SCHEDULE_COMMIT: "Re-plans",
+}
+
+
+def describe_rule(rule: PolicyRule) -> str:
+    """What a rule covers, from its current limits (so an edited limit is never described by the
+    old one): "Store transfers in our group, up to $40 within 20 miles"."""
+    bits = [_KIND.get(rule.action_type, rule.action_type.value.replace("_", " ").capitalize())]
+    if rule.group_only:
+        bits.append("in our group")
+    limits = []
+    if rule.max_cost is not None:
+        limits.append(f"up to ${rule.max_cost:,.0f}")
+    if rule.max_distance_mi is not None:
+        limits.append(f"within {rule.max_distance_mi:.0f} miles")
+    if rule.max_changes is not None:
+        limits.append(f"with at most {rule.max_changes} changes")
+    text = " ".join(bits) + (f", {' '.join(limits)}" if limits else "")
+    return text
+
+
 def _limits_missed(rule: PolicyRule, action: Action) -> str:
     bits = []
     if rule.max_cost is not None and action.cost > rule.max_cost:
@@ -122,7 +148,7 @@ def decide(policy: StorePolicy, action: Action, human: str | None = None) -> Pol
             return PolicyDecision(
                 mode=PolicyMode.AUTO,
                 matched_rule=rule.id,
-                reason=f"Auto-approved by rule: {rule.note or rule.id}.",
+                reason=f"Auto-approved by rule: {describe_rule(rule)}.",
             )
     near = next((r for r in policy.rules if r.action_type == action.type and r.mode == PolicyMode.AUTO), None)
     why = _limits_missed(near, action) if near else "no auto rule covers this kind of action"

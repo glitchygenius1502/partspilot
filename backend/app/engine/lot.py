@@ -231,7 +231,13 @@ def find(world: World, query: str, limit: int = 5) -> list[LotCar]:
     scored: list[tuple[int, LotUnit]] = []
     for u in world.lot.values():
         hay = f"{u.stock_no} {u.vin} {u.year} {u.make} {u.model} {u.trim} {u.color} {u.place}".lower()
-        hits = sum(1 for w in words if w in hay or (len(w) >= 5 and u.vin.lower().endswith(w)))
+        # Whole words (or their start): "in" from "walk-in" mustn't match "white".
+        hits = sum(
+            1
+            for w in words
+            if (len(w) >= 3 or w.isdigit())
+            and (re.search(rf"\b{re.escape(w)}", hay) or (len(w) >= 5 and u.vin.lower().endswith(w)))
+        )
         if hits:
             scored.append((hits, u))
     scored.sort(key=lambda x: (-x[0], x[1].stock_no))

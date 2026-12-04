@@ -15,11 +15,17 @@ WORTH_IT_MARGIN = 20.0  # a plan has to beat the current day by this much (in da
 WAITER_SLIP_MIN = 5  # with "never move a waiting customer" on, a later start of this much counts
 
 
-def signature(world: World, store_id: str) -> tuple[object, ...]:
+def signature(world: World, store_id: str, etas: bool = False) -> tuple[object, ...]:
     """What would make a manager re-plan: a new stall or shortage, a part arriving for a waiting
-    job, a walk-in, a no-show, a tech going home, or work found on the lift."""
+    job, a walk-in, a no-show, a tech going home, or work found on the lift. With `etas` (the live
+    dispatcher), a supplier's changed delivery time counts too; the Monte Carlo keeps the measured
+    rules exactly as published."""
     ros = world.ros_for(store_id)
+    eta: tuple[object, ...] = ()
+    if etas:
+        eta = tuple(sorted((i.id, i.eta_p80) for i in world.inbound.values() if i.store_id == store_id))
     return (
+        *eta,
         world.metrics.get(f"stalls:{store_id}", 0),
         len([e for e in world.shortages if e.store_id == store_id]),
         len([e for e in world.shortages if e.store_id == store_id and e.arrived_at is not None]),

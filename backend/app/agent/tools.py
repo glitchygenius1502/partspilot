@@ -43,16 +43,18 @@ from app.domain.models import (
 )
 from app.engine import lot as lot_engine
 from app.engine.actions import OPEN, message_action, open_action, sourcing_action
+from app.engine.atp import on_hand
 from app.engine.audit import record
 from app.engine.detector import evaluate_ro
-from app.engine.fitment import bom_for
+from app.engine.fitment import bom_for, interchangeable
 from app.engine.impact import delay_impact
 from app.engine.kpi import compute
+from app.engine.logistics import road_miles
 from app.engine.optimizer.planner import PlanError, make_plan
 from app.engine.optimizer.run import replan_async
 from app.engine.optimizer.whatif import WhatIfError, evaluate
 from app.engine.policy import decide
-from app.engine.sourcing import find_sources
+from app.engine.sourcing import find_sources, shareable, visible_to
 from app.security import PERSONAS, Persona
 from app.sim.world import World
 from app.time_fmt import clock
@@ -285,6 +287,13 @@ class LotUpdateArgs(BaseModel):
     zone: Literal["A", "B"] | None = Field(None, description="If it moved: zone A (new) or B (used).")
     row: int | None = Field(None, ge=1, le=9, description="If it moved: the row.")
     spot: int | None = Field(None, ge=1, le=20, description="If it moved: the spot.")
+    hold: bool | None = Field(
+        None, description="True to put the car on hold (sold, paperwork or damage review), False to lift it."
+    )
+
+
+class PartArgs(BaseModel):
+    part_no: str = Field(min_length=5, max_length=20, description="Part number, e.g. 04465-06135.")
 
 
 class NoArgs(BaseModel):
@@ -583,9 +592,12 @@ async def log_lot_update(ctx: ToolContext, a: LotUpdateArgs) -> ToolResult:
         ([f"{', '.join(w.lower() for w in work)} as recon work"] if work else [])
         + ([f"{', '.join(cosmetic)} for the body shop"] if cosmetic else [])
         + ([f"moved to {move.split(' → ')[1]}"] if move else [])
+        + (["on hold"] if a.hold is True else ["hold lifted"] if a.hold is False else [])
     )
     readback = f"Log {stock}: {'; '.join(bits)}" if bits else f"Log {stock} as seen at {unit.place}"
-    update = LotUpdateIn(stock_no=stock, zone=a.zone, row=a.row, spot=a.spot, findings=a.findings, ops=ops)
+    update = LotUpdateIn(
+        stock_no=stock, zone=a.zone, row=a.row, spot=a.spot, findings=a.findings, ops=ops, hold=a.hold
+    )
     card = LotUpdateCard(
         store_id=sid,
         stock_no=stock,
@@ -606,6 +618,52 @@ async def log_lot_update(ctx: ToolContext, a: LotUpdateArgs) -> ToolResult:
         "next_step": f"Read back: '{readback}', and ask them to confirm. It's on screen too.",
     }
     return ToolResult(data, readback[:80], [card])
+
+
+async def network_stock(ctx: ToolContext, a: PartArgs) -> ToolResult:
+    """Who has a part (as this store may see the network), and the jobs here waiting on it."""
+    _need(ctx, STAFF, "look up network stock")
+    w = ctx.world
+    code = a.part_no.strip().upper()
+    if code not in w.parts:
+        raise ToolError(f"{a.part_no} isn't a part number in the catalog")
+    own = ctx.persona.store_id
+    here = w.stores[own]
+    stores: list[dict[str, Any]] = []
+    for store in w.stores.values():
+        if store.id != own and not visible_to(w, store.id, own):
+            continue
+        stores.append(
+            {
+                "store": store.short_name,
+                "miles": 0 if store.id == own else round(road_miles(store, here)),
+                "on_hand": sum(on_hand(w, store.id, n) for n in interchangeable(w, code)),
+                "can_share": 0 if store.id == own else sum(q for _, q in shareable(w, store.id, code)),
+            }
+        )
+    stores.sort(key=lambda r: int(r["miles"]))
+    waiting = [
+        r.ro_number
+        for r in w.risks.values()
+        if r.store_id == own
+        and any(
+            pc.part_no == code
+            and (pc.coverage == "short" or (pc.coverage == "inbound" and pc.p_not_ready >= 0.5))
+            for pc in r.parts
+        )
+    ]
+    data = {
+        "part": w.parts[code].description,
+        "part_no": code,
+        "stores": stores,
+        "jobs_waiting_here": waiting,
+        "next_step": (
+            f"Transfers and orders start from the repair order: open RO {waiting[0]} to source it."
+            if waiting
+            else "No job here is waiting on it; transfers and orders start from the RO that needs the part."
+        ),
+    }
+    return ToolResult(data, f"{code}: {len(stores)} stores")
 
 
 async def lot_summary(ctx: ToolContext, _a: NoArgs) -> ToolResult:
@@ -741,19 +799,24 @@ async def draft_message(ctx: ToolContext, a: DraftMessageArgs) -> ToolResult:
     extra: dict[str, Any] = {}
     if a.intent == "delay":
         part, part_class, arrives, ready = _eta(ctx, ro)
-        if not part or ready is None:
+        late_plan = not part and not ro.is_flex and ro.end is not None and ro.end > ro.promise_time
+        if late_plan:
+            ready = ro.end  # not a part: the day's plan finishes it after the promise (the text says so)
+            extra = {"ready": ready}
+        elif not part or ready is None:
             raise ToolError(
-                f"RO {ro.number} isn't waiting on a part with a known arrival; there's nothing to "
-                "tell the customer yet"
+                f"RO {ro.number} isn't waiting on a part with a known arrival, and it's on time; "
+                "there's nothing to tell the customer yet"
             )
-        if ready <= ro.promise_time:
+        elif ready <= ro.promise_time:
             raise ToolError(
                 f"RO {ro.number} still looks ready by {clock(ready)}, before its "
                 f"{clock(ro.promise_time)} promise, so a delay text would be wrong"
             )
-        extra = {"part_class": part_class, "part_desc": part, "arrives": arrives, "ready": ready}
+        else:
+            extra = {"part_class": part_class, "part_desc": part, "arrives": arrives, "ready": ready}
         summary = (
-            f"Tell the customer of RO {ro.number} it will be ready by {clock(ready)} "
+            f"Tell the customer of RO {ro.number} it will be ready by {clock(ready or ro.promise_time)} "
             f"(promised {clock(ro.promise_time)})"
         )
     elif a.intent == "ready":
@@ -1191,6 +1254,15 @@ TOOLS: dict[str, Tool] = {
             LotUpdateArgs,
             log_lot_update,
             LOT_LOG,
+        ),
+        Tool(
+            "network_stock",
+            "Checking the network",
+            "Who has a part across the dealer group and opt-in partners (what this store may see): on hand "
+            "and what each store can share, plus the jobs here waiting on it.",
+            PartArgs,
+            network_stock,
+            STAFF,
         ),
         Tool(
             "lot_summary",

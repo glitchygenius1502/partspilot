@@ -123,14 +123,37 @@ TEMPLATES: dict[str, dict[MessageIntent, str]] = {
 
 
 def local_time(t: Minute, lang: str) -> str:
+    """A time a customer reads; past midnight it says so ("1:00 PM tomorrow"), so a later day
+    never reads as an earlier time today."""
     h24, m = divmod(t % 1440, 60)
     h12 = 12 if h24 % 12 == 0 else h24 % 12
+    later = t >= 1440
     if lang == "es":
-        return f"{h12}:{m:02d} {'a. m.' if h24 < 12 else 'p. m.'}"
+        return f"{h12}:{m:02d} {'a. m.' if h24 < 12 else 'p. m.'}" + (" de mañana" if later else "")
     if lang == "hi":
         period = "सुबह" if h24 < 12 else ("दोपहर" if h24 < 16 else "शाम")
-        return f"{period} {h12}:{m:02d}"
-    return f"{h12}:{m:02d} {'AM' if h24 < 12 else 'PM'}"
+        return ("कल " if later else "") + f"{period} {h12}:{m:02d}"
+    return f"{h12}:{m:02d} {'AM' if h24 < 12 else 'PM'}" + (" tomorrow" if later else "")
+
+
+# A delay that isn't about a part: the day's plan moved the job past its promise.
+LATE: dict[str, str] = {
+    "en": (
+        "Hi {name}, this is {store} Service. Your {vehicle} is taking longer than we planned: we now "
+        "expect it ready by {ready} instead of {promise}. Reply 1 to keep waiting, 2 for a loaner car, "
+        "or 3 to reschedule."
+    ),
+    "es": (
+        "Hola {name}, le escribe el servicio de {store}. Su {vehicle} está tardando más de lo previsto: "
+        "ahora calculamos que estará listo a las {ready} en lugar de las {promise}. Responda 1 para "
+        "seguir esperando, 2 para un vehículo de cortesía o 3 para reprogramar."
+    ),
+    "hi": (
+        "नमस्ते {name}, {store} सर्विस से संदेश। आपकी {vehicle} में योजना से ज़्यादा समय लग रहा है: अब हमें "
+        "उम्मीद है कि गाड़ी {promise} की जगह {ready} तक तैयार होगी। इंतज़ार करने के लिए 1, लोनर कार के लिए 2, "
+        "या समय बदलने के लिए 3 भेजें।"
+    ),
+}
 
 
 def draft(
@@ -159,7 +182,12 @@ def draft(
     }[lang]
     part = PART_NAMES[lang].get(part_class or "", fallback)
     work = {"en": line_desc.lower(), "es": f"cambiar {part}", "hi": f"{part} बदलना"}[lang]
-    body = TEMPLATES[lang][intent].format(
+    template = (
+        LATE[lang]
+        if intent == MessageIntent.DELAY and part_class is None and arrives is None
+        else TEMPLATES[lang][intent]
+    )
+    body = template.format(
         work=work,
         price=price,
         name=customer.first_name,
@@ -186,4 +214,71 @@ def draft(
         options=OPTIONS.get(intent, {}).get(lang, []),
         created_at=t,
         ready_by=ready if intent in (MessageIntent.DELAY, MessageIntent.ADDITIONAL_WORK) else None,
+    )
+
+
+# The store's reply to a customer's choice, sent the moment they answer, so nobody is left
+# wondering whether "3" was received. Reviewed templates, like every other text.
+CONFIRM: dict[str, dict[str, str]] = {
+    "en": {
+        "wait": "Thanks {name}. We'll have your {vehicle} ready by {ready} and text you the moment it is.",
+        "loaner": "Thanks {name}. A loaner car is waiting for you at the {store} desk. We'll text you "
+        "when your {vehicle} is ready.",
+        "pickup": "Thanks {name}. Your {vehicle} will be ready for pickup at {ready}. No need to wait today.",
+        "visit": "Thanks {name}. We've moved your {vehicle}'s visit to {ready}. See you then.",
+        "approved": "Thanks {name}. We'll go ahead with the work and have your {vehicle} ready by {ready}.",
+        "declined": "Thanks {name}. We won't do that work today. We'll text you when your {vehicle} is "
+        "ready.",
+    },
+    "es": {
+        "wait": "Gracias, {name}. Su {vehicle} estará listo a las {ready} y le avisaremos en cuanto lo esté.",
+        "loaner": "Gracias, {name}. Le espera un vehículo de cortesía en el mostrador de {store}. Le "
+        "avisaremos cuando su {vehicle} esté listo.",
+        "pickup": "Gracias, {name}. Su {vehicle} estará listo para recoger a las {ready}. No hace falta "
+        "esperar hoy.",
+        "visit": "Gracias, {name}. Hemos cambiado la cita de su {vehicle} a las {ready}. Hasta entonces.",
+        "approved": "Gracias, {name}. Haremos el trabajo y su {vehicle} estará listo a las {ready}.",
+        "declined": "Gracias, {name}. No haremos ese trabajo hoy. Le avisaremos cuando su {vehicle} esté "
+        "listo.",
+    },
+    "hi": {
+        "wait": "धन्यवाद {name}। आपकी {vehicle} {ready} तक तैयार होगी, तैयार होते ही हम आपको संदेश भेजेंगे।",
+        "loaner": "धन्यवाद {name}। {store} डेस्क पर आपके लिए लोनर कार तैयार है। आपकी {vehicle} तैयार होने पर हम "
+        "संदेश भेजेंगे।",
+        "pickup": "धन्यवाद {name}। आपकी {vehicle} {ready} पर लेने के लिए तैयार होगी। आज इंतज़ार करने की ज़रूरत नहीं।",
+        "visit": "धन्यवाद {name}। आपकी {vehicle} की विज़िट अब {ready} पर है। तब मिलते हैं।",
+        "approved": "धन्यवाद {name}। हम काम शुरू करेंगे, आपकी {vehicle} {ready} तक तैयार होगी।",
+        "declined": "धन्यवाद {name}। आज वह काम नहीं होगा। आपकी {vehicle} तैयार होने पर हम संदेश भेजेंगे।",
+    },
+}
+
+
+def confirmation(
+    world: World, ro: RepairOrder, t: Minute, kind: str, ready: Minute | None
+) -> CustomerMessage:
+    """The store's automatic reply to a customer's choice, already delivered."""
+    customer = world.customers[ro.customer_id]
+    lang = customer.language if customer.language in CONFIRM else "en"
+    store = world.stores[ro.store_id]
+    vehicle = ro.vehicle_label.rsplit(" ", 1)[0] if ro.vehicle_label.count(" ") >= 2 else ro.vehicle_label
+    body = CONFIRM[lang][kind].format(
+        name=customer.first_name,
+        store=store.short_name,
+        vehicle=vehicle,
+        ready=local_time(ready if ready is not None else ro.promise_time, lang),
+    )
+    return CustomerMessage(
+        id=world.next_id("msg"),
+        store_id=ro.store_id,
+        ro_id=ro.id,
+        ro_number=ro.number,
+        customer_id=customer.id,
+        first_name=customer.first_name,
+        language=lang,
+        intent=MessageIntent.CONFIRMATION,
+        body=body.replace("m.. ", "m. ").replace("m..", "m."),
+        status="delivered",
+        created_at=t,
+        sent_at=t,
+        sent_by="PartsPilot auto-reply",
     )

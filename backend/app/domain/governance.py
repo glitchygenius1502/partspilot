@@ -54,6 +54,7 @@ class MessageIntent(StrEnum):
     SCHEDULE_CHANGE = "schedule_change"
     BACK_ON_TRACK = "back_on_track"
     READY = "ready"
+    CONFIRMATION = "confirmation"  # the store's automatic reply to a customer's choice
 
 
 class CustomerMessage(Model):

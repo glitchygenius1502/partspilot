@@ -34,7 +34,7 @@ from app.engine.comms import draft
 from app.engine.eligibility import duration_minutes
 from app.engine.impact import delay_impact
 from app.engine.policy import DISPATCHER, decide
-from app.engine.sourcing import find_sources, in_flight
+from app.engine.sourcing import find_sources, in_flight, summarize
 from app.sim.world import World
 from app.time_fmt import clock
 
@@ -247,6 +247,25 @@ def sourcing_action(
         return None
     transfer = option.kind in (SourceKind.SISTER_STORE, SourceKind.NETWORK_STORE)
     verb = "Request" if transfer else "Order"
+    rationale = result.summary
+    if option.id != result.recommended_id:  # say why this one, not why the top-ranked one
+        top = next((o for o in result.options if o.id == result.recommended_id), None)
+        refused = exclude_sources or set()
+        rest = [
+            o for o in result.options if o is not option and o is not top and source_key(o.id) not in refused
+        ]
+        rationale = summarize(option, rest, result.need_by)
+        if top is not None and source_key(top.id) in refused:
+            rationale = f"{top.source_name} said no. " + rationale
+    payload: dict[str, object] = {
+        "ro_id": ro.id,
+        "line_id": line_id,
+        "part_no": part_no,
+        "option_id": option.id,
+    }
+    if option.needs_consent:
+        rationale += " Aftermarket part: approve once the customer has said yes (by phone or at the counter)."
+        payload["needs_consent"] = True
     summary = (
         f"{verb} {option.qty} × {result.description.lower()} from {option.source_name} for "
         f"{_ro_label(ro)} (ready {clock(option.ready_p80)})"
@@ -259,7 +278,7 @@ def sourcing_action(
         store_id=ro.store_id,
         type=ActionType.TRANSFER_REQUEST if transfer else ActionType.VENDOR_PO,
         summary=summary,
-        rationale=result.summary,
+        rationale=rationale,
         ro_id=ro.id,
         ro_number=ro.number,
         cost=option.landed_cost,
@@ -269,10 +288,7 @@ def sourcing_action(
         created_at=t,
         reversible=True,
         dedupe_key=f"source:{ro.id}:{line_id}:{part_no}",
-        executes={
-            "type": "TRANSFER_REQUESTED" if transfer else "PURCHASE_ORDER_PLACED",
-            "payload": {"ro_id": ro.id, "line_id": line_id, "part_no": part_no, "option_id": option.id},
-        },
+        executes={"type": "TRANSFER_REQUESTED" if transfer else "PURCHASE_ORDER_PLACED", "payload": payload},
     )
 
 
@@ -394,7 +410,7 @@ def expire_stale(world: World, t: Minute) -> set[str]:
     return stores
 
 
-def _sourcing_state(world: World, key: str) -> tuple[bool, set[str], set[str]]:
+def sourcing_state(world: World, key: str) -> tuple[bool, set[str], set[str]]:
     """(wait, tried option ids, sources that said no) for one need."""
     wait, tried, refused = False, set(), set()
     for a in world.actions.values():
@@ -428,7 +444,7 @@ def autopilot(world: World, store_ids: set[str], t: Minute) -> list[Event]:
                 if pc.coverage != "short":
                     continue
                 key = f"source:{ro.id}:{pc.line_id}:{pc.part_no}"
-                wait, tried, refused = _sourcing_state(world, key)
+                wait, tried, refused = sourcing_state(world, key)
                 if wait or in_flight(world, ro.id, pc.line_id, pc.part_no):
                     continue
                 for _ in range(6):  # a source the policy blocks counts as tried: offer the next one now

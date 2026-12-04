@@ -38,8 +38,10 @@ from app.engine.actions import (
     settle_notifications,
 )
 from app.engine.audit import record
+from app.engine.comms import confirmation
 from app.engine.eligibility import duration_minutes
-from app.engine.policy import decide
+from app.engine.impact import delay_impact
+from app.engine.policy import decide, describe_rule
 from app.engine.reservations import issue_line_parts, release_ro, reserve_ro, reserved_for_line
 from app.sim.effects import Effects
 from app.sim.worklog import open_work
@@ -281,9 +283,29 @@ def _slot(ro: RepairOrder) -> dict[str, Any]:
     return {k: getattr(ro, k) for k in SLOT_KEYS}
 
 
+def undo_blocker(world: World, action: Action, t: int) -> str | None:
+    """Why undoing this applied plan can't work any more (shown instead of an Undo that would fail)."""
+    if action.type != ActionType.SCHEDULE_COMMIT or action.status != ActionStatus.EXECUTED:
+        return None
+    try:
+        restore = _plan_restore(world, action, t)
+    except GovernanceError as exc:
+        return str(exc)
+    clash = _overlap(world, action.store_id, restore)
+    return f"can't undo: the old schedule no longer fits ({clash})" if clash else None
+
+
 def _undo_plan(world: World, action: Action, t: int, by: str, fx: Effects) -> list[str]:
     """Put the schedule back, but only while that's still safe: nothing the plan touched has started
     or changed since, every old slot is still in the future, techs are on shift, and nothing overlaps."""
+    restore = _plan_restore(world, action, t)
+    clash = _overlap(world, action.store_id, restore)
+    if clash:
+        raise GovernanceError(f"can't undo: the old schedule no longer fits ({clash})")
+    return _restore_plan(world, action, t, by, fx, restore)
+
+
+def _plan_restore(world: World, action: Action, t: int) -> dict[str, dict[str, Any]]:
     applied = {str(r["ro_id"]): r for r in _items(action.undo.get("applied"))}
     previous = {str(r["ro_id"]): r for r in _items(action.undo.get("previous"))}
     restore: dict[str, dict[str, Any]] = {}
@@ -309,9 +331,12 @@ def _undo_plan(world: World, action: Action, t: int, by: str, fx: Effects) -> li
         if tech is not None and not tech.available:
             raise GovernanceError(f"can't undo: {tech.name} is no longer available for RO {ro.number}")
         restore[ro_id] = before
-    clash = _overlap(world, action.store_id, restore)
-    if clash:
-        raise GovernanceError(f"can't undo: the old schedule no longer fits ({clash})")
+    return restore
+
+
+def _restore_plan(
+    world: World, action: Action, t: int, by: str, fx: Effects, restore: dict[str, dict[str, Any]]
+) -> list[str]:
     for ro_id, before in restore.items():
         ro = world.repair_orders[ro_id]
         for k in SLOT_KEYS:
@@ -478,20 +503,27 @@ def customer_replied(world: World, event: Event, fx: Effects) -> None:
     world.note(msg.ro_id, event.t, "message", f"{msg.first_name} replied: “{choice}”", actor="customer")
     ro = world.repair_orders[msg.ro_id]
     fx.touch(ro)
-    outcome = ""
+    outcome, kind, ready = "", "", msg.ready_by
     if msg.intent == MessageIntent.ADDITIONAL_WORK and msg.line_id:
         outcome = authorize_line(
             world, ro, msg.line_id, approved=index == 0, t=event.t, fx=fx, who="Customer"
         )
+        kind = "approved" if index == 0 else "declined"
     elif msg.intent == MessageIntent.DELAY and index == 0:
-        outcome = "Will wait for the new time."
+        outcome, kind = "Will wait for the new time.", "wait"
     elif msg.intent == MessageIntent.DELAY and index == 1:
         # With a loaner the customer isn't waiting at the store, so the job can move if it helps.
         ro.loaner, ro.waiter = True, False
         world.note(ro.id, event.t, "message", "Customer took a loaner car.", actor="customer")
         outcome = "Took a loaner car: reserve one at the rental desk. PartsPilot re-plans around it."
+        kind = "loaner"
     elif msg.intent == MessageIntent.DELAY and index == 2:
         outcome = _reschedule(world, ro, event.t)
+        kind, ready = ("visit" if ro.status == ROStatus.CANCELLED else "pickup"), ro.rescheduled_to
+    if kind:
+        reply = confirmation(world, ro, event.t, kind, ready)
+        world.messages[reply.id] = reply
+        world.note(ro.id, event.t, "message", f"Auto-reply to {msg.first_name}: “{reply.body}”")
     notify(
         world,
         msg.store_id,
@@ -710,34 +742,188 @@ def update_policy(world: World, event: Event, fx: Effects) -> list[Event]:
         raise GovernanceError("each rule needs its own id")
     policy.updated_by = str(event.payload.get("by", "someone"))
     policy.updated_at = event.t
+    for rule in policy.rules:
+        rule.note = describe_rule(rule)  # the description always matches the limits
     world.policies[event.store_id] = policy
     fx.stores.add(event.store_id)
-    if before.tier != policy.tier:
-        tier = f"autonomy {before.tier.value} → {policy.tier.value}"
-    elif before.dispatch != policy.dispatch:
-        tier = f"dispatcher {policy.dispatch.mode}, up to {policy.dispatch.max_moves} moves"
-    else:
-        tier = f"{len(policy.rules)} rules"
+    changes = _policy_changes(before, policy) or ["no change"]
     record(
         world,
         event.t,
         policy.updated_by,
         "policy.updated",
-        f"{world.stores[event.store_id].short_name} policy: {tier}",
+        f"{world.stores[event.store_id].short_name} policy: {'; '.join(changes)}",
         store_id=event.store_id,
         data=policy.model_dump(),
     )
     return reassess_open(world, event.store_id, event.t)
 
 
+def _policy_changes(before: StorePolicy, after: StorePolicy) -> list[str]:
+    """What a policy edit changed, in words, for the audit log."""
+    out: list[str] = []
+    if before.tier != after.tier:
+        out.append(f"autonomy {before.tier.value} → {after.tier.value}")
+    b, a = before.dispatch, after.dispatch
+    if b.mode != a.mode:
+        out.append(f"dispatcher {b.mode} → {a.mode}")
+    if b.max_moves != a.max_moves:
+        out.append(f"dispatcher moves {b.max_moves} → {a.max_moves}")
+    if b.protect_waiters != a.protect_waiters:
+        out.append("waiting customers " + ("protected" if a.protect_waiters else "no longer protected"))
+    if b.quiet_minutes != a.quiet_minutes:
+        out.append(f"quiet period {b.quiet_minutes} → {a.quiet_minutes} min")
+    old = {r.id: r for r in before.rules}
+    new = {r.id: r for r in after.rules}
+    for rid in old.keys() - new.keys():
+        out.append(f"removed: {describe_rule(old[rid])}")
+    for rid in new.keys() - old.keys():
+        out.append(f"added: {describe_rule(new[rid])} ({new[rid].mode.value})")
+    for rid in old.keys() & new.keys():
+        o, n = old[rid], new[rid]
+        if o.mode != n.mode:
+            out.append(f"{describe_rule(n)}: {o.mode.value} → {n.mode.value}")
+        elif describe_rule(o) != describe_rule(n):
+            out.append(f"{describe_rule(o)} → {describe_rule(n).split(', ', 1)[-1]}")
+    if [r.id for r in before.rules if r.id in new] != [r.id for r in after.rules if r.id in old]:
+        out.append("rules reordered")
+    return out
+
+
+def _late_notice(world: World, change: PlanChange, t: int) -> list[Event]:
+    """A plan that moves a customer's job past its promise drafts the delay text, so the person
+    approving it can tell them (loaner, reschedule or wait), unless they already know this time."""
+    ro = world.repair_orders.get(change.ro_id)
+    after = change.after
+    if ro is None or ro.is_flex or after is None or ro.customer_id not in world.customers:
+        return []
+    if after.end <= ro.promise_time or ro.status in (ROStatus.DONE, ROStatus.CANCELLED):
+        return []
+    told = [
+        m
+        for m in world.messages.values()
+        if m.ro_id == ro.id
+        and m.intent == MessageIntent.DELAY
+        and m.status != "draft"
+        and (m.ready_by or 0) >= after.end
+    ]
+    if told:
+        return []
+    key = f"msg:delay:{ro.id}"
+    for old in world.actions.values():
+        if old.dedupe_key == key and old.status in OPEN:
+            expire(world, old, t, "A newer plan changed the time again.")
+    action = message_action(
+        world,
+        ro,
+        MessageIntent.DELAY,
+        t,
+        f"Tell {world.customers[ro.customer_id].first_name} RO {ro.number} will be ready by "
+        f"{clock(after.end)} (promised {clock(ro.promise_time)})",
+        "The new plan finishes this job after the time we promised.",
+        ready=after.end,
+    )
+    events = propose(world, action, t)
+    notify(
+        world,
+        ro.store_id,
+        t,
+        "customer",
+        f"RO {ro.number} will miss its {clock(ro.promise_time)} promise",
+        f"The plan finishes it at {clock(after.end)}. A text with the customer's options is drafted.",
+        ro_id=ro.id,
+        action_id=action.id,
+    )
+    return events
+
+
+def late_part_notice(world: World, inbound_id: str, t: Minute) -> list[Event]:
+    """A supplier's new delivery time makes a customer's job miss its promise: draft the delay
+    text with the new times (their options: wait, loaner, reschedule) and say so. The live
+    dispatcher calls this; faster sources show on the repair order."""
+    inbound = world.inbound.get(inbound_id)
+    if inbound is None or not inbound.ro_id:
+        return []
+    ro = world.repair_orders.get(inbound.ro_id)
+    if ro is None or ro.is_flex or ro.customer_id not in world.customers:
+        return []
+    if ro.status in (ROStatus.DONE, ROStatus.CANCELLED, ROStatus.NO_SHOW):
+        return []
+    hit = next(
+        (
+            (ln, lp)
+            for ln in ro.lines
+            for lp in ln.parts
+            if not lp.issued and (lp.inbound_id == inbound.id or lp.part_no == inbound.part_no)
+        ),
+        None,
+    )
+    if hit is None or not hit[0].authorized:
+        return []
+    line, lp = hit
+    ready = delay_impact(world, ro, line, inbound.eta_p80, t).finish
+    if ready <= ro.promise_time:
+        return []
+    told = any(
+        m.ro_id == ro.id
+        and m.intent == MessageIntent.DELAY
+        and m.status != "draft"
+        and (m.ready_by or 0) >= ready
+        for m in world.messages.values()
+    )
+    key = f"msg:delay:{ro.id}"
+    drafted = any(
+        a.dedupe_key == key
+        and a.status in OPEN
+        and (m := world.messages.get(str(payload_of(a).get("message_id", "")))) is not None
+        and m.ready_by == ready
+        for a in world.actions.values()
+    )
+    if told or drafted:
+        return []
+    for old in world.actions.values():
+        if old.dedupe_key == key and old.status in OPEN:
+            expire(world, old, t, "The part's delivery time changed again.")
+    part = world.parts[inbound.part_no].description
+    first = world.customers[ro.customer_id].first_name
+    action = message_action(
+        world,
+        ro,
+        MessageIntent.DELAY,
+        t,
+        f"Tell {first} RO {ro.number} will be ready by {clock(ready)} (promised {clock(ro.promise_time)})",
+        f"The {part.lower()} now arrives {clock(inbound.eta_p80)}, too late for the promise.",
+        part_class=lp.part_class,
+        part_desc=part,
+        arrives=inbound.eta_p80,
+        ready=ready,
+    )
+    events = propose(world, action, t)
+    notify(
+        world,
+        ro.store_id,
+        t,
+        "customer",
+        f"RO {ro.number} will miss its {clock(ro.promise_time)} promise",
+        f"The {part.lower()} now arrives {clock(inbound.eta_p80)}. A text with the customer's options is "
+        "drafted, and the repair order shows any faster source.",
+        ro_id=ro.id,
+        action_id=action.id,
+    )
+    return events
+
+
 def schedule_messages(world: World, plan_id: str, plan_changes: list[PlanChange], t: int) -> list[Event]:
-    """After a re-plan, tell waiting customers whose job was pulled 15+ minutes earlier."""
+    """After a re-plan: tell waiting customers whose job was pulled 15+ minutes earlier, and draft a
+    delay text for any customer whose job now finishes after its promise (with their options)."""
     store_ids = {
         world.repair_orders[c.ro_id].store_id for c in plan_changes if c.ro_id in world.repair_orders
     }
     if any(world.policies[s].tier == AutonomyTier.ADVISE for s in store_ids):
         return []
     events: list[Event] = []
+    for change in plan_changes:
+        events += _late_notice(world, change, t)
     for change in plan_changes:
         ro = world.repair_orders.get(change.ro_id)
         if ro is None or not ro.waiter or change.before is None or change.after is None:

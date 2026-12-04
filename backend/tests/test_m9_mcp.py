@@ -92,3 +92,14 @@ async def test_mcp_prepares_but_never_executes_and_never_names_customers() -> No
                 assert not re.search(rf"\b{re.escape(c.first_name)}\b", text), c.first_name
         bad = await agent.call("explain_ro", {"ro_number": "9999"})
         assert "error" in bad
+
+
+@pytest.mark.anyio
+async def test_mcp_answers_on_any_loopback_port() -> None:
+    async with running() as (http, _):
+        token = await _token(http, "sm-downtown")
+        mcp = Mcp(http, token)
+        res = await mcp.rpc("tools/list", Host="127.0.0.1:5190")  # served through another port
+        assert res.status_code == 200
+        bad = await mcp.rpc("tools/list", Host="evil.example:5190")  # DNS rebinding stays refused
+        assert bad.status_code == 421

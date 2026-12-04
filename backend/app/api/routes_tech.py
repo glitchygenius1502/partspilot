@@ -423,8 +423,12 @@ async def bin_empty(ro_id: str, body: EmptyBinIn, ctx: Ctx) -> TechJob:
     code = _clean(body.part_no)
     if not any(lp.part_no == code and not lp.issued for ln in ro.lines for lp in ln.parts):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, f"{code} isn't waiting to be picked for this job")
-    if ctx.session.world.inventory.get((ro.store_id, code)) is None:
+    lot = ctx.session.world.inventory.get((ro.store_id, code))
+    if lot is None:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "that part isn't stocked here")
+    # An empty bin is empty: none of what the system counted there is on the shelf. (Taking off
+    # just one would let the same bin be picked again.) The count task that follows finds the truth.
+    missing = max(1, lot.on_hand)
     try:
         ctx.session.arc.ingest(
             Event(
@@ -432,7 +436,7 @@ async def bin_empty(ro_id: str, body: EmptyBinIn, ctx: Ctx) -> TechJob:
                 store_id=ro.store_id,
                 t=ctx.session.world.clock.t,
                 source="user",
-                payload={"part_no": code, "missing": 1, "ro_id": ro.id, "by": ctx.persona.name},
+                payload={"part_no": code, "missing": missing, "ro_id": ro.id, "by": ctx.persona.name},
             )
         )
     except EventError as exc:

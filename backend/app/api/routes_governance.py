@@ -24,6 +24,7 @@ from app.domain.governance import (
 from app.domain.models import Action, ActionStatus, ActionType, AuditEntry, AutonomyTier, PolicyDecision, Role
 from app.engine.audit import verify
 from app.engine.policy import DEFAULT_RULES, TIER_LABEL, decide
+from app.sim.governance_handlers import undo_blocker
 from app.sim.handlers import EventError
 
 router = APIRouter(prefix="/api", tags=["governance"])
@@ -63,7 +64,11 @@ async def list_actions(
     store_id: str, ctx: Ctx, state: Literal["open", "all"] = "all", limit: int = Query(100, ge=1, le=500)
 ) -> list[Action]:
     _own_store(ctx, store_id, STAFF, "see the action inbox")
-    items = [a for a in ctx.session.world.actions.values() if a.store_id == store_id]
+    w = ctx.session.world
+    items = [a for a in w.actions.values() if a.store_id == store_id]
+    for a in items:
+        if a.reversible and a.status == ActionStatus.EXECUTED:
+            a.undo_note = undo_blocker(w, a, w.clock.t)
     if state == "open":
         items = [a for a in items if a.status == ActionStatus.PENDING_APPROVAL]
     return sorted(items, key=lambda a: (a.decided_at or a.created_at, a.id), reverse=True)[:limit]

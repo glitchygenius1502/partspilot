@@ -19,7 +19,7 @@ from app.domain.sourcing import (
     TransferRequest,
     TransferStatus,
 )
-from app.engine.actions import human_sourcing
+from app.engine.actions import human_sourcing, source_key, sourcing_state
 from app.engine.atp import on_hand
 from app.engine.detector import evaluate_ro
 from app.engine.fitment import interchangeable
@@ -27,6 +27,7 @@ from app.engine.logistics import road_miles
 from app.engine.sourcing import find_sources, shareable, visible_to
 from app.sim.handlers import EventError, publish_changes, snapshot
 from app.sim.world import World
+from app.time_fmt import clock
 
 router = APIRouter(prefix="/api", tags=["sourcing"])
 
@@ -49,9 +50,27 @@ async def ro_sources(ro_id: str, ctx: Ctx) -> list[SourcingResult]:
     if ro is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "unknown repair order")
     risk = evaluate_ro(w, ro, w.clock.t, Checkpoint.MONITOR)
-    return [
-        find_sources(w, ro, pc.line_id, pc.part_no, w.clock.t) for pc in risk.parts if pc.coverage == "short"
-    ]
+    results = []
+    for pc in risk.parts:
+        # A short part, or one that's on its way but likely late: both can be sourced again.
+        if pc.coverage != "short" and not (pc.coverage == "inbound" and pc.p_not_ready >= 0.5):
+            continue
+        result = find_sources(w, ro, pc.line_id, pc.part_no, w.clock.t)
+        if pc.coverage == "inbound" and pc.eta_p80 is not None:
+            result.summary = (
+                f"On order, but it now arrives {clock(pc.eta_p80)}, after it's needed at "
+                f"{clock(pc.need_by)}. {result.summary}"
+            )
+        # A store that already said no to this need isn't offered again as if it hadn't.
+        _, _, refused = sourcing_state(w, f"source:{ro.id}:{pc.line_id}:{pc.part_no}")
+        for o in result.options:
+            if source_key(o.id) in refused:
+                o.allowed, o.blocked_reason = False, f"{o.source_name} declined this request today."
+        top = next((o for o in result.options if o.id == result.recommended_id), None)
+        if top is not None and not top.allowed:
+            result.recommended_id = next((o.id for o in result.options if o.allowed), None)
+        results.append(result)
+    return results
 
 
 class ExecuteIn(BaseModel):
@@ -248,6 +267,7 @@ class MapTransfer(ApiModel):
 class ShortPart(ApiModel):
     part_no: str
     description: str
+    ro_id: str
     ro_number: str
     store_id: str
 
@@ -356,6 +376,7 @@ async def network_map(ctx: Ctx) -> NetworkMap:
                     ShortPart(
                         part_no=pc.part_no,
                         description=pc.description,
+                        ro_id=risk.ro_id,
                         ro_number=risk.ro_number,
                         store_id=risk.store_id,
                     )

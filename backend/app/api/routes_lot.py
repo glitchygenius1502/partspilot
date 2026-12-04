@@ -98,6 +98,10 @@ def update(ctx: Seat, store_id: str, body: LotUpdateIn, by: str | None = None) -
         summary = (
             f"{unit.stock_no} ({unit.place}): {', '.join(a.lower() for a in added)} on recon RO {ro.number}."
         )
+    elif body.hold is True:
+        summary = f"{unit.stock_no} is on hold at {unit.place}."
+    elif body.hold is False:
+        summary = f"{unit.stock_no}'s hold is lifted ({unit.place})."
     else:
         summary = f"{unit.stock_no} seen at {unit.place}."
     if cosmetic:

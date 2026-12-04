@@ -97,7 +97,10 @@ def test_empty_bin_starts_the_shortage_flow(client: TestClient) -> None:
     lot = d.world.inventory[("downtown", part["part_no"])]
     before = lot.on_hand
     res = d.post("tech-maria", f"/api/tech/jobs/{job['ro_id']}/bin-empty", {"part_no": part["part_no"]})
-    assert res.status_code == 200 and lot.on_hand == before - 1
+    assert before > 0 and res.status_code == 200 and lot.on_hand == 0  # an empty bin is empty
+    after = res.json()
+    left = [p for ln in after["lines"] for p in ln["parts"] if p["part_no"] == part["part_no"]]
+    assert left and all(p["state"] != "staged" for p in left), "the same empty bin isn't offered again"
     bad = d.post("tech-maria", f"/api/tech/jobs/{job['ro_id']}/bin-empty", {"part_no": "04465-06135"})
     assert bad.status_code == 400
 

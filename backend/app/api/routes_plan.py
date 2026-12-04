@@ -47,6 +47,11 @@ class PlanRequest(BaseModel):
     forced: list[ForcedIn] = Field(default_factory=list)
 
 
+def _end_review(ctx: SessionContext, store_id: str) -> None:
+    ctx.session.runner.resume_after(REVIEW)
+    ctx.session.dispatcher.release(store_id)
+
+
 @router.post("/stores/{store_id}/plan", response_model=Plan)
 async def propose(store_id: str, body: PlanRequest, ctx: Ctx) -> Plan:
     w = ctx.session.world
@@ -76,8 +81,11 @@ async def propose(store_id: str, body: PlanRequest, ctx: Ctx) -> Plan:
             problem, solution = await replan_async(w, store_id, w.clock.t, pins, forced, seconds=3 * SECONDS)
             plan = make_plan(w, problem, solution)
         plan.base_version = base_version
+        if not plan.diff:  # nothing to review: the shop and the dispatcher carry on
+            _end_review(ctx, store_id)
         return plan
     except PlanError as exc:
+        _end_review(ctx, store_id)  # a refused move leaves nothing under review either
         detail = str(exc)
         if body.pins:
             detail = (

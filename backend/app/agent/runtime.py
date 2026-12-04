@@ -312,7 +312,7 @@ async def _answer(
                 break
             record.tools.clear()
             record.cards.clear()
-    async for event in _offline_turn(ctx, text, turn):
+    async for event in _offline_turn(ctx, text, turn, convo.turns[-1].reply if convo.turns else ""):
         yield event
     record.offline = True
     record.ms = round((time.perf_counter() - turn.started) * 1000)
@@ -375,9 +375,11 @@ async def _llm_turn(
         yield TextDelta(delta=note)
 
 
-async def _offline_turn(ctx: ToolContext, text: str, turn: _Turn) -> AsyncIterator[AgentEvent]:
+async def _offline_turn(
+    ctx: ToolContext, text: str, turn: _Turn, last_reply: str = ""
+) -> AsyncIterator[AgentEvent]:
     lang = fallback.detect_lang(text)
-    intent = fallback.parse(text)
+    intent = fallback.parse(text, last_reply)
     reply = fallback.render(lang, None, {})
     if intent.tool == "quote_visit" and not intent.args.get("model"):
         reply = fallback.ask_for_car(lang)  # a visit needs the car before it can be quoted

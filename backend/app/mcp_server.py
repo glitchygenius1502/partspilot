@@ -169,7 +169,9 @@ def build(manager: SessionManager) -> tuple[MCPServer[Any], Starlette]:
     for tool in TOOLS.values():
         if tool.name not in UI_ONLY:
             server.add_tool(_handler(manager, tool), name=tool.name, description=tool.description)
-    hosts = [f"{h}:{s.port}" for h in ("127.0.0.1", "localhost")] + list(s.mcp_hosts)
+    # Loopback on any port (the server may run on another port than the configured one), plus any
+    # names configured for a deployment. Other hosts stay refused: DNS-rebinding protection holds.
+    hosts = [f"{h}:*" for h in ("127.0.0.1", "localhost")] + list(s.mcp_hosts)
     hosts += [urlsplit(o).netloc for o in s.cors_origins]  # the frontend's own proxy
     app = server.streamable_http_app(
         streamable_http_path="/",
@@ -178,7 +180,7 @@ def build(manager: SessionManager) -> tuple[MCPServer[Any], Starlette]:
         transport_security=TransportSecuritySettings(
             enable_dns_rebinding_protection=True,
             allowed_hosts=hosts,
-            allowed_origins=[*s.cors_origins, origin],
+            allowed_origins=[*s.cors_origins, origin, "http://127.0.0.1:*", "http://localhost:*"],
         ),
         host=s.host,
     )

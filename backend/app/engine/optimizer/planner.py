@@ -282,6 +282,31 @@ def make_plan(world: World, problem: Problem, sol: Solution) -> Plan:
             bits.append(f"recovers {duration(recovered)} of idle technician time")
         bits.append(f"{moves} schedule {'change' if moves == 1 else 'changes'}")
         headline = "This plan " + ", ".join(bits) + "."
+        # Say plainly when the plan misses a customer's promise, and that they'll be told.
+        late_now = [
+            (late, a.end)
+            for a in assignments
+            if (late := world.repair_orders.get(a.ro_id)) is not None
+            and not late.is_flex
+            and a.end > late.promise_time
+        ]
+        for late, end in late_now[:2]:
+            headline += (
+                f" RO {late.number} would be ready {clock(end)},"
+                f" after its {clock(late.promise_time)} promise;"
+                " applying it drafts a text with the customer's options."
+            )
+        # A job that's short a part but starts too soon to move: say why it stays, and what helps.
+        for b in problem.busy:
+            risk = world.risks.get(b.ro_id or "")
+            short = next((pc for pc in risk.parts if pc.coverage == "short"), None) if risk else None
+            if b.frozen and "about to start" in b.reason and short is not None:
+                stays = world.repair_orders[b.ro_id or ""]
+                headline += (
+                    f" RO {stays.number} starts too soon to move ({clock(b.start)}); its"
+                    f" {short.description.lower()} is being sourced."
+                )
+                break
     world.plans_seq += 1
     plan = Plan(
         id=world.next_id("plan"),

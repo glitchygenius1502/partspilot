@@ -334,13 +334,14 @@ def find_sources(
         need_by=need,
         options=options,
         recommended_id=best.id if best else None,
-        summary=_summary(best, options, need),
+        summary=summarize(best, options, need),
         generated_at=now,
         in_flight=in_flight(world, ro.id, line.id, part_no),
     )
 
 
-def _summary(best: SourceOption | None, options: list[SourceOption], need: Minute) -> str:
+def summarize(best: SourceOption | None, options: list[SourceOption], need: Minute) -> str:
+    """Why this source: when it's ready against the need, and what the next best one costs."""
     if best is None:
         return "No allowed source can supply this part today."
     on_time = (
