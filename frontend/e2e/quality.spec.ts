@@ -18,7 +18,14 @@ const GROUPS: { seat: string | null; screens: Screen[] }[] = [
   {
     seat: null,
     screens: [
-      { path: "/", ready: visible("Keep every bay earning.") },
+      {
+        path: "/",
+        // The hero's Without / With toggle flips on a timer; hovering holds it, so axe measures it at rest.
+        ready: async (p) => {
+          await visible("Keep every bay earning.")(p)
+          await p.getByRole("radiogroup", { name: "Compare" }).hover()
+        },
+      },
       { path: "/start", ready: visible("Choose a seat") },
     ],
   },
