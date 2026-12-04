@@ -1,4 +1,5 @@
 import {
+  ArrowCircleRightIcon,
   ArrowsLeftRightIcon,
   BarcodeIcon,
   CarIcon,
@@ -80,7 +81,9 @@ function PartRow({ part, roId, t, canFlag }: { part: TechPart; roId: string; t: 
     )
   return (
     <li className="flex items-start gap-3 py-2">
-      <PackageIcon className="mt-0.5 size-4 shrink-0 text-fg-3" aria-hidden="true" />
+      <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg bg-surface-2 text-fg-2" aria-hidden="true">
+        <PackageIcon className="size-4" />
+      </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline gap-2">
           <span className="truncate text-sm text-foreground">
@@ -95,7 +98,13 @@ function PartRow({ part, roId, t, canFlag }: { part: TechPart; roId: string; t: 
         </div>
         <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
           <span className="font-mono text-fg-3">{part.part_no}</span>
-          <span className={cn("flex items-center gap-1 [&_svg]:size-3.5", chip.tone)}>
+          <span
+            className={cn(
+              "flex items-center gap-1 rounded-full px-1.5 py-px font-medium [&_svg]:size-3.5",
+              chip.tone,
+              chip.tone === "text-ok" ? "bg-ok-soft" : chip.tone === "text-warn" ? "bg-warn-soft" : chip.tone === "text-danger" ? "bg-danger-soft" : "bg-surface-2"
+            )}
+          >
             {chip.icon}
             {chip.text}
           </span>
@@ -107,6 +116,23 @@ function PartRow({ part, roId, t, canFlag }: { part: TechPart; roId: string; t: 
         </div>
       </div>
     </li>
+  )
+}
+
+/** The job's time slot, with where the shop clock is in it. */
+function SlotBar({ start, end }: { start: number; end: number }) {
+  const clock = useLive((s) => s.clock)
+  const done = end > start ? Math.max(0, Math.min(1, (clock - start) / (end - start))) : 0
+  return (
+    <div className="relative mt-3" aria-hidden="true">
+      <div className="h-1.5 overflow-hidden rounded-full bg-surface-3">
+        <div className="h-full rounded-full bg-[linear-gradient(90deg,var(--grad-1),var(--grad-2))] transition-[width] duration-700" style={{ width: `${done * 100}%` }} />
+      </div>
+      <div className="mt-1 flex justify-between font-mono text-[0.625rem] text-fg-4 tabular">
+        <span>{fmtClock(start)}</span>
+        <span>{fmtClock(end)}</span>
+      </div>
+    </div>
   )
 }
 
@@ -122,15 +148,23 @@ function JobCard({ job, t, onScan, onReport }: { job: TechJob; t: T; onScan: () 
     )
   const risk = job.risk === "red" ? "bg-danger" : job.risk === "amber" ? "bg-warn" : null
   return (
-    <article data-tour="tech-job" className="overflow-hidden rounded-xl border border-border bg-surface shadow-panel" aria-label={`RO ${job.ro_number}`}>
-      <div className="px-4 pt-4">
+    <article
+      data-tour="tech-job"
+      className="overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_20px_50px_-24px_rgb(0_0_0/0.6)]"
+      aria-label={`RO ${job.ro_number}`}
+    >
+      <div className="relative px-4 pt-4 pb-1">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-[radial-gradient(120%_100%_at_0%_0%,color-mix(in_oklab,var(--brand)_16%,transparent),transparent_70%)]"
+        />
         <div className="flex items-center gap-2">
-          <span className={cn("rounded-sm px-1.5 py-0.5 text-2xs font-medium", STATUS_TONE[job.status])}>{t(`status.${job.status}` as Key)}</span>
+          <span className={cn("relative rounded-full px-2 py-0.5 text-2xs font-semibold", STATUS_TONE[job.status])}>{t(`status.${job.status}` as Key)}</span>
           {job.waiter && <span className="text-2xs text-fg-3">{t("tech.waiter")}</span>}
           {risk && <span className={cn("ml-auto size-2 rounded-full", risk)} aria-label={`risk ${job.risk}`} />}
         </div>
         <div className="mt-2 flex items-baseline justify-between gap-3">
-          <h2 className="font-mono text-2xl font-semibold tracking-tight text-foreground tabular">RO {job.ro_number}</h2>
+          <h2 className="relative font-mono text-3xl font-semibold tracking-[-0.03em] text-foreground tabular">RO {job.ro_number}</h2>
           {job.start != null && job.end != null && (
             <span className="font-mono text-sm text-fg-2 tabular">{fmtRange(job.start, job.end)}</span>
           )}
@@ -141,7 +175,11 @@ function JobCard({ job, t, onScan, onReport }: { job: TechJob; t: T; onScan: () 
           {job.bay_name && <span className="text-fg-3">· {job.bay_name}</span>}
           <span className="text-fg-3">· {t("tech.promise", { at: fmtClock(job.promise_time) })}</span>
         </p>
-        <p className="mt-3 rounded-md bg-surface-2 px-3 py-2 text-sm font-medium text-foreground">{nextText(job.next, t)}</p>
+        {job.start != null && job.end != null && <SlotBar start={job.start} end={job.end} />}
+        <p className="mt-3 flex items-start gap-2 rounded-xl border border-brand/25 bg-brand-soft px-3 py-2.5 text-sm font-medium text-foreground">
+          <ArrowCircleRightIcon weight="fill" className="mt-px size-4 shrink-0 text-brand-ink" aria-hidden="true" />
+          {nextText(job.next, t)}
+        </p>
       </div>
       <ul className="mt-2 divide-y divide-border px-4">
         {job.lines.map((line) => (
@@ -166,20 +204,20 @@ function JobCard({ job, t, onScan, onReport }: { job: TechJob; t: T; onScan: () 
       {job.status !== "done" && (
         <div className="grid gap-2 border-t border-border bg-background/40 p-3">
           {job.can_start && (
-            <Button size="lg" className="h-12 text-base" disabled={busy} onClick={() => go("start")} data-primary-action>
+            <Button size="lg" className="h-12 rounded-xl text-base shadow-[0_10px_30px_-12px_var(--brand)]" disabled={busy} onClick={() => go("start")} data-primary-action>
               <PlayIcon weight="fill" /> {t("tech.start")}
             </Button>
           )}
           {job.can_finish && (
-            <Button size="lg" className="h-12 text-base" disabled={busy} onClick={() => go("finish")} data-primary-action>
+            <Button size="lg" className="h-12 rounded-xl text-base shadow-[0_10px_30px_-12px_var(--brand)]" disabled={busy} onClick={() => go("finish")} data-primary-action>
               <CheckCircleIcon weight="fill" /> {t("tech.finish")}
             </Button>
           )}
           <div className="grid grid-cols-2 gap-2">
-            <Button data-tour="tech-scan" size="lg" variant="outline" className="h-12" onClick={onScan}>
+            <Button data-tour="tech-scan" size="lg" variant="outline" className="h-12 rounded-xl" onClick={onScan}>
               <BarcodeIcon /> {t("tech.scan")}
             </Button>
-            <Button data-tour="tech-report" size="lg" variant="outline" className="ring-ai h-12 border-transparent" onClick={onReport}>
+            <Button data-tour="tech-report" size="lg" variant="outline" className="ring-ai h-12 rounded-xl border-transparent" onClick={onReport}>
               <AiMark className="size-4" /> {t("tech.report")}
             </Button>
           </div>
@@ -195,9 +233,9 @@ function QueueRow({ job, t, onOpen }: { job: TechJob; t: T; onOpen: () => void }
       <button
         type="button"
         onClick={onOpen}
-        className="flex w-full items-start gap-3 rounded-lg px-3 py-3 text-left transition-colors hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        className="flex w-full items-center gap-3 rounded-xl border border-border bg-surface px-3 py-3 text-left transition-colors hover:border-border-strong hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
-        <span className="w-16 shrink-0 font-mono text-sm text-fg-2 tabular">{job.start != null ? fmtClock(job.start) : "—"}</span>
+        <span className="shrink-0 rounded-lg bg-surface-2 px-2 py-1 font-mono text-xs font-medium text-fg-2 tabular">{job.start != null ? fmtClock(job.start) : "—"}</span>
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2">
             <span className="font-mono text-sm font-medium text-foreground tabular">RO {job.ro_number}</span>
@@ -237,9 +275,14 @@ function TechPageScreen() {
 
   return (
     <div className="min-h-dvh bg-background">
-      <header className="sticky top-0 z-20 border-b border-border bg-surface/90 backdrop-blur">
+      <header className="sticky top-0 z-20 border-b border-[var(--glass-line)] bg-surface/75 backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-md items-center gap-3 px-4">
-          <LogoMark className="size-7" />
+          <span
+            aria-hidden="true"
+            className="grid size-9 shrink-0 place-items-center rounded-full bg-[color-mix(in_oklab,var(--chart-3)_20%,var(--surface))] font-mono text-xs font-semibold text-[color-mix(in_oklab,var(--chart-3)_55%,var(--foreground))] ring-2 ring-background"
+          >
+            {day ? day.name.split(" ").map((w) => w[0]).join("").slice(0, 2) : <LogoMark className="size-5" />}
+          </span>
           <div className="min-w-0 flex-1 leading-tight">
             <div className="truncate text-sm font-semibold text-foreground">{day?.name.split(" ")[0] ?? "…"}</div>
             <div className="truncate text-2xs text-fg-3">
@@ -247,7 +290,7 @@ function TechPageScreen() {
               {day && ` · ${t("tech.shift", { start: fmtClock(day.shift_start), end: fmtClock(day.shift_end) })}`}
             </div>
           </div>
-          <span className="flex items-center gap-1 font-mono text-sm text-fg-2 tabular" aria-label="Shop time">
+          <span className="flex items-center gap-1 rounded-full bg-surface-2 px-2 py-1 font-mono text-xs text-fg-2 tabular" aria-label="Shop time">
             <ClockIcon className="size-4 text-fg-3" aria-hidden="true" />
             {fmtClock(clock || day?.clock || 0)}
           </span>
@@ -282,7 +325,7 @@ function TechPageScreen() {
             {rest.length > 0 && (
               <section aria-label={t("tech.later")}>
                 <h2 className="mb-1 text-2xs font-medium tracking-wide text-fg-3 uppercase">{t("tech.later")}</h2>
-                <ol className="-mx-3">
+                <ol className="space-y-2">
                   {rest.map((j) => (
                     <QueueRow key={j.ro_id} job={j} t={t} onOpen={() => setFocus(j.ro_id)} />
                   ))}

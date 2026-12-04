@@ -110,16 +110,21 @@ function LotPageScreen() {
 
   return (
     <div className="min-h-dvh bg-background">
-      <header className="sticky top-0 z-20 border-b border-border bg-surface/90 backdrop-blur">
+      <header className="sticky top-0 z-20 border-b border-[var(--glass-line)] bg-surface/75 backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-md items-center gap-3 px-4">
-          <LogoMark className="size-7" />
+          <span
+            aria-hidden="true"
+            className="grid size-9 shrink-0 place-items-center rounded-full bg-[color-mix(in_oklab,var(--chart-5)_20%,var(--surface))] font-mono text-xs font-semibold text-[color-mix(in_oklab,var(--chart-5)_55%,var(--foreground))] ring-2 ring-background"
+          >
+            {persona ? persona.name.split(" ").map((w) => w[0]).join("").slice(0, 2) : <LogoMark className="size-5" />}
+          </span>
           <div className="min-w-0 flex-1 leading-tight">
             <div className="truncate text-sm font-semibold text-foreground">{persona?.name.split(" ")[0] ?? "…"}</div>
             <div className="truncate text-2xs text-fg-3">
               {t("lot.title")} · {view ? t("lot.cars", { n: view.summary.total }) : "…"}
             </div>
           </div>
-          <span className="flex items-center gap-1 font-mono text-sm text-fg-2 tabular" aria-label="Shop time">
+          <span className="flex items-center gap-1 rounded-full bg-surface-2 px-2 py-1 font-mono text-xs text-fg-2 tabular" aria-label="Shop time">
             <ClockIcon className="size-4 text-fg-3" aria-hidden="true" />
             {fmtClock(clock || 0)}
           </span>
@@ -132,7 +137,15 @@ function LotPageScreen() {
       <ReconnectBanner />
 
       <main className="mx-auto max-w-md space-y-6 px-4 pt-4 pb-16">
-        <section data-tour="lot-log" aria-labelledby="log-h" className="rounded-2xl border border-border bg-surface px-4 pt-4 pb-4">
+        <section
+          data-tour="lot-log"
+          aria-labelledby="log-h"
+          className="relative overflow-hidden rounded-2xl border border-border bg-surface px-4 pt-4 pb-4 shadow-[0_20px_50px_-24px_rgb(0_0_0/0.6)]"
+        >
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(100%_100%_at_50%_0%,color-mix(in_oklab,var(--ai-1)_16%,transparent),transparent_70%)]"
+          />
           <h1 id="log-h" className="text-2xs font-medium tracking-wide text-fg-3 uppercase">
             {t("lot.log")}
           </h1>

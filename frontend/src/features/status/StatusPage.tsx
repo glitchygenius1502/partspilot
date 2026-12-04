@@ -43,13 +43,32 @@ function Progress({ step, t, showParts }: { step: CustomerStatus["step"]; t: T; 
   const steps = STEPS.filter((s) => s !== "parts" || showParts)
   const at = steps.indexOf(step === "parts" && !showParts ? "working" : step)
   return (
-    <ol className="flex items-start gap-1" aria-label="Progress">
-      {steps.map((s, i) => (
-        <li key={s} className="flex flex-1 flex-col gap-1.5" aria-current={i === at ? "step" : undefined}>
-          <span className={cn("h-1.5 rounded-full", i < at ? "bg-brand" : i === at ? (s === "parts" ? "bg-warn" : "bg-brand") : "bg-surface-3")} />
-          <span className={cn("text-2xs", i === at ? "font-medium text-foreground" : "text-fg-3")}>{t(`cust.steps.${s}` as Key)}</span>
-        </li>
-      ))}
+    <ol className="flex items-start" aria-label="Progress">
+      {steps.map((s, i) => {
+        const done = i < at
+        const now = i === at
+        const warn = now && s === "parts"
+        return (
+          <li key={s} className="relative flex flex-1 flex-col items-center gap-1.5 text-center" aria-current={now ? "step" : undefined}>
+            {i > 0 && (
+              <span aria-hidden="true" className={cn("absolute top-3 right-1/2 h-0.5 w-full -translate-y-1/2", done || now ? "bg-brand" : "bg-surface-3")} />
+            )}
+            <span
+              className={cn(
+                "relative grid size-6 place-items-center rounded-full border-2 text-[0.625rem] font-semibold",
+                done && "border-brand bg-brand text-primary-foreground",
+                now && !warn && "border-brand bg-surface text-brand-ink",
+                warn && "border-warn bg-surface text-warn",
+                !done && !now && "border-surface-3 bg-surface text-fg-4"
+              )}
+            >
+              {now && <span aria-hidden="true" className={cn("absolute -inset-1 rounded-full motion-safe:animate-ping", warn ? "bg-warn/25" : "bg-brand/25")} />}
+              {done ? <CheckIcon weight="bold" className="size-3" /> : i + 1}
+            </span>
+            <span className={cn("text-2xs leading-tight", now ? "font-semibold text-foreground" : "text-fg-3")}>{t(`cust.steps.${s}` as Key)}</span>
+          </li>
+        )
+      })}
     </ol>
   )
 }
@@ -58,16 +77,27 @@ function Message({ msg, t, onReply, busy }: { msg: StatusMessage; t: T; onReply:
   const waiting = msg.status === "delivered" && msg.options.length > 0
   return (
     <li className="space-y-2">
-      <div className="max-w-[92%] rounded-2xl rounded-tl-sm bg-surface-2 px-3.5 py-2.5 text-sm leading-relaxed text-foreground">
-        {msg.body}
-        {msg.sent_at != null && <span className="mt-1 block text-2xs text-fg-3">{fmtClock(msg.sent_at)}</span>}
+      <div className="flex items-end gap-2">
+        <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-brand-soft">
+          <LogoMark className="size-4" />
+        </span>
+        <div className="max-w-[86%] rounded-2xl rounded-bl-sm border border-border bg-surface px-3.5 py-2.5 text-sm leading-relaxed text-foreground shadow-[0_6px_20px_-12px_rgb(0_0_0/0.5)]">
+          {msg.body}
+          {msg.sent_at != null && <span className="mt-1 block text-2xs text-fg-3">{fmtClock(msg.sent_at)}</span>}
+        </div>
       </div>
       {waiting ? (
         <div className="space-y-1.5" role="group" aria-label={t("cust.choose")}>
           <p className="text-2xs font-medium tracking-wide text-fg-3 uppercase">{t("cust.choose")}</p>
           <div className="grid gap-2">
             {msg.options.map((o, i) => (
-              <Button key={o} variant={i === 0 ? "default" : "outline"} className="h-12 justify-start text-base" disabled={busy} onClick={() => onReply(i)}>
+              <Button
+                key={o}
+                variant={i === 0 ? "default" : "outline"}
+                className={cn("h-12 justify-start rounded-xl text-base", i === 0 && "shadow-[0_10px_30px_-12px_var(--brand)]")}
+                disabled={busy}
+                onClick={() => onReply(i)}
+              >
                 {o}
               </Button>
             ))}
@@ -162,7 +192,7 @@ export function StatusPage() {
 
   return (
     <div className="min-h-dvh bg-background">
-      <header className="border-b border-border bg-surface">
+      <header className="sticky top-0 z-20 border-b border-[var(--glass-line)] bg-surface/75 backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-md items-center gap-3 px-4">
           <LogoMark className="size-7" />
           <span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">{s.store_name}</span>
@@ -171,16 +201,27 @@ export function StatusPage() {
       </header>
       <ReconnectBanner />
       <main className="mx-auto max-w-md space-y-5 px-4 pt-5 pb-16">
-        <section data-tour="status-card" className="space-y-4 rounded-xl border border-border bg-surface p-4 shadow-panel" aria-label={t("cust.ro", { ro: s.ro_number })}>
-          <div>
+        <section
+          data-tour="status-card"
+          className="relative space-y-5 overflow-hidden rounded-2xl border border-border bg-surface p-5 shadow-[0_20px_50px_-24px_rgb(0_0_0/0.6)]"
+          aria-label={t("cust.ro", { ro: s.ro_number })}
+        >
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-36 bg-[radial-gradient(120%_100%_at_100%_0%,color-mix(in_oklab,var(--brand)_18%,transparent),transparent_70%)]"
+          />
+          <div className="relative">
             <p className="text-sm text-fg-2">{t("cust.hello", { name: s.first_name })}</p>
             <h1 className="mt-0.5 flex items-center gap-2 text-lg font-semibold text-foreground">
-              <CarIcon className="size-5 text-fg-3" aria-hidden="true" /> {t("cust.vehicle", { vehicle: s.vehicle })}
+              <span aria-hidden="true" className="grid size-8 place-items-center rounded-lg bg-brand-soft text-brand-ink">
+                <CarIcon weight="duotone" className="size-5" />
+              </span>
+              {t("cust.vehicle", { vehicle: s.vehicle })}
             </h1>
             <p className="font-mono text-2xs text-fg-3 tabular">{t("cust.ro", { ro: s.ro_number })}</p>
           </div>
           <div>
-            <p className={cn("text-2xl font-semibold tracking-tight", ready ? "text-ok" : s.late ? "text-warn" : "text-foreground")} aria-live="polite">
+            <p className={cn("relative text-3xl leading-tight font-semibold tracking-[-0.03em]", ready ? "text-ok" : s.late ? "text-warn" : "text-foreground")} aria-live="polite">
               {headline}
             </p>
             {!ready && s.late && <p className="text-sm text-fg-3">{t("cust.promised", { at: fmtClock(s.promise_time) })}</p>}

@@ -210,7 +210,7 @@ export function BayBoard({
                   <span
                     aria-hidden="true"
                     className="grid size-6 shrink-0 place-items-center rounded-full font-mono text-[0.5625rem] font-semibold"
-                    style={{ background: `color-mix(in oklab, ${techTint(owner.id)} 22%, var(--surface))`, color: techTint(owner.id) }}
+                    style={{ background: `color-mix(in oklab, ${techTint(owner.id)} 20%, var(--surface))`, color: `color-mix(in oklab, ${techTint(owner.id)} 55%, var(--foreground))` }}
                   >
                     {owner.name.split(" ").map((w) => w[0]).join("").slice(0, 2)}
                   </span>
