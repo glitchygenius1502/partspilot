@@ -33,6 +33,9 @@ Two ways to show PartsPilot: **press play** (story mode, 3 minutes, narrated) or
   - Set the dispatcher to **Suggest**: every re-plan becomes a card.
 - **Audit** (`G A`): every action has a hash chain. **Tamper test** edits a row, and the chain shows exactly where it broke; **Undo the edit** restores it.
 - **⌘K:** type a part number, a VIN tail (the last 8 characters of the VIN) or "white RAV4".
+- **A promise at risk:** drag RO 4460 to 2:00 PM and approve the plan. The card says it misses the 4:00 PM promise and drafts Elena's options (wait, loaner, reschedule). As Elena, tap **Reschedule**: a confirmation text arrives.
+- **A late part:** **Demo moments** → *OEM backorder*, then click the bell. RO 4459 opens with faster sources, and Anil's delay text is drafted in Hindi.
+- **End of day:** run or jump the clock to closing. The bell sums up the day and what carries over, and stale re-plan cards clear.
 - **Connect another agent** (seat menu): the same tools over MCP for any MCP client.
 
 ## If something goes wrong

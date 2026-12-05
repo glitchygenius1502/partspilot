@@ -65,6 +65,15 @@ In this prototype `MockArc` stands in for ARC. A real integration replaces the a
 
 All three run on one engine, with one data model.
 
+### What happens when a promise is about to break?
+
+The customer hears before the car is late, with choices, and a person approves the words.
+
+- **A plan that runs late, or a supplier that slips:** the card says which promise breaks. The delay text is drafted at once with the customer's options: wait, a loaner, or reschedule.
+- **The customer's answer:** they get a confirmation text. The plan, the status page and the bell all update.
+- **A store says no:** it isn't asked again. The next source explains itself, and an aftermarket part needs the customer's yes, recorded on the RO.
+- **Closing time:** the day sums itself up: promises kept, and what carries over to tomorrow.
+
 ### What's simulated, and what isn't?
 
 **Simulated:**
@@ -97,3 +106,4 @@ The UI says "simulated" wherever it is.
 - Multi-day planning (tomorrow's bookings checked tonight).
 - Supplier APIs for real ETAs.
 - Learning each store's own add-on and phantom-stock rates as it runs.
+- Handing a job in progress to another technician when someone goes home (today the plan moves their later jobs).
