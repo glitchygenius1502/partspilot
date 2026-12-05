@@ -75,7 +75,7 @@ make dev                                 # http://127.0.0.1:5173
 - **Voice:**
   - Gemini Live, push-to-talk or hands-free, with barge-in.
   - Changes need a **spoken confirm**: the agent reads the change back, you say "confirm", and the server checks the order of events and that the audio was really spoken.
-- **Tools:** 19, from "what's at risk" to "quote this walk-in" and "log this car".
+- **Tools:** 20, from "what's at risk" to "quote this walk-in" and "log this car".
 - **It never acts alone:** a tool that changes the shop only puts a card on screen.
 - **Privacy:** customer names, phones and emails are scrubbed before anything reaches the model.
 - **Offline engine:** with no key, or when the model is down, PartsPilot answers the same intents itself.
@@ -85,7 +85,7 @@ make dev                                 # http://127.0.0.1:5173
 ## Built to be trusted
 
 - **Tests:**
-  - 214 backend tests;
+  - 229 backend tests;
   - 14 frontend unit tests;
   - 23 browser tests: every seat's main flow, the full story, axe accessibility on 13 screens in both themes, and three screen sizes.
 - **Accessibility:** WCAG 2.1 AA, with zero serious or critical axe issues.
@@ -112,7 +112,7 @@ FastAPI and Python 3.12 run an event-sourced world per session: every change is 
 | `backend/app/agent/` | Tools, the offline engine, Gemini (text and Live voice), the spoken-confirm gate, the Dispatcher agent |
 | `backend/app/api/` | HTTP and WebSocket routes, per seat |
 | `frontend/src/features/` | Control Tower, Parts Desk, Lot, Network, Impact, Insights, Policies, Audit, the phone apps, tour and story mode |
-| `docs/` | [Architecture](docs/ARCHITECTURE.md), [judges' FAQ](docs/JUDGE_FAQ.md), [demo script](docs/DEMO_SCRIPT.md), [deck](docs/DECK.md), [hardening](docs/HARDENING.md), [plans](docs/FINISHED_PRODUCT_PLAN.md) |
+| `docs/` | [Explained simply](docs/PARTSPILOT_EXPLAINED.md), [architecture](docs/ARCHITECTURE.md), [judges' FAQ](docs/JUDGE_FAQ.md), [demo script](docs/DEMO_SCRIPT.md), [deck](docs/DECK.md), [hardening](docs/HARDENING.md), [plans](docs/FINISHED_PRODUCT_PLAN.md) |
 
 Commands:
 
