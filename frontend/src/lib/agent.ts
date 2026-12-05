@@ -61,7 +61,7 @@ export const useAgent = create<AgentState>((set, get) => ({
   openPlan: (id) => set({ planToOpen: id }),
   hydrate: (records) =>
     set((s) =>
-      s.turns.length
+      s.busy // an answer is streaming in: the server's copy catches up when it's done
         ? s
         : {
             turns: records.map((r) => ({
@@ -80,6 +80,17 @@ export const useAgent = create<AgentState>((set, get) => ({
           }
     ),
 }))
+
+// Each seat has its own conversation (the server keeps one per seat): a seat switch or a new day
+// clears the screen, and the new seat's own turns load in.
+let seat = `${useSession.getState().sessionId}:${useSession.getState().persona?.id}`
+useSession.subscribe((st) => {
+  const next = `${st.sessionId}:${st.persona?.id}`
+  if (next !== seat) {
+    seat = next
+    useAgent.getState().reset()
+  }
+})
 
 export function patchTurn(id: string, fn: (t: ChatTurn) => ChatTurn) {
   useAgent.setState((s) => ({ turns: s.turns.map((t) => (t.id === id ? fn(t) : t)) }))
