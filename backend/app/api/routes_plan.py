@@ -20,6 +20,8 @@ from app.sim.world import World
 from app.time_fmt import clock
 
 router = APIRouter(prefix="/api", tags=["plan"])
+
+PINNED_RETRY_S = 5 * SECONDS  # a person's move gets one long look before it's refused
 PLANNER_ROLES = {Role.SERVICE_MANAGER, Role.ADVISOR}
 
 
@@ -72,6 +74,9 @@ async def propose(store_id: str, body: PlanRequest, ctx: Ctx) -> Plan:
     ctx.session.dispatcher.hold(store_id)  # ...and the dispatcher doesn't re-plan under them
     base_version = w.version  # anything that lands during the solve makes this plan stale, not wrong
     problem, solution = await replan_async(w, store_id, w.clock.t, pins, forced)
+    if pins and solution.status == "timeout":
+        # Out of time, not out of options (a slow server): a longer look before saying no.
+        problem, solution = await replan_async(w, store_id, w.clock.t, pins, forced, seconds=PINNED_RETRY_S)
     try:
         plan = make_plan(w, problem, solution)
         if not body.pins and not plan.diff and solution.status == "feasible" and w.version == base_version:
@@ -87,7 +92,12 @@ async def propose(store_id: str, body: PlanRequest, ctx: Ctx) -> Plan:
     except PlanError as exc:
         _end_review(ctx, store_id)  # a refused move leaves nothing under review either
         detail = str(exc)
-        if body.pins:
+        if body.pins and solution.status == "timeout":
+            detail = (
+                "PartsPilot couldn't finish re-planning around that move in time on this server. "
+                "Try again in a moment, or try it on a faster machine."
+            )
+        elif body.pins:
             detail = (
                 "That move can't work with the rest of the day (techs, lunches and promise times). "
                 "Try another time or bay."
