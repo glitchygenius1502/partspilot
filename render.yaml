@@ -7,7 +7,8 @@ services:
     runtime: docker
     dockerfilePath: ./Dockerfile
     region: singapore # closest to the judges; can't be changed after creation
-    plan: 1c-2g # 1 CPU, 2 GB: about 45 visitors at once. 0.5c-512mb fits about 7.
+    plan: free # sleeps after 15 idle minutes (about a minute to wake), 512 MB: about 7 visitors at once.
+    # For a faster, always-on link: 0.5c-512mb (about 7 visitors) or 1c-2g (about 45).
     healthCheckPath: /api/health
     autoDeployTrigger: checksPass # redeploy main only after CI passes
     envVars:
