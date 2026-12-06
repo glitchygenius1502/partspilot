@@ -78,6 +78,9 @@ def room_for(
     return 1 << 30
 
 
+IDLE_MAKE_ROOM_S = 10 * 60  # when the demo is full, a day idle this long gives up its place
+
+
 class SessionManager:
     def __init__(self, ttl_minutes: int, max_sessions: int) -> None:
         self._ttl_s = ttl_minutes * 60
@@ -88,7 +91,12 @@ class SessionManager:
     def create(self, scenario: str = "demo_day", seed: int = 42) -> Session:
         self.evict_expired()
         if len(self._sessions) >= self._max:
-            raise SessionLimitReached
+            # Full: the day idle the longest (and at least IDLE_MAKE_ROOM_S) makes room for a newcomer.
+            stalest = min(self._sessions.values(), key=lambda s: s.last_seen, default=None)
+            if stalest is None or time.time() - stalest.last_seen < IDLE_MAKE_ROOM_S:
+                raise SessionLimitReached
+            self._sessions.pop(stalest.id, None)
+            stalest.close()
         world = build_world(scenario, seed)
         session = Session(id=f"s_{uuid4().hex[:16]}", world=world, arc=MockArc(world))
         self._sessions[session.id] = session
@@ -116,6 +124,10 @@ class SessionManager:
 
     def __len__(self) -> int:
         return len(self._sessions)
+
+    @property
+    def capacity(self) -> int:
+        return self._max
 
     async def _reap_forever(self) -> None:
         while True:

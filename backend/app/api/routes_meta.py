@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 
 from app import __version__
 from app.config import get_settings
@@ -21,12 +21,17 @@ class Health(ApiModel):
     llm_enabled: bool
     llm_models: list[str]
     live_model: str
+    sandboxes_open: int = 0  # private demo days in use right now
+    sandboxes_max: int = 0  # how many fit in this server's memory
 
 
 @router.get("/health", response_model=Health)
-async def health() -> Health:
+async def health(request: Request) -> Health:
     s = get_settings()
+    sessions = request.app.state.sessions
     return Health(
+        sandboxes_open=len(sessions),
+        sandboxes_max=sessions.capacity,
         status="ok",
         version=__version__,
         llm_enabled=s.llm_enabled,

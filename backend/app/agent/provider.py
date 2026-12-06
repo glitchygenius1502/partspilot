@@ -8,6 +8,7 @@ every turn its timeout.
 from __future__ import annotations
 
 import asyncio
+import logging
 import time
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
@@ -26,6 +27,8 @@ THINKING = {
 COOLDOWN_S = 60.0
 STEP_TOTAL_S = 20.0
 CONCURRENCY = asyncio.Semaphore(6)  # across all sessions: protects the shared quota
+
+log = logging.getLogger("partspilot.agent")
 
 
 class ModelFailed(Exception):
@@ -126,6 +129,7 @@ class GeminiProvider:
             raise ModelFailed(model, "didn't answer in time") from exc
         except errors.APIError as exc:
             self._failed(model)
+            log.warning("model %s failed: %s %s", model, exc.code, (exc.message or "")[:300])
             reason = {
                 429: "is out of quota",
                 503: "is busy right now",

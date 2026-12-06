@@ -16,6 +16,8 @@ services:
         value: "8000"
       - key: FORWARDED_ALLOW_IPS # only Render's proxy can reach the container: use its client address
         value: "*"
+      - key: PP_SESSION_TTL_MINUTES # free plan: a quiet visitor's place frees up sooner
+        value: "20"
       - key: PP_SESSION_SECRET
         generateValue: true
       - key: GEMINI_API_KEY # entered once in the dashboard; set a spending cap in Google AI Studio

@@ -66,6 +66,12 @@ class Settings(BaseSettings):
             return [item.strip() for item in value.split(",") if item.strip()]
         return value
 
+    @field_validator("gemini_api_key", mode="before")
+    @classmethod
+    def _trim_key(cls, value: Any) -> Any:
+        """A key pasted into a dashboard often brings a space or a line break with it."""
+        return value.strip() if isinstance(value, str) else value
+
     @model_validator(mode="after")
     def _platform_origin(self) -> Settings:
         url = self.render_external_url.strip().rstrip("/")

@@ -127,3 +127,20 @@ def test_the_deployed_site_knows_its_own_address_and_fits_its_memory(
     assert room_for((str(limit),)) == 45
     limit.write_text("max")  # no limit
     assert room_for((str(limit),)) > 1000
+
+
+def test_a_full_demo_lets_a_newcomer_in_and_a_pasted_key_is_trimmed(monkeypatch: pytest.MonkeyPatch) -> None:
+    import time
+
+    from app.config import Settings
+    from app.sessions import IDLE_MAKE_ROOM_S, SessionLimitReached, SessionManager
+
+    monkeypatch.setenv("GEMINI_API_KEY", "  abc123\n")
+    assert Settings().gemini_api_key.get_secret_value() == "abc123"
+    manager = SessionManager(ttl_minutes=30, max_sessions=2)
+    first, second = manager.create(), manager.create()
+    with pytest.raises(SessionLimitReached):  # both busy: nobody is pushed out
+        manager.create()
+    first.last_seen = time.time() - IDLE_MAKE_ROOM_S - 1  # idle a while: it makes room
+    third = manager.create()
+    assert manager.get(first.id) is None and manager.get(second.id) and manager.get(third.id)
