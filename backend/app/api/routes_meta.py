@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+
 from fastapi import APIRouter, Request
 
 from app import __version__
@@ -23,6 +25,7 @@ class Health(ApiModel):
     live_model: str
     sandboxes_open: int = 0  # private demo days in use right now
     sandboxes_max: int = 0  # how many fit in this server's memory
+    commit: str = ""  # the build that's running (Render sets RENDER_GIT_COMMIT)
 
 
 @router.get("/health", response_model=Health)
@@ -32,6 +35,7 @@ async def health(request: Request) -> Health:
     return Health(
         sandboxes_open=len(sessions),
         sandboxes_max=sessions.capacity,
+        commit=os.environ.get("RENDER_GIT_COMMIT", "")[:7],
         status="ok",
         version=__version__,
         llm_enabled=s.llm_enabled,

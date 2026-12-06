@@ -2229,6 +2229,11 @@ export interface components {
         };
         /** Health */
         Health: {
+            /**
+             * Commit
+             * @default
+             */
+            commit: string;
             /** Live Model */
             live_model: string;
             /** Llm Enabled */

@@ -2589,6 +2589,11 @@
       },
       "Health": {
         "properties": {
+          "commit": {
+            "default": "",
+            "title": "Commit",
+            "type": "string"
+          },
           "live_model": {
             "title": "Live Model",
             "type": "string"
@@ -2630,7 +2635,8 @@
           "llm_models",
           "live_model",
           "sandboxes_open",
-          "sandboxes_max"
+          "sandboxes_max",
+          "commit"
         ],
         "title": "Health",
         "type": "object"
