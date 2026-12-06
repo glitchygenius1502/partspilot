@@ -2,6 +2,8 @@
 
 Short answers to the questions we expect, each with where to check it.
 
+**Try it yourself:** https://partspilot-0dza.onrender.com/. Pick a seat and you get your own private, simulated day. It's on a free hosting plan, so the first visit after a quiet spell takes about a minute to wake up.
+
 ### Is this real AI, or rules dressed up?
 
 Both, each where it belongs.

@@ -10,6 +10,8 @@ When a car comes in for repair, the mechanic needs the right parts. If a part is
 
 **PartsPilot spots the missing part early, finds it somewhere else, and rearranges the day so no bay sits idle. A person approves each step; PartsPilot does the legwork.**
 
+**Try it:** [https://partspilot-0dza.onrender.com](https://partspilot-0dza.onrender.com/). Each visitor gets a private, simulated day. On the free hosting plan the first visit after a quiet spell takes about a minute to wake up.
+
 In our simulation of 100 working days, it keeps 93% of promises to customers instead of 73%, cuts jobs stuck waiting for parts from about 13 a day to about 2, and earns one store about **$980 more profit a day** (about $294,000 a year).
 
 ---
@@ -251,7 +253,7 @@ That's **+$980 a day per store**, about **$294,000 a year**. PartsPilot came out
 
 ### It's built to be trusted
 
-- **Tests:** 229 backend tests, 14 frontend tests, and 23 browser tests that click through every seat's main flow and play the full story.
+- **Tests:** 231 backend tests, 14 frontend tests, and 23 browser tests that click through every seat's main flow and play the full story.
 - **Accessibility:** meets WCAG 2.1 AA, the standard for people using screen readers or keyboards, with zero serious issues on 13 screens in both themes. Respects reduced motion.
 - **Security:** it only listens on the local machine by default, uses signed per-seat sessions and a strict browser security policy, and its dependencies are audited.
 - **The AI never makes up a number.** Every time, cost and dollar figure comes from the engines; the AI explains, converses and writes.

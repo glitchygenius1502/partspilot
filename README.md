@@ -6,6 +6,8 @@ Team Twix (Lekhni Bakliwal and Mehak Verma, IIIT Kota) · Tek-Qubit: Women of Im
 
 <p align="center"><img src="docs/media/control-tower.png" alt="The Control Tower: the shortage radar on the left lists RO 4485, front brake pad set short, caught at booking; the bay board shows the day; the inbox on the right has a drafted transfer from Northgate waiting for one-click approval" width="900"></p>
 
+**▶ [Try the live demo](https://partspilot-0dza.onrender.com/)**: pick a seat and you get your own private, simulated dealership day. It runs on Render's free plan, so after a quiet spell the first visit takes about a minute to wake up.
+
 **▶ [Watch the 3-minute narrated story](docs/media/partspilot-story.mp4)**: the whole day, across all seven seats, played by the real app. Or press *Watch the story* in the app itself.
 
 ## What it's worth
@@ -24,7 +26,7 @@ Measured, not assumed. Each of 100 synthetic service days was played twice, the 
 
 That is **+$980 a day per store** (95% CI $905 to $1,055), or about **$294,000 a year**. PartsPilot came out ahead on 99 of 100 days and level on the other. The honest cost: expedite freight rises about $18 a day, because speed sometimes costs shipping.
 
-## Try it in 60 seconds
+## Run it on your laptop in 60 seconds
 
 You need Node 20.19+ and [uv](https://docs.astral.sh/uv/); uv installs Python 3.12 itself.
 
@@ -85,12 +87,12 @@ make dev                                 # http://127.0.0.1:5173
 ## Built to be trusted
 
 - **Tests:**
-  - 229 backend tests;
+  - 231 backend tests;
   - 14 frontend unit tests;
   - 23 browser tests: every seat's main flow, the full story, axe accessibility on 13 screens in both themes, and three screen sizes.
 - **Accessibility:** WCAG 2.1 AA, with zero serious or critical axe issues.
 - **Security:**
-  - everything binds to loopback;
+  - on a laptop, everything binds to loopback; the live demo is reachable only through Render's HTTPS proxy;
   - signed session tokens with per-seat authorization, and isolated sandboxes;
   - an enforcing CSP, security headers and rate limits;
   - pip-audit and npm audit clean.
@@ -122,4 +124,5 @@ Commands:
 | `make e2e` | The browser suite |
 | `make load` | The 5-session load test |
 | `make story-voice` / `make story-video` | Re-record the narration and the video |
-| `docker compose up --build` | The packaged app on `127.0.0.1:8000` (not deployed) |
+| `docker compose up --build` | The packaged app on `127.0.0.1:8000` (loopback only) |
+| `render.yaml` | The live demo on Render: one service from the Dockerfile, redeployed after CI passes |
