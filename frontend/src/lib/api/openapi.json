@@ -2604,6 +2604,16 @@
             "title": "Llm Models",
             "type": "array"
           },
+          "sandboxes_max": {
+            "default": 0,
+            "title": "Sandboxes Max",
+            "type": "integer"
+          },
+          "sandboxes_open": {
+            "default": 0,
+            "title": "Sandboxes Open",
+            "type": "integer"
+          },
           "status": {
             "title": "Status",
             "type": "string"
@@ -2618,7 +2628,9 @@
           "version",
           "llm_enabled",
           "llm_models",
-          "live_model"
+          "live_model",
+          "sandboxes_open",
+          "sandboxes_max"
         ],
         "title": "Health",
         "type": "object"

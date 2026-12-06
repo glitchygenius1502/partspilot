@@ -2235,6 +2235,16 @@ export interface components {
             llm_enabled: boolean;
             /** Llm Models */
             llm_models: string[];
+            /**
+             * Sandboxes Max
+             * @default 0
+             */
+            sandboxes_max: number;
+            /**
+             * Sandboxes Open
+             * @default 0
+             */
+            sandboxes_open: number;
             /** Status */
             status: string;
             /** Version */
