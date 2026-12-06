@@ -1,6 +1,7 @@
 # syntax=docker/dockerfile:1.7
 # PartsPilot as one container: the API serves the built frontend (with a strict CSP).
-# Local packaging only. Run it with compose.yaml, which publishes on 127.0.0.1 and nowhere else.
+# Locally, run it with compose.yaml, which publishes on 127.0.0.1 and nowhere else. On Render
+# (render.yaml), the platform's HTTPS proxy is the only way in.
 
 # --- the frontend build ----------------------------------------------------------------------------
 FROM node:22-alpine AS web

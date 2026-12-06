@@ -1,0 +1,21 @@
+# PartsPilot on Render: one always-on web service built from the Dockerfile.
+# Public demo: synthetic data, a private sandbox day per visitor, per-visitor rate limits.
+# Secrets are never in this file: Render generates the session secret and asks for the Gemini key.
+services:
+  - type: web
+    name: partspilot
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    region: singapore # closest to the judges; can't be changed after creation
+    plan: 1c-2g # 1 CPU, 2 GB: about 45 visitors at once. 0.5c-512mb fits about 7.
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass # redeploy main only after CI passes
+    envVars:
+      - key: PORT # the Dockerfile's server listens on 8000
+        value: "8000"
+      - key: FORWARDED_ALLOW_IPS # only Render's proxy can reach the container: use its client address
+        value: "*"
+      - key: PP_SESSION_SECRET
+        generateValue: true
+      - key: GEMINI_API_KEY # entered once in the dashboard; set a spending cap in Google AI Studio
+        sync: false

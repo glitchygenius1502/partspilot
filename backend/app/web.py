@@ -52,9 +52,11 @@ class SecurityHeaders:
         await self.app(scope, receive, with_headers)
 
 
-def content_security_policy(index_html: str) -> str:
+def content_security_policy(index_html: str, sockets: tuple[str, ...] = ()) -> str:
     """Scripts only from this origin, plus the one inline script in index.html (the theme set
-    before first paint), pinned by its hash. No inline event handlers, no eval, no framing."""
+    before first paint), pinned by its hash. No inline event handlers, no eval, no framing.
+    `sockets`: this site's own wss:// address, named outright (some browsers don't count a
+    WebSocket to the same host as 'self')."""
     hashes = [
         "'sha256-" + base64.b64encode(hashlib.sha256(body.encode()).digest()).decode() + "'"
         for body in re.findall(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", index_html, re.DOTALL)
@@ -68,7 +70,7 @@ def content_security_policy(index_html: str) -> str:
             "img-src 'self' data: blob:",
             "font-src 'self'",
             "media-src 'self' blob:",
-            "connect-src 'self'",
+            " ".join(["connect-src 'self'", *sockets]),
             "worker-src 'self' blob:",
             "manifest-src 'self'",
             "object-src 'none'",
@@ -84,10 +86,13 @@ class SinglePageApp(StaticFiles):
     resolves outside the build directory); any other page path gets index.html so client-side
     routes like /app/lot work on reload. API paths never fall back to the page."""
 
-    def __init__(self, directory: Path) -> None:
+    def __init__(self, directory: Path, origins: list[str] | tuple[str, ...] = ()) -> None:
         super().__init__(directory=directory, html=True)
         self.index = (directory / "index.html").read_text()
-        self.csp = content_security_policy(self.index)
+        sockets = tuple(
+            "wss://" + o.removeprefix("https://").rstrip("/") for o in origins if o.startswith("https://")
+        )
+        self.csp = content_security_policy(self.index, sockets)
 
     async def get_response(self, path: str, scope: Scope) -> Response:
         try:

@@ -6,6 +6,7 @@ import asyncio
 import contextlib
 import time
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
@@ -52,6 +53,29 @@ class Session:
 
 class SessionLimitReached(Exception):
     pass
+
+
+BASE_MB = 230  # the server itself, with the solver loaded
+SESSION_MB = 40  # one sandbox day (measured ~35 MB), with headroom
+
+
+def room_for(
+    limit_files: tuple[str, ...] = (
+        "/sys/fs/cgroup/memory.max",
+        "/sys/fs/cgroup/memory/memory.limit_in_bytes",
+    ),
+) -> int:
+    """How many sandbox days fit in this container's memory. A small plan gets fewer at once (new
+    visitors are asked to try again in a moment) instead of running out of memory. No limit
+    found (a laptop, or an unlimited container): no cap from here."""
+    for path in limit_files:
+        try:
+            raw = Path(path).read_text().strip()
+        except OSError:
+            continue
+        if raw.isdigit() and int(raw) < 1 << 50:
+            return max(3, (int(raw) // (1 << 20) - BASE_MB) // SESSION_MB)
+    return 1 << 30
 
 
 class SessionManager:

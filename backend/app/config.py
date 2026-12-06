@@ -6,7 +6,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Any
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
@@ -29,6 +29,9 @@ class Settings(BaseSettings):
     # Session tokens: signed so a client can't forge another session's id or persona.
     # Not user authentication: the demo is public and holds synthetic data only.
     session_secret: SecretStr = Field(default=SecretStr(""), alias="PP_SESSION_SECRET")
+    # On Render, the service's own public address (https://<name>.onrender.com). It joins the
+    # allowed origins, so the deployed page, its live socket and MCP work without hand-editing.
+    render_external_url: str = Field(default="", alias="RENDER_EXTERNAL_URL")
     # A sandbox is evicted after this much inactivity (sliding window)...
     session_ttl_minutes: int = Field(default=30, alias="PP_SESSION_TTL_MINUTES")
     # ...while its token stays valid long enough for any demo, so active users are never kicked out.
@@ -62,6 +65,13 @@ class Settings(BaseSettings):
         if isinstance(value, str):
             return [item.strip() for item in value.split(",") if item.strip()]
         return value
+
+    @model_validator(mode="after")
+    def _platform_origin(self) -> Settings:
+        url = self.render_external_url.strip().rstrip("/")
+        if url.startswith("https://") and url not in self.cors_origins:
+            self.cors_origins = [*self.cors_origins, url]
+        return self
 
     @property
     def llm_enabled(self) -> bool:

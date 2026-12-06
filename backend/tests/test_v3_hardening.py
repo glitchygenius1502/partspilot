@@ -51,6 +51,7 @@ def test_the_packaged_app_serves_the_frontend_with_a_strict_csp(
     (dist / "assets" / "app.js").write_text("console.log('app')")
     (tmp_path / "secret.txt").write_text("not for you")
     monkeypatch.setenv("PP_STATIC_DIR", str(dist))
+    monkeypatch.setenv("PP_CORS_ORIGINS", "https://partspilot.example.com")
     get_settings.cache_clear()
     try:
         with TestClient(create_app()) as c:
@@ -62,6 +63,8 @@ def test_the_packaged_app_serves_the_frontend_with_a_strict_csp(
                 and "'unsafe-inline'" not in csp.split("script-src")[1].split(";")[0]
             )
             assert "frame-ancestors 'none'" in csp and "object-src 'none'" in csp
+            # The site's own live socket is named outright; nothing else is allowed to connect.
+            assert "connect-src 'self' wss://partspilot.example.com;" in csp
             asset = c.get("/assets/app.js")
             assert asset.status_code == 200 and "immutable" in asset.headers["cache-control"]
             assert c.get("/assets/missing.js").status_code == 404  # files don't fall back to the page
@@ -107,3 +110,20 @@ def test_one_sessions_token_never_reaches_another_session(client: TestClient) ->
     # The live feed says which session it belongs to, and it's the token's own.
     with client.websocket_connect("/api/ws", subprotocols=["partspilot", f"auth.{a['token']}"]) as ws:
         assert ws.receive_json()["session_id"] == a["session_id"]
+
+
+def test_the_deployed_site_knows_its_own_address_and_fits_its_memory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.config import Settings
+    from app.sessions import room_for
+
+    monkeypatch.setenv("RENDER_EXTERNAL_URL", "https://partspilot.onrender.com")
+    assert "https://partspilot.onrender.com" in Settings().cors_origins
+    limit = tmp_path / "memory.max"
+    limit.write_text(str(512 * 1024 * 1024))  # a 512 MB plan
+    assert room_for((str(limit),)) == 7
+    limit.write_text(str(2 * 1024**3))  # 2 GB
+    assert room_for((str(limit),)) == 45
+    limit.write_text("max")  # no limit
+    assert room_for((str(limit),)) > 1000
