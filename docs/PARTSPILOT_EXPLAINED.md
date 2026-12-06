@@ -213,6 +213,21 @@ The **Agents** panel in the top bar shows what each one did and is allowed to do
 | **Policies** | The store's level (Advise / Assist / Auto), its rules, the dispatcher's settings, and **Try it**. |
 | **Audit** | The full log, with filters, the hash-chain check and the tamper test. |
 
+**The Lot page, in plain words**
+
+A dealership has two kinds of cars: **customers' cars** that come in for repair (that's the Control Tower), and **the dealer's own cars waiting to be sold**, parked outside on the **lot**.
+
+Used cars the dealer buys usually need small fixes before anyone can buy them: new wipers, a filter, a clean. That fixing is called **recon** (short for reconditioning). **A car can't be sold until its recon is done**, and every day it waits costs the dealer money: about **$342 a day** at Downtown.
+
+The Lot page is the office's **map of those waiting cars**:
+
+- **Each box is one car**, in the spot where it's parked. Row **A** is new cars, **B** is used cars, **S** is customers' cars here for repair today.
+- **The colour shows how the car is doing.** Green: ready to sell. Yellow: needs fixing. Blue: its fixing job is booked. Red: waiting for a part. A small yellow dot: nobody has checked this car in a week.
+- **The numbers at the top:** how many cars are ready to sell, how many are being fixed, what the waiting costs each day, which cars nobody has checked in a week, and sold cars waiting for their final check.
+- **The list on the right** is each car's journey: problem found → fixing job booked → being fixed → ready to sell.
+
+**Where PartsPilot comes in:** Jordan walks the lot with his phone and says what a car needs ("U2404 needs wipers and a cabin filter"), and it becomes a fixing job. Whenever a repair bay has a gap with no customer car in it, PartsPilot puts one of these lot cars there. The bay keeps earning, and the car goes on sale sooner.
+
 ### J. Getting around
 
 - **Landing page:** what PartsPilot is, a live "without / with PartsPilot" board, and the results.
