@@ -125,4 +125,4 @@ Commands:
 | `make load` | The 5-session load test |
 | `make story-voice` / `make story-video` | Re-record the narration and the video |
 | `docker compose up --build` | The packaged app on `127.0.0.1:8000` (loopback only) |
-| `render.yaml` | The live demo on Render: one service from the Dockerfile, redeployed after CI passes |
+| `render.yaml` | The live demo on Render: one service from the Dockerfile, deployed with **Manual Deploy** (a deploy restarts every open demo day) |

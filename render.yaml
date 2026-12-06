@@ -10,7 +10,9 @@ services:
     plan: free # sleeps after 15 idle minutes (about a minute to wake), 512 MB: about 7 visitors at once.
     # For a faster, always-on link: 0.5c-512mb (about 7 visitors) or 1c-2g (about 45).
     healthCheckPath: /api/health
-    autoDeployTrigger: checksPass # redeploy main only after CI passes
+    # Deploy only from the dashboard (Manual Deploy): a deploy restarts the server, and every open
+    # demo day lives in its memory, so a push must never reset a judge mid-demo.
+    autoDeployTrigger: "off"
     envVars:
       - key: PORT # the Dockerfile's server listens on 8000
         value: "8000"
