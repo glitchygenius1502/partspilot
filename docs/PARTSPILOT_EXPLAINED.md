@@ -12,7 +12,7 @@ When a car comes in for repair, the mechanic needs the right parts. If a part is
 
 **Try it:** [https://partspilot-0dza.onrender.com](https://partspilot-0dza.onrender.com/). Each visitor gets a private, simulated day. On the free hosting plan the first visit after a quiet spell takes about a minute to wake up.
 
-In our simulation of 100 working days, it keeps 93% of promises to customers instead of 73%, cuts jobs stuck waiting for parts from about 13 a day to about 2, and earns one store about **$980 more profit a day** (about $294,000 a year).
+In our simulation of 100 working days, it keeps 95% of promises to customers instead of 81%, cuts jobs stuck waiting for parts from about 4 or 5 a day to under 1, and earns one store about **₹2,665 more profit a day** (about ₹8 lakh a year).
 
 ---
 
@@ -49,7 +49,7 @@ These aren't three separate apps. It's one engine with three doors in, because i
 - **It's found too late.** Today the shortage is discovered at the shelf, after the car is already on the lift.
 - **The tools are split up.** Parts and scheduling live in different systems run by different people, so nobody fixes the whole day.
 
-In our "today's way" baseline day: **13 stalled jobs**, **48 minutes** to find each missing part, and only **73%** of promises kept.
+In our "today's way" baseline day: **about 4 or 5 stalled jobs**, **47 minutes** to find each missing part, and only **81%** of promises kept.
 
 ---
 
@@ -114,7 +114,7 @@ You pick who you are on the start page. Everyone shares the same day, and you ca
 - **It takes a "no".** If a store declines, it isn't suggested again for that part. The next best option is drafted, and its card explains why it was chosen.
 - **Aftermarket parts need the customer's OK.** If the best option isn't from the carmaker, the card says so, and approving it records that the customer agreed.
 - **"What if?"** On any option you can ask "What if we use this instead?", and PartsPilot re-plans the day to show the difference.
-- **Trips shared.** Transfers going the same way at the same time ride together. The Network page shows the miles and CO₂ saved.
+- **Trips shared.** Transfers going the same way at the same time ride together. The Network page shows the kilometres and CO₂ saved.
 - **Network lookup.** Type any part number to see who has it and how many they can spare. A button takes you to the job waiting on it.
 
 ### C. Re-planning the day (Re-sequence)
@@ -150,8 +150,8 @@ You pick who you are on the start page. Everyone shares the same day, and you ca
   - **Advise:** PartsPilot only suggests.
   - **Assist** (the demo default): it drafts transfers, orders and texts for one-click approval.
   - **Auto:** it runs whatever fits the store's rules.
-- **Rules** such as "transfers inside the group up to $150 within 20 miles run on their own" or "vendor orders up to $120 run on their own". A rule can also block a kind of action outright. You can edit the limits, and **Try it** shows what the rules would decide for a sample action (its cost, distance and so on) before you save.
-- **Every card says which rule decided it,** for example "Needs approval: over the $40 limit".
+- **Rules** such as "transfers inside the group up to ₹5,000 within 30 km run on their own" or "vendor orders up to ₹4,000 run on their own". A rule can also block a kind of action outright. You can edit the limits, and **Try it** shows what the rules would decide for a sample action (its cost, distance and so on) before you save.
+- **Every card says which rule decided it,** for example "Needs approval: over the ₹2,000 limit".
 - **Audit log.** Every action, decision and change is recorded in a chain where each entry is locked to the one before (a SHA-256 hash). **Tamper test** edits an entry to show that the chain catches it.
 - **Undo.** Transfers, orders and plans can be undone while that's still safe. If it's too late (the job already started), the Undo button disappears and the reason is shown.
 
@@ -206,8 +206,8 @@ The **Agents** panel in the top bar shows what each one did and is allowed to do
 |---|---|
 | **Control Tower** | Numbers at the top (jobs at risk, idle bay-hours, profit at stake, promises at risk); the **shortage radar**; the **bay board** (every bay's day, with drag to move); the **inbox** of cards to approve; recent decisions with undo; the **Technicians** tab; **Re-plan day**, **New walk-in** and **Demo moments**. Click any job to see its details, parts, sourcing options, messages and history. |
 | **Parts Desk** | Requests from other stores (approve or decline), what's going out and coming in, vendor orders, bins to count, and the network stock lookup. |
-| **Lot** | A map of the lot, cars by stage (for sale, needs recon, in recon, waiting on parts, on hold), and what the reconditioning queue costs per day (about $340 at Downtown). |
-| **Network** | A map of the stores and partners: who shares stock, transfers moving right now, parts that are short, trips shared, and miles and CO₂ saved. |
+| **Lot** | A map of the lot, cars by stage (for sale, needs recon, in recon, waiting on parts, on hold), and what the reconditioning queue costs per day (about ₹3,600 at Downtown). |
+| **Network** | A map of the stores and partners: who shares stock, transfers moving right now, parts that are short, trips shared, and kilometres and CO₂ saved. |
 | **Impact** | Today's day played to closing twice, the old way and with PartsPilot; your session's real numbers so far; and the 100-day results. |
 | **Insights** | What 60 days of simulated history teach: where shortages hit (a heatmap), how they used to get solved, parts to keep more of on the shelf, aging stock to move or return (both copy as a list), and the learned extra-work rates. |
 | **Policies** | The store's level (Advise / Assist / Auto), its rules, the dispatcher's settings, and **Try it**. |
@@ -217,7 +217,7 @@ The **Agents** panel in the top bar shows what each one did and is allowed to do
 
 A dealership has two kinds of cars: **customers' cars** that come in for repair (that's the Control Tower), and **the dealer's own cars waiting to be sold**, parked outside on the **lot**.
 
-Used cars the dealer buys usually need small fixes before anyone can buy them: new wipers, a filter, a clean. That fixing is called **recon** (short for reconditioning). **A car can't be sold until its recon is done**, and every day it waits costs the dealer money: about **$342 a day** at Downtown.
+Used cars the dealer buys usually need small fixes before anyone can buy them: new wipers, a filter, a clean. That fixing is called **recon** (short for reconditioning). **A car can't be sold until its recon is done**, and every day it waits costs the dealer money: about **₹3,600 a day** at Downtown (₹400 a car a day: interest on the car plus the value it loses while it waits).
 
 The Lot page is the office's **map of those waiting cars**:
 
@@ -256,15 +256,17 @@ We played each of **100 simulated service days twice**: once the way dealers wor
 
 | One store, average day | Today's way | With PartsPilot |
 |---|---|---|
-| Promises kept | 72.7% | **93.1%** |
-| Jobs stalled waiting for a part | 12.9 | **2.2** |
-| Time from shortage to sourced | 48 min | **under 1 min** |
-| Shortages caught before the bay | 0% | **83%** |
-| Idle technician hours | 29.6 h | **22.7 h** |
-| Jobs finished | 50.2 | **55.0** |
-| Labour gross profit | $5,642 | **$6,621** |
+| Promises kept | 81.4% | **95.1%** |
+| Jobs stalled waiting for a part | 4.5 | **0.4** |
+| Time from shortage to sourced | 47 min | **under 1 min** |
+| Shortages caught before the bay | 2% | **87%** |
+| Idle technician hours | 26.1 h | **22.2 h** |
+| Jobs finished | 53.3 | **55.4** |
+| Labour gross profit | ₹34,857 | **₹37,522** |
 
-That's **+$980 a day per store**, about **$294,000 a year**. PartsPilot came out ahead on 99 of 100 days and level on the other. The honest cost: fast shipping adds about $18 a day.
+That's **+₹2,665 a day per store**, about **₹8 lakh a year**. PartsPilot came out ahead on 94 of 100 days and level on the other 6; it was never behind. Fast shipping costs about the same as today (about ₹230 a day either way). The trade-off we report: PartsPilot re-times about 4 customer jobs a day, and each one comes with a text a person sends.
+
+Why these numbers are believable for India: labour at ₹1,200 an hour with a 60% margin (a typical authorised workshop), parts at Indian MRPs with about a 20% dealer margin, a two-wheeler runner at about ₹500 a trip, and an ordinary day where about 1 job in 12 hits a missing part. The gain is about 3.7 more paid hours a day across 8 technicians, roughly 8% more labour profit.
 
 ### It's built to be trusted
 

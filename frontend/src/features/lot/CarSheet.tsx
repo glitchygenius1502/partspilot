@@ -92,7 +92,7 @@ export function CarSheet({
               </div>
               <div>
                 <dt className="text-fg-3">{stock ? t("lot.daysOnLot", { n: car.days_on_lot }) : car.recon_ro_number && `RO ${car.recon_ro_number}`}</dt>
-                <dd className="font-mono text-fg-2 tabular">{t("lot.miles", { n: car.mileage.toLocaleString() })}</dd>
+                <dd className="font-mono text-fg-2 tabular">{t("lot.miles", { n: car.mileage.toLocaleString("en-IN") })}</dd>
               </div>
               {car.recon_note && (
                 <div className="col-span-2">

@@ -116,7 +116,10 @@ def build_report(rows: list[dict[str, Any]], days: int, started: float) -> dict[
                 "Re-plans run after a material change and are kept only when they lower a simple cost "
                 "of late customers, stalls and idle time.",
             ],
-            "economics": "Labor gross profit = flagged hours × $182 effective labor rate × 70% (NADA 2025).",
+            "economics": (
+                "Labour gross profit = flagged hours × ₹1,200 labour rate × 60% "
+                "(a typical Indian authorised workshop; an assumption)."
+            ),
             "annualized": f"{WORKING_DAYS} service days a year for one store.",
             "synthetic": "All data is synthetic; the generating rules are documented in the repository.",
         },

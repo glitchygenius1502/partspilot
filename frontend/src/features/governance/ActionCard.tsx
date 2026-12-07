@@ -13,7 +13,7 @@ import { refocusWithin, useDrafts } from "@/lib/drafts"
 import { useDecideAction, useUndoAction } from "@/lib/governance"
 import { linkProps } from "@/lib/linked"
 import { useOneAtATime, whenDone } from "@/lib/mutation"
-import { fmtClock, usd2 } from "@/lib/time"
+import { fmtClock, inr } from "@/lib/time"
 import { cn } from "@/lib/utils"
 
 import { ACTION_STATUS, ACTION_TYPE, LANG_NAME, STATUS_BADGE } from "./labels"
@@ -147,10 +147,10 @@ export function ActionCard({ action, canDecide, onFocusRo }: { action: Action; c
         <ShieldCheckIcon className="mt-px size-3.5 shrink-0 text-fg-3" />
         <span>{action.policy?.reason ?? "Waiting for a decision."}</span>
       </div>
-      {(action.cost > 0 || action.distance_mi != null) && (
+      {(action.cost > 0 || action.distance_km != null) && (
         <div className="flex gap-3 px-3.5 pt-2 font-mono text-2xs text-fg-3 tabular">
-          {action.cost > 0 && <span>{usd2.format(action.cost)} landed</span>}
-          {action.distance_mi != null && <span>{action.distance_mi.toFixed(0)} mi</span>}
+          {action.cost > 0 && <span>{inr.format(action.cost)} landed</span>}
+          {action.distance_km != null && <span>{action.distance_km.toFixed(0)} km</span>}
           {action.type === "transfer_request" && <span>{action.same_group ? "same group" : "partner network"}</span>}
         </div>
       )}

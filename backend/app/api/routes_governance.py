@@ -223,7 +223,7 @@ async def put_policy(store_id: str, body: PolicyIn, ctx: Ctx) -> PolicyView:
 class TrialAction(BaseModel):
     type: ActionType
     cost: float = Field(0, ge=0, le=100_000)
-    distance_mi: float | None = Field(None, ge=0, le=2_000)
+    distance_km: float | None = Field(None, ge=0, le=2_000)
     same_group: bool = True
     changes: int = Field(0, ge=0, le=100)
     customer_visible: int = Field(0, ge=0, le=100)

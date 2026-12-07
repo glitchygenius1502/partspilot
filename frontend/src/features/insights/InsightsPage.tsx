@@ -14,8 +14,9 @@ import type { HeatRow, Insights } from "@/lib/api/types"
 import { useSession } from "@/lib/session"
 import { QueryError } from "@/components/common/QueryError"
 import { cn } from "@/lib/utils"
+import { inr } from "@/lib/time"
 
-const money = (v: number) => `$${Math.round(v).toLocaleString("en-US")}`
+const money = (v: number) => inr.format(Math.round(v))
 const pct = (v: number) => `${Math.round(v * 100)}%`
 
 function useInsights(storeId: string | undefined) {
@@ -178,8 +179,8 @@ export function InsightsPage() {
       ) : (
         <div className="min-h-0 flex-1 overflow-auto">
           <div className="flex shrink-0 border-b border-border bg-surface">
-            <Kpi label="Stalls before PartsPilot" value={d.stalls.toLocaleString("en-US")} note={`on ${d.stall_days} of ${d.history_days} days, every one found at the lift`} />
-            <Kpi label="Each stall cost" value={money(d.gp_per_stall)} note="labor gross profit (100-day Monte Carlo)" />
+            <Kpi label="Stalls before PartsPilot" value={d.stalls.toLocaleString("en-IN")} note={`on ${d.stall_days} of ${d.history_days} days, every one found at the lift`} />
+            <Kpi label="Each stall cost" value={money(d.gp_per_stall)} note="labour gross profit (100-day Monte Carlo)" />
             <Kpi label="Stock to keep" value={String(d.stocking.length)} note={`parts that keep running short · up to ${money(stockValue)}/yr`} />
             <Kpi label="Aging stock" value={String(d.aging.length)} note={`${money(agingValue)} near the end of its OEM return window`} />
           </div>
@@ -194,7 +195,7 @@ export function InsightsPage() {
               <Section
                 icon={<PackageIcon />}
                 title="Keep more on the shelf"
-                note="Parts that stalled jobs again and again. Ranked by stalls avoided per dollar of stock."
+                note="Parts that stalled jobs again and again. Ranked by stalls avoided per rupee of stock."
                 action={
                   <Button size="xs" variant="outline" onClick={() => copyList("Stock order (PartsPilot Insights)", d.stocking.map((x) => `${x.part_no}  ${x.description}  keep at least ${x.keep} (now ${x.keep_now})`))}>
                     <CopyIcon /> Copy as stock order
@@ -253,7 +254,7 @@ export function InsightsPage() {
                   </tbody>
                 </table>
                 <p className="mt-3 max-w-[120ch] text-xs leading-relaxed text-fg-3">
-                  "Keep at least" covers the busiest day in ten. Worth up to: the stalls it would have avoided (80% of them, since a heavy day can still run out), each valued at the labor gross profit on the line it stopped and never more than the {money(d.gp_per_stall)} an average stall cost, less a year of holding cost (25% of the part's cost). PartsPilot's live sourcing already rescues most of these; stocking means there's nothing to rescue.
+                  "Keep at least" covers the busiest day in ten. Worth up to: the stalls it would have avoided (80% of them, since a heavy day can still run out), each valued at the labour gross profit on the line it stopped and never more than the {money(d.gp_per_stall)} an average stall cost, less a year of holding cost (25% of the part's cost). PartsPilot's live sourcing already rescues most of these; stocking means there's nothing to rescue.
                 </p>
               </Section>
             )}

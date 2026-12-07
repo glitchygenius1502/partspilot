@@ -17,7 +17,7 @@ import { useEffect, useState } from "react"
 import { AiMark } from "@/components/brand/AiMark"
 import { Button } from "@/components/ui/button"
 import type { Plan, PlanChange, PlanMetrics } from "@/lib/api/types"
-import { fmtDuration, usd } from "@/lib/time"
+import { fmtDuration, inr } from "@/lib/time"
 import { cn } from "@/lib/utils"
 
 const KIND: Record<string, { icon: Icon; label: string }> = {
@@ -70,7 +70,7 @@ function Metrics({ before, after }: { before: PlanMetrics; after: PlanMetrics })
       <Metric label="Idle tech time ahead" before={before.idle_tech_minutes} after={after.idle_tech_minutes} format={fmtDuration} better="lower" />
       <Metric label="Parts risks" before={before.stalls} after={after.stalls} format={String} better="lower" />
       <Metric label="Promises missed" before={before.late_jobs} after={after.late_jobs} format={String} better="lower" />
-      <Metric label="GP at stake" before={before.at_stake} after={after.at_stake} format={(n) => usd.format(n)} better="lower" />
+      <Metric label="GP at stake" before={before.at_stake} after={after.at_stake} format={(n) => inr.format(n)} better="lower" />
     </div>
   )
 }

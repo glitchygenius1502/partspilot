@@ -11,11 +11,12 @@ from dataclasses import dataclass
 from app.domain.models import LineStatus, Minute, RepairOrder, ROLine, ROStatus
 from app.engine.eligibility import duration_minutes
 from app.engine.stock import need_time
+from app.money import WEIGHT as W
 from app.sim.world import World
 
-WAITER_BREACH = 150.0  # CSI and goodwill cost of a missed promise while the customer waits
-DROPOFF_BREACH = 60.0
-OVERNIGHT = 205.0  # rental/loaner day + CSI hit when the car can't go home today
+WAITER_BREACH = 150.0 * W  # CSI and goodwill cost of a missed promise while the customer waits
+DROPOFF_BREACH = 60.0 * W
+OVERNIGHT = 205.0 * W  # rental/loaner day + CSI hit when the car can't go home today
 PINNED_IDLE_SHARE = 0.5  # a stalled, pinned car blocks the bay; the tech can be redeployed
 
 

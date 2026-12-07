@@ -26,7 +26,7 @@ function CatchSnippet() {
         <p className="mt-1.5 pl-6 text-xs leading-snug text-fg-2">The last set went to RO 4452 at 7:40 AM.</p>
         <div className="mt-2 flex items-center gap-2 pl-6 text-2xs whitespace-nowrap text-fg-3">
           <span className="rounded-xs border border-border px-1">At booking</span>
-          <span className="ml-auto font-mono">$463 at stake</span>
+          <span className="ml-auto font-mono">₹2,340 at stake</span>
         </div>
       </div>
     </Frame>
@@ -35,9 +35,9 @@ function CatchSnippet() {
 
 function SourceSnippet() {
   const rows = [
-    { name: "Northgate", kind: "Sister store", ready: "10:05", cost: "$52", w: "92%", best: true },
-    { name: "Metro Auto Parts", kind: "Aftermarket", ready: "11:40", cost: "$41", w: "64%" },
-    { name: "Toyota PDC", kind: "OEM", ready: "Tomorrow", cost: "$38", w: "28%" },
+    { name: "Northgate", kind: "Sister store", ready: "10:05", cost: "₹3,248", w: "92%", best: true },
+    { name: "Metro Auto Parts", kind: "Aftermarket", ready: "10:00", cost: "₹2,339", w: "64%" },
+    { name: "Toyota PDC", kind: "OEM", ready: "Tomorrow", cost: "₹3,248", w: "28%" },
   ]
   return (
     <Frame className="space-y-1.5">
@@ -93,7 +93,7 @@ function PlanSnippet() {
           idle <span className="text-ok">−5h 10m</span>
         </span>
         <span className="rounded-md bg-surface/60 px-2 py-1">
-          at stake <span className="text-fg-4 line-through">$637</span> <span className="text-ok">$0</span>
+          at stake <span className="text-fg-4 line-through">₹2,760</span> <span className="text-ok">₹0</span>
         </span>
       </div>
     </Frame>

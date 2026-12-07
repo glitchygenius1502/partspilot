@@ -23,7 +23,7 @@ from app.engine.actions import human_sourcing, source_key, sourcing_state
 from app.engine.atp import on_hand
 from app.engine.detector import evaluate_ro
 from app.engine.fitment import interchangeable
-from app.engine.logistics import road_miles
+from app.engine.logistics import road_km
 from app.engine.sourcing import find_sources, shareable, visible_to
 from app.sim.handlers import EventError, publish_changes, snapshot
 from app.sim.world import World
@@ -222,7 +222,7 @@ async def network_parts(part_no: str, ctx: Ctx, for_store: str | None = None) ->
                 store_id=store.id,
                 store_name=store.name,
                 group_id=store.group_id,
-                distance_mi=0.0 if store.id == viewer else road_miles(store, here),
+                distance_km=0.0 if store.id == viewer else road_km(store, here),
                 part_no=part_no,
                 on_hand=sum(on_hand(w, store.id, n) for n in interchangeable(w, part_no)) if visible else 0,
                 shareable=sum(q for _, q in shareable(w, store.id, part_no))
@@ -231,7 +231,7 @@ async def network_parts(part_no: str, ctx: Ctx, for_store: str | None = None) ->
                 visible=visible,
             )
         )
-    return sorted(out, key=lambda a: a.distance_mi)
+    return sorted(out, key=lambda a: a.distance_km)
 
 
 class MapStore(ApiModel):
@@ -244,7 +244,7 @@ class MapStore(ApiModel):
     in_group: bool  # one of our own stores (vs. an opt-in Tekion network partner)
     shares: bool  # its stock is visible to us
     is_you: bool
-    distance_mi: float
+    distance_km: float
     inbound: int  # vendor deliveries on their way to this store
     next_delivery: Minute | None
 
@@ -273,7 +273,7 @@ class ShortPart(ApiModel):
 
 
 class Trip(ApiModel):
-    """Transfers on the same route and run travel together (one driver, one set of miles)."""
+    """Transfers on the same route and run travel together (one driver, one set of kilometres)."""
 
     from_store: str
     to_store: str
@@ -281,15 +281,15 @@ class Trip(ApiModel):
     dispatch_at: Minute
     transfer_ids: list[str]
     ro_numbers: list[str]
-    miles: float
+    km: float
 
 
 class Consolidation(ApiModel):
     transfers: int
     trips: int
-    miles: float
-    miles_saved: float
-    co2_kg_saved: float  # at 0.404 kg CO2 per mile (EPA, average passenger vehicle)
+    km: float
+    km_saved: float
+    co2_kg_saved: float  # at 0.251 kg CO2 per km (EPA's average passenger vehicle, 0.404 per mile)
 
 
 class NetworkMap(ApiModel):
@@ -337,7 +337,7 @@ async def network_map(ctx: Ctx) -> NetworkMap:
                 in_group=store.group_id == me.group_id,
                 shares=store.id == me.id or visible_to(w, store.id, me.id),
                 is_you=store.id == me.id,
-                distance_mi=0.0 if store.id == me.id else road_miles(store, me),
+                distance_km=0.0 if store.id == me.id else road_km(store, me),
                 inbound=len(coming) if store.group_id == me.group_id else 0,
                 next_delivery=min((i.eta_p50 for i in coming), default=None)
                 if store.group_id == me.group_id
@@ -383,8 +383,8 @@ async def network_map(ctx: Ctx) -> NetworkMap:
                 )
     trips = consolidate(w, [x for x in w.transfers.values() if x.from_store in group or x.to_store in group])
     moved = sum(len(tr.transfer_ids) for tr in trips)
-    solo = sum(tr.miles * len(tr.transfer_ids) for tr in trips)
-    driven = sum(tr.miles for tr in trips)
+    solo = sum(tr.km * len(tr.transfer_ids) for tr in trips)
+    driven = sum(tr.km for tr in trips)
     return NetworkMap(
         clock=t,
         stores=stores,
@@ -394,14 +394,14 @@ async def network_map(ctx: Ctx) -> NetworkMap:
         consolidation=Consolidation(
             transfers=moved,
             trips=len(trips),
-            miles=round(driven, 1),
-            miles_saved=round(solo - driven, 1),
-            co2_kg_saved=round((solo - driven) * CO2_KG_PER_MILE, 1),
+            km=round(driven, 1),
+            km_saved=round(solo - driven, 1),
+            co2_kg_saved=round((solo - driven) * CO2_KG_PER_KM, 1),
         ),
     )
 
 
-CO2_KG_PER_MILE = 0.404
+CO2_KG_PER_KM = 0.251
 RIDE_TOGETHER_MIN = 30  # a hot shot or courier leaving within this window takes both
 
 
@@ -429,7 +429,7 @@ def consolidate(w: World, xs: list[TransferRequest]) -> list[Trip]:
                 dispatch_at=x.dispatch_at,
                 transfer_ids=[x.id],
                 ro_numbers=[x.ro_number],
-                miles=road_miles(w.stores[x.from_store], w.stores[x.to_store]),
+                km=road_km(w.stores[x.from_store], w.stores[x.to_store]),
             )
         )
     return trips

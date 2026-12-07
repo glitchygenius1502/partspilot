@@ -23,7 +23,7 @@ type Tone = "job" | "stall" | "new" | "pulled"
 type Block = { id: string; bay: number; from: number; to: number; label: string; tone: Tone; order?: number }
 
 const BEFORE: Block[] = [
-  { id: "4460", bay: 0, from: 8, to: 10.2, label: "RO 4460 · 60K service", tone: "job" },
+  { id: "4460", bay: 0, from: 8, to: 10.2, label: "RO 4460 · 1,00,000 km service", tone: "job" },
   { id: "4466", bay: 0, from: 10.4, to: 11.8, label: "RO 4466", tone: "job" },
   { id: "4485", bay: 1, from: 8.25, to: 8.7, label: "RO 4485", tone: "job" },
   { id: "stall", bay: 1, from: 8.7, to: 11.2, label: "Waiting on brake pads", tone: "stall" },
@@ -32,7 +32,7 @@ const BEFORE: Block[] = [
   { id: "oil-2", bay: 3, from: 10.6, to: 11.5, label: "Oil", tone: "job" },
 ]
 const AFTER: Block[] = [
-  { id: "4460", bay: 0, from: 8, to: 10.2, label: "RO 4460 · 60K service", tone: "job" },
+  { id: "4460", bay: 0, from: 8, to: 10.2, label: "RO 4460 · 1,00,000 km service", tone: "job" },
   { id: "4466", bay: 0, from: 10.4, to: 11.8, label: "RO 4466", tone: "job" },
   { id: "4485", bay: 1, from: 8.25, to: 9.85, label: "RO 4485 · brakes", tone: "job" },
   { id: "recon", bay: 1, from: 10, to: 11.6, label: "Recon I-1023", tone: "pulled", order: 2 },

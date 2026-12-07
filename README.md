@@ -12,19 +12,21 @@ Team Twix (Lekhni Bakliwal and Mehak Verma, IIIT Kota) · Tek-Qubit: Women of Im
 
 ## What it's worth
 
-Measured, not assumed. Each of 100 synthetic service days was played twice, the way dealers work today and with PartsPilot, with the same appointments, stock, surprises and people ([method](docs/IMPLEMENTATION_PLAN.md)).
+Measured, not assumed. Each of 100 synthetic service days was played twice, the way dealers work today and with PartsPilot, with the same appointments, stock, surprises and people ([method](docs/PARTSPILOT_EXPLAINED.md#the-numbers-are-measured-not-guessed)).
 
 | One store, average day | Today's way | With PartsPilot |
 |---|---|---|
-| Promises kept | 72.7% | **93.1%** |
-| Jobs stalled waiting for a part | 12.9 | **2.2** |
-| Time from shortage to sourced | 48 min | **under 1 min** |
-| Shortages caught before the bay | 0% | **83%** |
-| Idle technician hours | 29.6 h | **22.7 h** |
-| Jobs finished | 50.2 | **55.0** |
-| Labor gross profit | $5,642 | **$6,621** |
+| Promises kept | 81.4% | **95.1%** |
+| Jobs stalled waiting for a part | 4.5 | **0.4** |
+| Time from shortage to sourced | 47 min | **under 1 min** |
+| Shortages caught before the bay | 2% | **87%** |
+| Idle technician hours | 26.1 h | **22.2 h** |
+| Jobs finished | 53.3 | **55.4** |
+| Labour gross profit | ₹34,857 | **₹37,522** |
 
-That is **+$980 a day per store** (95% CI $905 to $1,055), or about **$294,000 a year**. PartsPilot came out ahead on 99 of 100 days and level on the other. The honest cost: expedite freight rises about $18 a day, because speed sometimes costs shipping.
+That is **+₹2,665 a day per store** (95% CI ₹2,336 to ₹2,994), or about **₹8 lakh a year**. PartsPilot came out ahead on 94 of 100 days and level on the other 6; it was never behind. Fast shipping costs about the same as today (about ₹230 a day either way). The trade-off we report: PartsPilot re-times about 4 customer jobs a day, and each one comes with a text a person sends.
+
+Priced for the Indian market: labour at ₹1,200 an hour with a 60% gross margin, parts at Indian MRPs with about a 20% dealer margin, and an ordinary day where about 1 job in 12 hits a missing part.
 
 ## Run it on your laptop in 60 seconds
 
@@ -64,7 +66,7 @@ make dev                                 # http://127.0.0.1:5173
 3. **Re-plans.** A CP-SAT optimizer schedules bays, technicians and parts sources together. The **Dispatcher agent** re-plans on its own after a walk-in, no-show, tech out, late part or finding:
    - moves no customer would notice run automatically, within the store's guardrails;
    - anything a customer would notice becomes a card for a person.
-4. **Acts, under policy.** Each store chooses Advise, Assist or Auto, plus rules ("transfers up to $150 within 20 miles", "never…"). Every action says which rule decided it. Customer texts always wait for a person, and every action lands in a tamper-evident audit log, with undo where it can be undone.
+4. **Acts, under policy.** Each store chooses Advise, Assist or Auto, plus rules ("transfers up to ₹5,000 within 30 km", "never…"). Every action says which rule decided it. Customer texts always wait for a person, and every action lands in a tamper-evident audit log, with undo where it can be undone.
 
 <table><tr>
 <td><img src="docs/media/walk-in.png" alt="Walk-in sheet: the concern read as front brake pads, pads by transfer from Northgate, a slot with a ready-by time" width="430"></td>

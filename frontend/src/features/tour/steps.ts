@@ -20,7 +20,7 @@ const OFFICE: TourStep[] = [
   {
     target: t("radar"),
     title: "Shortage radar",
-    body: "Every job, checked against the shelf before it reaches a bay. Worst first, with the reason and the dollars at stake if nothing changes.",
+    body: "Every job, checked against the shelf before it reaches a bay. Worst first, with the reason and the money at stake if nothing changes.",
   },
   {
     target: t("board"),

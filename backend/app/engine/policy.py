@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from app.domain.governance import DispatchRules, PolicyRule, StorePolicy
 from app.domain.models import Action, ActionType, AutonomyTier, PolicyDecision, PolicyMode
+from app.money import rupees
 
 LOW_RISK = {ActionType.VERIFY_PICK}
 DISPATCHER = "Dispatcher agent"
@@ -23,17 +24,17 @@ DEFAULT_RULES: list[PolicyRule] = [
         id="group-transfers",
         action_type=ActionType.TRANSFER_REQUEST,
         mode=PolicyMode.AUTO,
-        max_cost=150,
-        max_distance_mi=20,
+        max_cost=5000,
+        max_distance_km=30,
         group_only=True,
-        note="Group transfers up to $150 within 20 miles",
+        note="Group transfers up to ₹5,000 within 30 km",
     ),
     PolicyRule(
         id="small-vendor-orders",
         action_type=ActionType.VENDOR_PO,
         mode=PolicyMode.AUTO,
-        max_cost=120,
-        note="Vendor orders up to $120",
+        max_cost=4000,
+        note="Vendor orders up to ₹4,000",
     ),
     # Re-plans have their own guardrails: StorePolicy.dispatch (the Dispatcher agent's limits).
     PolicyRule(
@@ -58,7 +59,7 @@ def _matches(rule: PolicyRule, action: Action) -> bool:
         return False
     if rule.max_cost is not None and action.cost > rule.max_cost:
         return False
-    if rule.max_distance_mi is not None and (action.distance_mi or 0) > rule.max_distance_mi:
+    if rule.max_distance_km is not None and (action.distance_km or 0) > rule.max_distance_km:
         return False
     if rule.group_only and not action.same_group:
         return False
@@ -76,15 +77,15 @@ _KIND = {
 
 def describe_rule(rule: PolicyRule) -> str:
     """What a rule covers, from its current limits (so an edited limit is never described by the
-    old one): "Store transfers in our group, up to $40 within 20 miles"."""
+    old one): "Store transfers in our group, up to ₹2,000 within 30 km"."""
     bits = [_KIND.get(rule.action_type, rule.action_type.value.replace("_", " ").capitalize())]
     if rule.group_only:
         bits.append("in our group")
     limits = []
     if rule.max_cost is not None:
-        limits.append(f"up to ${rule.max_cost:,.0f}")
-    if rule.max_distance_mi is not None:
-        limits.append(f"within {rule.max_distance_mi:.0f} miles")
+        limits.append(f"up to {rupees(rule.max_cost)}")
+    if rule.max_distance_km is not None:
+        limits.append(f"within {rule.max_distance_km:.0f} km")
     if rule.max_changes is not None:
         limits.append(f"with at most {rule.max_changes} changes")
     text = " ".join(bits) + (f", {' '.join(limits)}" if limits else "")
@@ -94,9 +95,9 @@ def describe_rule(rule: PolicyRule) -> str:
 def _limits_missed(rule: PolicyRule, action: Action) -> str:
     bits = []
     if rule.max_cost is not None and action.cost > rule.max_cost:
-        bits.append(f"${action.cost:,.2f} is over the ${rule.max_cost:,.0f} limit")
-    if rule.max_distance_mi is not None and (action.distance_mi or 0) > rule.max_distance_mi:
-        bits.append(f"{action.distance_mi:.0f} mi is beyond {rule.max_distance_mi:.0f} mi")
+        bits.append(f"{rupees(action.cost)} is over the {rupees(rule.max_cost)} limit")
+    if rule.max_distance_km is not None and (action.distance_km or 0) > rule.max_distance_km:
+        bits.append(f"{action.distance_km:.0f} km is beyond {rule.max_distance_km:.0f} km")
     if rule.group_only and not action.same_group:
         bits.append("the other store is outside our group")
     if rule.max_changes is not None and action.changes > rule.max_changes:

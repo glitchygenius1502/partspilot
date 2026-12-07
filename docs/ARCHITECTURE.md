@@ -55,7 +55,7 @@ flowchart LR
 | `intake` | Walk-in quotes: words to op codes, parts status per line, *least disruption* and *soonest* slots, and a promise time the plan keeps. |
 | `lot` | Lot findings in EN/ES/HI to op codes, each car's stage, and finding a car by stock number, VIN or description. |
 | `policy`, `actions`, `audit` | Each action is decided by policy (Advise / Assist / Auto, plus rules and the dispatcher's guardrails), executed through events, made undoable where it can be, and recorded in a SHA-256 hash chain. |
-| `learning/` | Add-on rates learned with a Beta-binomial from 60 days of history (holdout Brier 0.127 → 0.102), stocking suggestions, aging stock. |
+| `learning/` | Add-on rates learned with a Beta-binomial from 60 days of history (holdout Brier 0.117 → 0.065), stocking suggestions, aging stock. |
 
 ## Agents
 

@@ -11,10 +11,11 @@ from app.domain.models import Inbound, InboundStatus, Minute, RepairOrder, Reser
 from app.domain.sourcing import AgentMessage, SourceOption, TransferRequest, TransferStatus
 from app.engine.atp import atp
 from app.engine.fitment import interchangeable
-from app.engine.logistics import PICK_MINUTES, drive_minutes, next_shuttle, road_miles
+from app.engine.logistics import PICK_MINUTES, drive_minutes, next_shuttle, road_km
 from app.engine.reservations import reserved_for_line
 from app.engine.sourcing import shareable
 from app.engine.stock import need_time
+from app.money import rupees
 from app.sim.world import World
 from app.time_fmt import clock
 
@@ -59,8 +60,8 @@ def _holders(world: World, store_id: str, part_no: str) -> str:
 def _timing(
     world: World, supplier: str, requester: str, method: str, now: Minute
 ) -> tuple[Minute, Minute, Minute]:
-    miles = road_miles(world.stores[supplier], world.stores[requester])
-    drive = drive_minutes(miles)
+    km = road_km(world.stores[supplier], world.stores[requester])
+    drive = drive_minutes(km)
     if method == "shuttle":
         slot = next_shuttle(world.share_policies[supplier].shuttle_times, now)
         if slot is None:
@@ -190,8 +191,8 @@ def request_transfer(
             "system",
             "Policy",
             "policy",
-            f"Needs {policy.approver_name}'s approval: ${value:,.2f} is over the "
-            f"${policy.auto_approve_limit:.0f} auto-approve limit for outgoing transfers.",
+            f"Needs {policy.approver_name}'s approval: {rupees(value)} is over the "
+            f"{rupees(policy.auto_approve_limit)} auto-approve limit for outgoing transfers.",
         )
     else:
         _say(
@@ -201,7 +202,7 @@ def request_transfer(
             "system",
             "Policy",
             "policy",
-            f"Auto-approved: ${value:,.2f} is within the ${policy.auto_approve_limit:.0f} limit.",
+            f"Auto-approved: {rupees(value)} is within the {rupees(policy.auto_approve_limit)} limit.",
         )
         approve_transfer(world, xfer, now, approver=None)
     return xfer

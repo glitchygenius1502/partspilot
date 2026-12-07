@@ -13,7 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import type { Kpis, Sample } from "@/lib/api/types"
 import { useSession } from "@/lib/session"
 import { simKeys, useImpactReport, useImpactToday, type ImpactReport, type Summary } from "@/lib/sim"
-import { fmtClock, usd } from "@/lib/time"
+import { fmtClock, inr, lakh } from "@/lib/time"
 import { cn } from "@/lib/utils"
 
 import { DayLines, Histogram, Legend, TableToggle, type Series } from "./charts"
@@ -50,11 +50,11 @@ interface TileSpec {
 
 const TILES: TileSpec[] = [
   { label: "Promises kept", value: (k) => k.promises_kept, show: (k) => `${k.promises_kept} of ${k.promises_due}`, format: (v) => `${v}`, better: "higher" },
-  { label: "Labor gross profit", value: (k) => k.labor_gross_profit, show: (k) => usd.format(k.labor_gross_profit), format: (v) => usd.format(v), better: "higher" },
+  { label: "Labour gross profit", value: (k) => k.labor_gross_profit, show: (k) => inr.format(k.labor_gross_profit), format: (v) => inr.format(v), better: "higher" },
   { label: "Idle technician hours", value: (k) => k.idle_tech_hours, show: (k) => hours(k.idle_tech_hours), format: hours, better: "lower" },
   { label: "Jobs stalled for parts", value: (k) => k.stalls, show: (k) => `${k.stalls}`, format: (v) => `${v}`, better: "lower" },
   { label: "Time to source a part", value: (k) => k.median_time_to_source, show: (k) => minutes(k.median_time_to_source), format: (v) => minutes(v), better: "lower", note: "median, from the moment it's seen" },
-  { label: "Expedite freight", value: (k) => k.expedite_freight, show: (k) => usd.format(k.expedite_freight), format: (v) => usd.format(v), better: "lower", note: "speed sometimes costs freight" },
+  { label: "Expedite freight", value: (k) => k.expedite_freight, show: (k) => inr.format(k.expedite_freight), format: (v) => inr.format(v), better: "lower", note: "speed sometimes costs freight" },
 ]
 
 function Tile({ spec, base, pilot }: { spec: TileSpec; base: Kpis; pilot: Kpis }) {
@@ -113,7 +113,7 @@ function HourlyTable({ base, pilot }: { base: Sample[]; pilot: Sample[] }) {
 function SoFar({ live, clock }: { live: Kpis; clock: number }) {
   const items = [
     { label: "jobs finished", value: String(live.jobs_done) },
-    { label: "labor gross profit", value: usd.format(live.labor_gross_profit) },
+    { label: "labour gross profit", value: inr.format(live.labor_gross_profit) },
     { label: "promises kept", value: `${live.promises_kept} of ${live.promises_due}` },
     { label: "stalled for parts", value: String(live.stalls) },
     { label: "idle technician time", value: hours(live.idle_tech_hours) },
@@ -209,13 +209,13 @@ interface Row {
 }
 
 const ROWS: Row[] = [
-  { label: "Labor gross profit per day", key: "labor_gross_profit", format: (v) => usd.format(v), better: "higher" },
+  { label: "Labour gross profit per day", key: "labor_gross_profit", format: (v) => inr.format(v), better: "higher" },
   { label: "Promises kept", key: "promise_kept_rate", format: pct, better: "higher" },
   { label: "Idle technician hours", key: "idle_tech_hours", format: hours, better: "lower" },
   { label: "Jobs stalled for parts", key: "stalls", format: (v) => v.toFixed(1), better: "lower" },
   { label: "Shortages caught before the bay", key: "caught_early_rate", format: pct, better: "higher" },
   { label: "Time to source a part (median)", key: "median_time_to_source", format: (v) => minutes(v), better: "lower" },
-  { label: "Expedite freight per day", key: "expedite_freight", format: (v) => usd.format(v), better: "lower" },
+  { label: "Expedite freight per day", key: "expedite_freight", format: (v) => inr.format(v), better: "lower" },
   {
     label: "Re-plan changes a customer feels",
     key: "customer_moves",
@@ -246,14 +246,14 @@ function ManyDays({ report }: { report: ImpactReport }) {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-start">
         <div className="rounded-lg border border-border bg-surface px-4 pt-3 pb-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-medium text-foreground">Extra labor gross profit, day by day</h3>
+            <h3 className="text-sm font-medium text-foreground">Extra labour gross profit, day by day</h3>
             <TableToggle open={table} onToggle={() => setTable((v) => !v)} />
           </div>
           <p className="mt-0.5 text-xs text-fg-3">
             PartsPilot earned more on {wins} of {diffs.length} days. Each bar counts days.
           </p>
           <div className="mt-3">
-            <Histogram values={diffs} binWidth={250} format={(v) => usd.format(v)} label="Daily difference in labor gross profit" />
+            <Histogram values={diffs} binWidth={1000} format={(v) => inr.format(v)} label="Daily difference in labour gross profit" />
           </div>
           {table && (
             <div className="mt-3 max-h-48 overflow-auto">
@@ -270,9 +270,9 @@ function ManyDays({ report }: { report: ImpactReport }) {
                   {report.per_day.map((d, i) => (
                     <tr key={d.seed}>
                       <td className="py-1">#{d.seed}</td>
-                      <td className="py-1 text-right">{usd.format(d.reactive_labor_gross_profit ?? 0)}</td>
-                      <td className="py-1 text-right">{usd.format(d.partspilot_labor_gross_profit ?? 0)}</td>
-                      <td className="py-1 text-right">{usd.format(diffs[i] ?? 0)}</td>
+                      <td className="py-1 text-right">{inr.format(d.reactive_labor_gross_profit ?? 0)}</td>
+                      <td className="py-1 text-right">{inr.format(d.partspilot_labor_gross_profit ?? 0)}</td>
+                      <td className="py-1 text-right">{inr.format(diffs[i] ?? 0)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -376,15 +376,15 @@ export function ImpactPage() {
             <div className="relative flex flex-wrap items-end justify-between gap-8">
               <div>
                 <h2 id="hero" className="text-sm text-fg-2">
-                  Extra labor gross profit per store, per year
+                  Extra labour gross profit per store, per year
                 </h2>
                 {report?.annual_labor_gp ? (
                   <>
                     <div className="mt-2 text-[clamp(3rem,6vw,4.75rem)] leading-none font-semibold tracking-[-0.045em] tabular">
-                      <span className="text-grad">+{usd.format(report.annual_labor_gp.mean)}</span>
+                      <span className="text-grad">+{lakh(report.annual_labor_gp.mean)}</span>
                     </div>
                     <p className="mt-3 text-sm text-fg-2">
-                      {gp && `+${usd.format(gp.mean)} a day on average (95% CI ${usd.format(gp.ci95[0])} to ${usd.format(gp.ci95[1])}) across ${report.days} simulated days.`}
+                      {gp && `+${inr.format(gp.mean)} a day on average (95% CI ${inr.format(gp.ci95[0])} to ${inr.format(gp.ci95[1])}) across ${report.days} simulated days.`}
                     </p>
                     <ul className="mt-5 flex flex-wrap gap-2 text-xs">
                       {(() => {

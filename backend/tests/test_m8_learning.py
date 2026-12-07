@@ -22,7 +22,7 @@ def test_network_map_is_for_staff_and_shows_whats_moving(client: TestClient) -> 
     m = client.get("/api/network/map", headers=d.seat("sm-downtown")).json()
     stores = {s["id"]: s for s in m["stores"]}
     assert stores["downtown"]["is_you"] and stores["northgate"]["in_group"]
-    assert not stores["roundrock"]["in_group"] and stores["roundrock"]["distance_mi"] > 0
+    assert not stores["roundrock"]["in_group"] and stores["roundrock"]["distance_km"] > 0
     step = next(s for s in d.world.script if s.id == "book-brakes")
     client.post(f"/api/scenario/script/{step.id}", headers=d.seat("sm-downtown"))
     for a in client.get("/api/stores/downtown/actions?state=open", headers=d.seat("sm-downtown")).json():
@@ -106,7 +106,7 @@ def test_insights_are_honest_and_scoped(client: TestClient) -> None:
 
 
 def test_transfers_on_the_same_run_ride_together() -> None:
-    from app.api.routes_sourcing import CO2_KG_PER_MILE, consolidate
+    from app.api.routes_sourcing import CO2_KG_PER_KM, consolidate
     from app.domain.sourcing import TransferRequest, TransferStatus
 
     w = build_world()
@@ -124,5 +124,5 @@ def test_transfers_on_the_same_run_ride_together() -> None:
             x(4, "westside", 620, "hot_shot"), x(5, "westside", 700, "hot_shot"), x(6, "northgate", 750)],
     )  # fmt: skip
     assert [len(t.transfer_ids) for t in trips] == [2, 1, 2, 1]  # same run together; a later run alone
-    saved = sum(t.miles * (len(t.transfer_ids) - 1) for t in trips)
-    assert saved > 0 and round(saved * CO2_KG_PER_MILE, 1) > 0
+    saved = sum(t.km * (len(t.transfer_ids) - 1) for t in trips)
+    assert saved > 0 and round(saved * CO2_KG_PER_KM, 1) > 0

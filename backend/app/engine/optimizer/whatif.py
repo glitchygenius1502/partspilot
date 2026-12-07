@@ -6,6 +6,7 @@ from app.domain.base import ApiModel
 from app.domain.models import RepairOrder
 from app.engine.optimizer.problem import build_problem
 from app.engine.optimizer.run import replan_async, solve_async
+from app.money import rupees
 from app.sim.world import World
 from app.time_fmt import clock
 
@@ -56,10 +57,10 @@ async def evaluate(world: World, ro: RepairOrder, line_id: str, part_no: str, op
         summary = f"{label}: {outcome}. Overall it's as good as the recommended plan."
     elif delta < 0:
         base_end = f" (vs {clock(base_pl.end)} in the recommended plan)" if base_pl and pl else ""
-        summary = f"{label}: {outcome}{base_end}. The day is worth ${-delta:,.0f} less to the shop."
+        summary = f"{label}: {outcome}{base_end}. The day is worth {rupees(-delta)} less to the shop."
     else:
         summary = (
-            f"{label}: {outcome}. That's ${delta:,.0f} better than the current recommendation; "
+            f"{label}: {outcome}. That's {rupees(delta)} better than the current recommendation; "
             "re-plan with it to adopt it."
         )
     return WhatIf(

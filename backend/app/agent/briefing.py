@@ -10,10 +10,11 @@ from typing import Literal
 from app.domain.agent import Briefing, BriefingItem
 from app.domain.models import ActionStatus, RiskLevel, ROStatus
 from app.engine.kpi import compute
+from app.money import rupees
 from app.sim.world import World
 from app.time_fmt import clock
 
-LABOR_GP = 0.70
+LABOR_GP = 0.60
 
 
 def _risks(world: World, store_id: str) -> list[tuple[RiskLevel, str, str, str]]:
@@ -76,7 +77,7 @@ def build(world: World, store_id: str, kind: Literal["morning", "end_of_day"]) -
         BriefingItem(
             tone="ok",
             text=f"{len(booked)} jobs booked, {waiters} customers waiting at the store; "
-            f"{len(backlog)} backlog jobs (about ${backlog_gp:,}) can fill gaps.",
+            f"{len(backlog)} backlog jobs (about {rupees(backlog_gp)}) can fill gaps.",
         )
     )
     return Briefing(
@@ -95,7 +96,7 @@ def _end_of_day(world: World, store_id: str, now: int) -> Briefing:
     still = [r for r in world.ros_for(store_id) if r.status == ROStatus.WAITING_ON_PARTS]
     headline = (
         f"{k.jobs_done} jobs done, {k.promises_kept} of {k.promises_due} promises kept, "
-        f"${k.labor_gross_profit:,.0f} labor gross profit."
+        f"{rupees(k.labor_gross_profit)} labour gross profit."
     )
     items = [
         BriefingItem(

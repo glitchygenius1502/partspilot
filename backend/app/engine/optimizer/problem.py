@@ -25,7 +25,7 @@ class PartChoice:
     option_id: str
     label: str
     ready: Minute
-    net_value: float  # dollars, already includes margin and friction (delay is the solver's job)
+    net_value: float  # rupees, already includes margin and friction (delay is the solver's job)
     in_flight: bool = False
 
 

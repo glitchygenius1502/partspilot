@@ -46,7 +46,7 @@ def collect(seed: int) -> dict[str, Any]:
                     "op": guess.op_code,
                     "rank": rank,
                     "rule_p": guess.rule_probability,
-                    "miles": vehicle.mileage,
+                    "km": vehicle.mileage,
                     "year": vehicle.year,
                 }
             )

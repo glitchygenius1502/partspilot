@@ -1,4 +1,4 @@
-import { CarProfileIcon, ClockCountdownIcon, CurrencyDollarIcon, HourglassMediumIcon, StackIcon, WarningIcon } from "@phosphor-icons/react"
+import { CarProfileIcon, ClockCountdownIcon, CurrencyInrIcon, HourglassMediumIcon, StackIcon, WarningIcon } from "@phosphor-icons/react"
 import { AnimatePresence, motion } from "motion/react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useSearchParams } from "react-router"
@@ -20,7 +20,7 @@ import { useSession } from "@/lib/session"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import type { Assignment, Plan, RepairOrder, RiskItem, Technician } from "@/lib/api/types"
 import { useBoard } from "@/lib/shop"
-import { fmtClock, usd } from "@/lib/time"
+import { fmtClock, inr } from "@/lib/time"
 import { useUi, useViewStoreId } from "@/lib/ui"
 import { usePrefs, type Zoom } from "@/lib/prefs"
 import { QueryError } from "@/components/common/QueryError"
@@ -380,7 +380,7 @@ export function ControlTowerPage() {
       <div className="flex shrink-0 overflow-x-auto border-b border-border bg-surface">
         <Stat icon={WarningIcon} better="down" label="At risk" value={String(risks.length)} hint={red ? `${red} critical` : "none critical"} tone={red ? "danger" : risks.length ? "warn" : undefined} />
         <Stat icon={HourglassMediumIcon} better="down" label="Idle bay-hours ahead" value={idleHours(gaps).toFixed(1)} hint={`from ${fmtClock(clock)}`} tone={gaps.length ? "warn" : undefined} />
-        <Stat icon={CurrencyDollarIcon} better="down" label="Gross profit at stake" value={usd.format(atStake)} hint="if nothing changes" tone={atStake > 0 ? "danger" : undefined} />
+        <Stat icon={CurrencyInrIcon} better="down" label="Gross profit at stake" value={inr.format(atStake)} hint="if nothing changes" tone={atStake > 0 ? "danger" : undefined} />
         <Stat icon={ClockCountdownIcon} better="down" label="Promises at risk" value={String(promisesAtRisk)} hint={`of ${open.length} open`} />
         <AgentPulse storeId={storeId} changed={board} />
       </div>

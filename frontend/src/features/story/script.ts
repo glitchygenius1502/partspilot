@@ -80,7 +80,7 @@ export const STEPS: StoryStep[] = [
     id: "s04",
     chapter: 1,
     target: tour("inbox"),
-    caption: "It found pads at Northgate, a sister store ten miles away, and drafted the transfer. In Assist mode, a person approves.",
+    caption: "It found pads at Northgate, a sister store sixteen kilometres away, and drafted the transfer. In Assist mode, a person approves.",
     before: async (c) => {
       await c.waitText(tour("inbox"), "Approve request")
     },
@@ -242,7 +242,7 @@ export const STEPS: StoryStep[] = [
     chapter: 8,
     target: tour("impact-hero"),
     caption:
-      "Across a hundred simulated days, the same rules keep ninety-three percent of promises instead of seventy-three, cut stalls by more than three quarters, and recover about nine hundred and eighty dollars a day for one store.",
+      "Across a hundred simulated days, the same rules keep ninety-five percent of promises instead of eighty-one, cut stalls by about nine in ten, and add about two thousand six hundred rupees of profit a day for one store.",
     before: async (c) => {
       await c.nav("/app/impact")
       await c.waitFor(tour("impact-hero"), 20_000)

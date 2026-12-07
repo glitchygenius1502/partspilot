@@ -123,7 +123,7 @@ def test_kpis_add_up() -> None:
     on_shift = sum((t.shift.end - t.shift.start) / 60 - 0.5 for t in w.technicians_for("downtown"))
     assert 0 <= k.idle_tech_hours <= on_shift
     assert k.promises_kept <= k.promises_due and 0 <= k.promise_kept_rate <= 1
-    assert k.labor_gross_profit == round(k.flagged_hours * 182 * 0.7, 2)
+    assert k.labor_gross_profit == round(k.flagged_hours * 1200 * 0.6, 2)
 
 
 def test_seeded_days_and_baseline_runs_are_reproducible() -> None:

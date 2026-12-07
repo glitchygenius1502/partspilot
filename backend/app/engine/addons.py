@@ -24,7 +24,7 @@ from app.sim.world import World
 @dataclass(frozen=True)
 class Rule:
     trigger_ops: frozenset[str]
-    min_miles: int
+    min_km: int  # odometer, kilometres
     addon_op: str
     part_class: str | None
     probability: float
@@ -38,31 +38,31 @@ class Rule:
 RULES = [
     Rule(
         frozenset({"BRK-F-PADS", "BRK-INSP"}),
-        40_000,
+        65_000,  # km (40K miles)
         "BRK-F-PR",
         "front_rotor",
         0.55,
-        "Front pads past 40K miles: rotors are below minimum thickness about half the time.",
+        "Front pads past 65,000 km: rotors are below minimum thickness about half the time.",
     ),
     Rule(
         frozenset({"MAINT-60K", "COOL-FLUSH"}),
-        55_000,
+        90_000,  # km (55K miles)
         "SERP-BELT",
         "serp_belt",
         0.22,
-        "Belts on this engine family show cracking around 60K miles.",
+        "Belts on this engine family show cracking around 95,000 km.",
     ),
     Rule(
         frozenset({"MAINT-60K", "COOL-FLUSH"}),
-        55_000,
+        90_000,  # km (55K miles)
         "WATER-PUMP",
         "water_pump",
         0.08,
-        "A25A water pumps start weeping after 55K miles; coolant service exposes it.",
+        "A25A water pumps start weeping after 90,000 km; coolant service exposes it.",
     ),
     Rule(
         frozenset({"MAINT-60K", "COOL-FLUSH"}),
-        55_000,
+        90_000,  # km (55K miles)
         "THERMOSTAT",
         "thermostat",
         0.05,
@@ -70,11 +70,11 @@ RULES = [
     ),
     Rule(
         frozenset({"OIL-SYN", "MAINT-30K"}),
-        45_000,
+        70_000,  # km (45K miles)
         "AIR-FLT",
         "air_filter",
         0.38,
-        "Engine air filter is due on roughly 4 in 10 oil services past 45K miles.",
+        "Engine air filter is due on roughly 4 in 10 oil services past 70,000 km.",
     ),
     Rule(
         frozenset({"OIL-SYN", "TIRE-ROT", "MPI"}),
@@ -86,7 +86,7 @@ RULES = [
     ),
     Rule(
         frozenset({"ALIGN-4W"}),
-        50_000,
+        80_000,  # km (50K miles)
         "TIE-ROD",
         "tie_rod_end",
         0.12,
@@ -94,15 +94,15 @@ RULES = [
     ),
     Rule(
         frozenset({"BATT-12V", "DIAG"}),
-        80_000,
+        130_000,  # km (80K miles)
         "ALTERNATOR",
         "alternator",
         0.10,
-        "Charging-system complaints past 80K miles trace to the alternator 1 time in 10.",
+        "Charging-system complaints past 1,30,000 km trace to the alternator 1 time in 10.",
     ),
     Rule(
         frozenset({"BRK-R-PR"}),
-        60_000,
+        95_000,  # km (60K miles)
         "BRK-FLUID",
         "brake_fluid",
         0.30,
@@ -116,7 +116,7 @@ def likely_addons(world: World, ro: RepairOrder, vehicle: Vehicle, learned: bool
     rates = learned_rates() if learned else {}
     out: list[AddonGuess] = []
     for rule in RULES:
-        if not (booked & rule.trigger_ops) or vehicle.mileage < rule.min_miles or rule.addon_op in booked:
+        if not (booked & rule.trigger_ops) or vehicle.mileage < rule.min_km or rule.addon_op in booked:
             continue
         part_no = resolve_part(world, rule.part_class, vehicle) if rule.part_class else None
         fit = rates.get(rule.key)

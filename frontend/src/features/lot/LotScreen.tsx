@@ -1,4 +1,4 @@
-import { ArrowRightIcon, CarIcon, CurrencyDollarIcon, EyeSlashIcon, SealCheckIcon, TagIcon, WarningIcon, WrenchIcon } from "@phosphor-icons/react"
+import { ArrowRightIcon, CarIcon, CurrencyInrIcon, EyeSlashIcon, SealCheckIcon, TagIcon, WarningIcon, WrenchIcon } from "@phosphor-icons/react"
 import { useMemo } from "react"
 import { useNavigate, useSearchParams } from "react-router"
 
@@ -14,7 +14,7 @@ import { ApiError } from "@/lib/api/client"
 import type { LotCar, LotStage } from "@/lib/api/types"
 import { translate, type Key } from "@/lib/i18n"
 import { RECON_STAGES, STAGE, useLot } from "@/lib/lot"
-import { fmtClock, usd } from "@/lib/time"
+import { fmtClock, inr } from "@/lib/time"
 import { useUi, useViewStoreId } from "@/lib/ui"
 import { cn } from "@/lib/utils"
 
@@ -116,7 +116,7 @@ export function LotScreen() {
       <div className="flex shrink-0 overflow-x-auto border-b border-border bg-surface">
         <Stat icon={TagIcon} better="up" label="For sale" value={String(s?.by_stage.front_line ?? "…")} hint={`of ${stock.length} units`} tone="ok" />
         <Stat icon={WrenchIcon} better="down" label="In recon" value={String(inRecon)} hint={s ? `avg ${s.recon_days} days on the lot` : undefined} tone={inRecon ? "warn" : undefined} />
-        <Stat icon={CurrencyDollarIcon} better="down" label="Recon queue costs" value={s ? usd.format(s.holding_cost_per_day) : "…"} hint="a day, until they're for sale" tone={s?.holding_cost_per_day ? "danger" : undefined} />
+        <Stat icon={CurrencyInrIcon} better="down" label="Recon queue costs" value={s ? inr.format(s.holding_cost_per_day) : "…"} hint="a day, until they're for sale" tone={s?.holding_cost_per_day ? "danger" : undefined} />
         <Stat icon={EyeSlashIcon} better="down" label="Not seen 7+ days" value={String(s?.not_seen.length ?? "…")} hint="walk past these first" tone={s?.not_seen.length ? "warn" : undefined} />
         <Stat icon={SealCheckIcon} label="Sold, awaiting prep" value={String(s?.by_stage.sold ?? 0)} hint="delivery prep (PDI)" />
         <div className="flex-1" />

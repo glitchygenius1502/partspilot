@@ -23,7 +23,7 @@ import { useStores } from "@/lib/queries"
 import { useSession } from "@/lib/session"
 import { useBoard } from "@/lib/shop"
 import { useDecideTransfer, useNetworkPart, useOrders, useTransfers } from "@/lib/sourcing"
-import { fmtClock, usd2 } from "@/lib/time"
+import { fmtClock, inr } from "@/lib/time"
 import { useUi, useViewStoreId } from "@/lib/ui"
 import { cn } from "@/lib/utils"
 
@@ -50,7 +50,7 @@ function SupplyCard({ x, names, canDecide }: { x: TransferRequest; names: Record
           </div>
           <div className="mt-0.5 text-xs text-fg-3">
             <span className="font-mono">{x.part_no}</span> · for RO {x.ro_number} · asked {x.qty_requested}, offering {x.qty} ·{" "}
-            <span className="font-mono tabular">{usd2.format(value)}</span>
+            <span className="font-mono tabular">{inr.format(value)}</span>
           </div>
         </div>
         <span className="font-mono text-2xs text-fg-3 tabular">{fmtClock(x.created_at)}</span>
@@ -128,7 +128,7 @@ function NetworkLookup({ storeId, suggestions }: { storeId: string; suggestions:
             <TableHeader>
               <TableRow>
                 <TableHead>Store</TableHead>
-                <TableHead className="text-right">Miles</TableHead>
+                <TableHead className="text-right">km</TableHead>
                 <TableHead className="text-right">On hand</TableHead>
                 <TableHead className="text-right">Can share</TableHead>
               </TableRow>
@@ -142,7 +142,7 @@ function NetworkLookup({ storeId, suggestions }: { storeId: string; suggestions:
                       {r.group_id !== "summit" && <Badge variant="brand">network</Badge>}
                     </div>
                   </TableCell>
-                  <TableCell className="text-right font-mono text-xs tabular">{r.store_id === storeId ? "—" : r.distance_mi.toFixed(0)}</TableCell>
+                  <TableCell className="text-right font-mono text-xs tabular">{r.store_id === storeId ? "—" : r.distance_km.toFixed(0)}</TableCell>
                   <TableCell className="text-right font-mono text-xs tabular">
                     {r.visible ? r.on_hand : <EyeSlashIcon className="ml-auto size-3.5 text-fg-4" aria-label="Not shared with you" />}
                   </TableCell>

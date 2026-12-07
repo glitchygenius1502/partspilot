@@ -21,11 +21,11 @@
   "heard": "An online booking arrives: front brakes on a Camry. The last set of pads is already promised to another job. PartsPilot catches it at booking, hours before a bay is committed."
  },
  "s04": {
-  "caption": "219469f0e734",
-  "seconds": 8.32,
+  "caption": "d4ebda75d3e9",
+  "seconds": 10.08,
   "match": 1.0,
   "file": "s04.m4a",
-  "heard": "It found pads at Northgate, a sister store ten miles away, and drafted the transfer. In Assist mode, a person approves."
+  "heard": "It found pads at Northgate, a sister store sixteen kilometres away, and drafted the transfer. In Assist mode, a person approves."
  },
  "s05": {
   "caption": "28735d321552",
@@ -119,11 +119,11 @@
   "heard": "Booked. The same engine checks its parts and keeps its promise."
  },
  "s18": {
-  "caption": "9ef98e0f19c5",
-  "seconds": 14.96,
+  "caption": "c027708f5252",
+  "seconds": 13.89,
   "match": 1.0,
   "file": "s18.m4a",
-  "heard": "Across a hundred simulated days, the same rules keep ninety-three percent of promises instead of seventy-three, cut stalls by more than three quarters, and recover about nine hundred and eighty dollars a day for one store."
+  "heard": "Across a hundred simulated days, the same rules keep ninety-five percent of promises instead of eighty-one, cut stalls by about nine in ten, and add about two thousand six hundred rupees of profit a day for one store."
  },
  "s19": {
   "caption": "32dd117112cc",

@@ -21,7 +21,9 @@ ZONES: dict[str, tuple[str, int, int]] = {  # zone -> (name, rows, spots per row
     "B": ("Used", 4, 9),
     "S": ("Service", 2, 10),
 }
-HOLDING_COST_PER_DAY = 38.0  # a used car's daily cost while it isn't for sale (floorplan, depreciation)
+HOLDING_COST_PER_DAY = (
+    400.0  # ₹ a day a used car costs while it isn't for sale: interest on a ₹8–10 lakh car plus depreciation
+)
 NOT_SEEN_DAYS = 7
 
 

@@ -367,7 +367,7 @@ export function spokenText(reply: string): string {
     .replace(/^\s*[-•*]\s+/gm, "")
     .replace(/\s+/g, " ")
     .trim()
-  // Sentence ends are punctuation followed by a space, so "$51.97" and "10:05 a.m." stay whole.
+  // Sentence ends are punctuation followed by a space, so "₹2,240.50" and "10:05 a.m." stay whole.
   const sentences = plain.split(/(?<=[.!?।])\s+/)
   return sentences.slice(0, 2).join(" ").trim().slice(0, 320)
 }

@@ -56,7 +56,7 @@
             "title": "Dedupe Key",
             "type": "string"
           },
-          "distance_mi": {
+          "distance_km": {
             "anyOf": [
               {
                 "type": "number"
@@ -65,7 +65,7 @@
                 "type": "null"
               }
             ],
-            "title": "Distance Mi"
+            "title": "Distance Km"
           },
           "executes": {
             "additionalProperties": true,
@@ -190,7 +190,7 @@
           "ro_id",
           "ro_number",
           "cost",
-          "distance_mi",
+          "distance_km",
           "same_group",
           "changes",
           "customer_visible",
@@ -1578,12 +1578,12 @@
             "title": "Co2 Kg Saved",
             "type": "number"
           },
-          "miles": {
-            "title": "Miles",
+          "km": {
+            "title": "Km",
             "type": "number"
           },
-          "miles_saved": {
-            "title": "Miles Saved",
+          "km_saved": {
+            "title": "Km Saved",
             "type": "number"
           },
           "transfers": {
@@ -1598,8 +1598,8 @@
         "required": [
           "transfers",
           "trips",
-          "miles",
-          "miles_saved",
+          "km",
+          "km_saved",
           "co2_kg_saved"
         ],
         "title": "Consolidation",
@@ -3757,8 +3757,8 @@
             "title": "City",
             "type": "string"
           },
-          "distance_mi": {
-            "title": "Distance Mi",
+          "distance_km": {
+            "title": "Distance Km",
             "type": "number"
           },
           "id": {
@@ -3819,7 +3819,7 @@
           "in_group",
           "shares",
           "is_you",
-          "distance_mi",
+          "distance_km",
           "inbound",
           "next_delivery"
         ],
@@ -3986,8 +3986,8 @@
       "NetworkAvailability": {
         "additionalProperties": false,
         "properties": {
-          "distance_mi": {
-            "title": "Distance Mi",
+          "distance_km": {
+            "title": "Distance Km",
             "type": "number"
           },
           "group_id": {
@@ -4023,7 +4023,7 @@
           "store_id",
           "store_name",
           "group_id",
-          "distance_mi",
+          "distance_km",
           "part_no",
           "on_hand",
           "shareable",
@@ -5109,7 +5109,7 @@
             ],
             "title": "Max Cost"
           },
-          "max_distance_mi": {
+          "max_distance_km": {
             "anyOf": [
               {
                 "type": "number"
@@ -5118,7 +5118,7 @@
                 "type": "null"
               }
             ],
-            "title": "Max Distance Mi"
+            "title": "Max Distance Km"
           },
           "mode": {
             "$ref": "#/components/schemas/PolicyMode"
@@ -5175,7 +5175,7 @@
             ],
             "title": "Max Cost"
           },
-          "max_distance_mi": {
+          "max_distance_km": {
             "anyOf": [
               {
                 "type": "number"
@@ -5184,7 +5184,7 @@
                 "type": "null"
               }
             ],
-            "title": "Max Distance Mi"
+            "title": "Max Distance Km"
           },
           "mode": {
             "$ref": "#/components/schemas/PolicyMode"
@@ -5200,7 +5200,7 @@
           "action_type",
           "mode",
           "max_cost",
-          "max_distance_mi",
+          "max_distance_km",
           "group_only",
           "max_changes",
           "note"
@@ -7072,7 +7072,7 @@
             "type": "number"
           },
           "hot_shot_fee": {
-            "default": 25.0,
+            "default": 500.0,
             "title": "Hot Shot Fee",
             "type": "number"
           },
@@ -7338,7 +7338,7 @@
             "title": "Delay Minutes",
             "type": "integer"
           },
-          "distance_mi": {
+          "distance_km": {
             "anyOf": [
               {
                 "type": "number"
@@ -7347,7 +7347,7 @@
                 "type": "null"
               }
             ],
-            "title": "Distance Mi"
+            "title": "Distance Km"
           },
           "freight": {
             "title": "Freight",
@@ -7466,7 +7466,7 @@
           "friction",
           "net_value",
           "confidence",
-          "distance_mi",
+          "distance_km",
           "allowed",
           "blocked_reason",
           "needs_consent",
@@ -7814,12 +7814,12 @@
             "type": "boolean"
           },
           "labor_gp_pct": {
-            "default": 0.7,
+            "default": 0.6,
             "title": "Labor Gp Pct",
             "type": "number"
           },
           "labor_rate": {
-            "default": 182.0,
+            "default": 1200.0,
             "title": "Labor Rate",
             "type": "number"
           },
@@ -8885,7 +8885,7 @@
             "title": "Customer Visible",
             "type": "integer"
           },
-          "distance_mi": {
+          "distance_km": {
             "anyOf": [
               {
                 "maximum": 2000.0,
@@ -8896,7 +8896,7 @@
                 "type": "null"
               }
             ],
-            "title": "Distance Mi"
+            "title": "Distance Km"
           },
           "proposed_by": {
             "default": "PartsPilot",
@@ -8939,7 +8939,7 @@
         "type": "object"
       },
       "Trip": {
-        "description": "Transfers on the same route and run travel together (one driver, one set of miles).",
+        "description": "Transfers on the same route and run travel together (one driver, one set of kilometres).",
         "properties": {
           "dispatch_at": {
             "title": "Dispatch At",
@@ -8949,13 +8949,13 @@
             "title": "From Store",
             "type": "string"
           },
+          "km": {
+            "title": "Km",
+            "type": "number"
+          },
           "method": {
             "title": "Method",
             "type": "string"
-          },
-          "miles": {
-            "title": "Miles",
-            "type": "number"
           },
           "ro_numbers": {
             "items": {
@@ -8983,7 +8983,7 @@
           "dispatch_at",
           "transfer_ids",
           "ro_numbers",
-          "miles"
+          "km"
         ],
         "title": "Trip",
         "type": "object"

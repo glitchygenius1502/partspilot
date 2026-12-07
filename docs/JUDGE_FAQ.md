@@ -10,7 +10,7 @@ Both, each where it belongs.
 
 - **Decisions with money and promises at stake** come from engines you can audit. A CP-SAT optimizer plans bays, technicians and parts sources together. Sourcing is ranked by net value with P80 ready times. Policy decides what may run.
 - **The language model** understands people and explains decisions. It reads "brakes grinding, customer waiting" as the right work, picks the right tool in English, Spanish or Hindi, and talks it through by voice.
-- **Learned rates.** Add-on likelihoods come from 60 days of history with a Beta-binomial model: holdout Brier 0.127 → 0.102 against the rule of thumb.
+- **Learned rates.** Add-on likelihoods come from 60 days of history with a Beta-binomial model: holdout Brier 0.117 → 0.065 against the rule of thumb.
 
 Check: [ARCHITECTURE.md](ARCHITECTURE.md), `backend/app/engine/`, `backend/app/learning/`.
 
@@ -18,8 +18,9 @@ Check: [ARCHITECTURE.md](ARCHITECTURE.md), `backend/app/engine/`, `backend/app/l
 
 They're computed, not assumed. 100 synthetic service days were each played twice, on identical appointments, stock, surprises and people: once the way dealers work today, once with PartsPilot.
 
-- **The result:** +$980 a day per store (95% CI $905 to $1,055). PartsPilot was ahead on 99 of 100 days and level on one.
-- **The cost we report:** about $18 a day more expedite freight.
+- **The result:** +₹2,665 a day per store (95% CI ₹2,336 to ₹2,994), about ₹8 lakh a year. PartsPilot was ahead on 94 of 100 days and level on 6, never behind.
+- **The cost we report:** fast shipping costs about the same as today (about ₹230 a day); PartsPilot re-times about 4 customer jobs a day, each with a text a person sends.
+- **Why it's believable for India:** labour at ₹1,200/h with a 60% margin, parts at Indian MRPs with about a 20% dealer margin, and about 1 job in 12 hitting a missing part. The gain is about 3.7 more paid hours a day across 8 technicians (about 8% more labour profit), not a new revenue stream.
 - **Reproducible:** `uv run python -m app.sim.montecarlo` regenerates it, and a test pins seed 1000.
 
 The Impact screen also replays *your* session's day both ways.
@@ -38,7 +39,7 @@ Only within each store's policy, and you can see which rule decided every action
 
 - **Advise:** PartsPilot only recommends.
 - **Assist** (the demo default): it drafts transfers, orders and texts for one-click approval.
-- **Auto:** it runs what fits the store's rules, such as "transfers up to $150 within 20 miles".
+- **Auto:** it runs what fits the store's rules, such as "transfers up to ₹5,000 within 30 km".
 - **The Dispatcher agent** moves jobs on its own only when no customer would notice. A tech out that would delay someone waiting in the lounge becomes a card.
 
 Customer texts always wait for a person. Everything is in a tamper-evident audit log, with undo.

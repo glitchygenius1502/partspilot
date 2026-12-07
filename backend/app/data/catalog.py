@@ -91,23 +91,27 @@ ALL = ("ice", "hybrid", "ev")
 PART_CLASSES: dict[str, PartClass] = {
     c.id: c
     for c in [
-        PartClass("oil_filter", "90915", "Oil filter", 4.60, 2.15, "engine", ICE, "fast", "A", "aftermarket"),
-        PartClass("engine_oil", "00279", "Engine oil 0W-20 (qt)", 6.10, 1.75, "universal", ICE, "bulk", "G"),
         PartClass(
-            "air_filter", "17801", "Engine air filter", 9.80, 2.10, "engine", ICE, "fast", "A", "aftermarket"
+            "oil_filter", "90915", "Oil filter", 240.0, 1.25, "engine", ICE, "fast", "A", "aftermarket"
         ),
         PartClass(
-            "cabin_filter", "87139", "Cabin air filter", 11.20, 2.20, "model", ALL, "fast", "A", "aftermarket"
+            "engine_oil", "00279", "Engine oil 0W-20 (litre)", 520.0, 1.25, "universal", ICE, "bulk", "G"
         ),
         PartClass(
-            "wiper_blade", "85222", "Wiper blade", 9.40, 2.00, "model", ALL, "fast", "A", "aftermarket"
+            "air_filter", "17801", "Engine air filter", 560.0, 1.25, "engine", ICE, "fast", "A", "aftermarket"
+        ),
+        PartClass(
+            "cabin_filter", "87139", "Cabin air filter", 480.0, 1.25, "model", ALL, "fast", "A", "aftermarket"
+        ),
+        PartClass(
+            "wiper_blade", "85222", "Wiper blade", 400.0, 1.25, "model", ALL, "fast", "A", "aftermarket"
         ),
         PartClass(
             "front_pads",
             "04465",
             "Front brake pad set",
-            44.80,
-            1.78,
+            2800.0,
+            1.25,
             "model",
             ALL,
             "fast",
@@ -118,8 +122,8 @@ PART_CLASSES: dict[str, PartClass] = {
             "rear_pads",
             "04466",
             "Rear brake pad set",
-            39.60,
-            1.80,
+            2240.0,
+            1.25,
             "model",
             ALL,
             "medium",
@@ -130,8 +134,8 @@ PART_CLASSES: dict[str, PartClass] = {
             "front_rotor",
             "43512",
             "Front brake rotor",
-            61.50,
-            1.77,
+            2800.0,
+            1.25,
             "model",
             ALL,
             "medium",
@@ -139,41 +143,58 @@ PART_CLASSES: dict[str, PartClass] = {
             "aftermarket",
         ),
         PartClass(
-            "rear_rotor", "42431", "Rear brake rotor", 54.20, 1.78, "model", ALL, "medium", "B", "aftermarket"
+            "rear_rotor",
+            "42431",
+            "Rear brake rotor",
+            2400.0,
+            1.25,
+            "model",
+            ALL,
+            "medium",
+            "B",
+            "aftermarket",
         ),
         PartClass(
-            "brake_caliper", "47750", "Front brake caliper", 128.00, 1.70, "model", ALL, "slow", "B", "reman"
+            "brake_caliper", "47750", "Front brake caliper", 6800.0, 1.25, "model", ALL, "slow", "B", "reman"
         ),
         PartClass(
-            "brake_fluid", "08823", "Brake fluid DOT 3 (qt)", 7.90, 1.90, "universal", ALL, "bulk", "G"
+            "brake_fluid", "08823", "Brake fluid DOT 3 (litre)", 360.0, 1.25, "universal", ALL, "bulk", "G"
         ),
         PartClass(
-            "coolant", "00272", "Super long life coolant (gal)", 18.50, 1.65, "universal", ICE, "bulk", "G"
+            "coolant", "00272", "Super long life coolant (litre)", 440.0, 1.25, "universal", ICE, "bulk", "G"
         ),
         PartClass(
-            "ev_coolant", "08889", "EV battery coolant (gal)", 34.00, 1.60, "universal", ("ev",), "bulk", "G"
+            "ev_coolant",
+            "08889",
+            "EV battery coolant (litre)",
+            720.0,
+            1.25,
+            "universal",
+            ("ev",),
+            "bulk",
+            "G",
         ),
-        PartClass("atf", "00289", "ATF WS (qt)", 8.40, 1.85, "universal", ICE, "bulk", "G"),
+        PartClass("atf", "00289", "ATF WS (litre)", 600.0, 1.25, "universal", ICE, "bulk", "G"),
         PartClass(
             "refrigerant",
             "08850",
             "A/C refrigerant R-1234yf (can)",
-            62.00,
-            1.55,
+            2000.0,
+            1.25,
             "universal",
             ALL,
             "medium",
             "G",
         ),
         PartClass(
-            "battery_12v", "28800", "12V battery", 128.00, 1.70, "model", ICE, "medium", "C", "aftermarket"
+            "battery_12v", "28800", "12V battery", 6000.0, 1.25, "model", ICE, "medium", "C", "aftermarket"
         ),
         PartClass(
             "aux_battery_ev",
             "28801",
             "12V auxiliary battery (EV)",
-            176.00,
-            1.60,
+            7200.0,
+            1.25,
             "platform",
             ("ev",),
             "slow",
@@ -183,8 +204,8 @@ PART_CLASSES: dict[str, PartClass] = {
             "spark_plug",
             "90919",
             "Spark plug (iridium)",
-            11.60,
-            1.95,
+            720.0,
+            1.25,
             "engine",
             ICE,
             "medium",
@@ -195,8 +216,8 @@ PART_CLASSES: dict[str, PartClass] = {
             "ignition_coil",
             "90080",
             "Ignition coil",
-            72.00,
-            1.75,
+            2800.0,
+            1.25,
             "engine",
             ICE,
             "medium",
@@ -204,14 +225,14 @@ PART_CLASSES: dict[str, PartClass] = {
             "aftermarket",
         ),
         PartClass(
-            "serp_belt", "90916", "Serpentine belt", 32.00, 1.85, "engine", ICE, "medium", "D", "aftermarket"
+            "serp_belt", "90916", "Serpentine belt", 1440.0, 1.25, "engine", ICE, "medium", "D", "aftermarket"
         ),
         PartClass(
             "water_pump",
             "16100",
             "Water pump assembly",
-            142.00,
-            1.75,
+            5200.0,
+            1.25,
             "engine",
             ICE,
             "slow",
@@ -222,30 +243,30 @@ PART_CLASSES: dict[str, PartClass] = {
             "thermostat",
             "16031",
             "Thermostat with gasket",
-            38.00,
-            1.85,
+            1440.0,
+            1.25,
             "engine",
             ICE,
             "slow",
             "D",
             "aftermarket",
         ),
-        PartClass("alternator", "27060", "Alternator", 384.00, 1.60, "platform", ICE, "slow", "C", "reman"),
+        PartClass("alternator", "27060", "Alternator", 14400.0, 1.25, "platform", ICE, "slow", "C", "reman"),
         PartClass(
-            "starter", "28100", "Starter motor", 296.00, 1.62, "platform", ("ice",), "slow", "C", "reman"
+            "starter", "28100", "Starter motor", 11200.0, 1.25, "platform", ("ice",), "slow", "C", "reman"
         ),
         PartClass(
-            "o2_sensor", "89465", "Oxygen sensor", 118.00, 1.70, "engine", ICE, "slow", "C", "aftermarket"
+            "o2_sensor", "89465", "Oxygen sensor", 4400.0, 1.25, "engine", ICE, "slow", "C", "aftermarket"
         ),
         PartClass(
-            "valve_cover_gasket", "11213", "Valve cover gasket set", 46.00, 1.80, "engine", ICE, "slow", "D"
+            "valve_cover_gasket", "11213", "Valve cover gasket set", 1440.0, 1.25, "engine", ICE, "slow", "D"
         ),
         PartClass(
             "front_strut",
             "48510",
             "Front strut assembly",
-            168.00,
-            1.70,
+            7200.0,
+            1.25,
             "platform",
             ALL,
             "slow",
@@ -253,14 +274,23 @@ PART_CLASSES: dict[str, PartClass] = {
             "aftermarket",
         ),
         PartClass(
-            "tie_rod_end", "45046", "Outer tie rod end", 52.00, 1.80, "model", ALL, "slow", "E", "aftermarket"
+            "tie_rod_end",
+            "45046",
+            "Outer tie rod end",
+            1760.0,
+            1.25,
+            "model",
+            ALL,
+            "slow",
+            "E",
+            "aftermarket",
         ),
         PartClass(
             "hub_bearing",
             "43550",
             "Front hub and bearing",
-            188.00,
-            1.65,
+            5200.0,
+            1.25,
             "platform",
             ALL,
             "slow",
@@ -268,21 +298,30 @@ PART_CLASSES: dict[str, PartClass] = {
             "aftermarket",
         ),
         PartClass(
-            "tpms_sensor", "42607", "TPMS sensor", 46.00, 1.90, "universal", ALL, "medium", "E", "aftermarket"
+            "tpms_sensor",
+            "42607",
+            "TPMS sensor",
+            2800.0,
+            1.25,
+            "universal",
+            ALL,
+            "medium",
+            "E",
+            "aftermarket",
         ),
         PartClass(
-            "ac_compressor", "88320", "A/C compressor", 612.00, 1.55, "platform", ALL, "slow", "D", "reman"
+            "ac_compressor", "88320", "A/C compressor", 25600.0, 1.25, "platform", ALL, "slow", "D", "reman"
         ),
-        PartClass("fuel_pump", "23220", "Fuel pump module", 236.00, 1.65, "platform", ICE, "slow", "D"),
+        PartClass("fuel_pump", "23220", "Fuel pump module", 9600.0, 1.25, "platform", ICE, "slow", "D"),
         PartClass(
-            "airbag_inflator", "73970", "Passenger airbag inflator", 0.0, 1.0, "model", ALL, "slow", "C"
+            "airbag_inflator", "73970", "Passenger airbag inflator", 0.0, 1.25, "model", ALL, "slow", "C"
         ),
         PartClass(
             "inverter_pump",
             "G9020",
             "Inverter coolant pump",
-            268.00,
-            1.58,
+            12000.0,
+            1.25,
             "platform",
             ("ev", "hybrid"),
             "slow",
@@ -292,8 +331,8 @@ PART_CLASSES: dict[str, PartClass] = {
             "hv_battery_fan",
             "G9230",
             "HV battery cooling fan",
-            154.00,
-            1.62,
+            6800.0,
+            1.25,
             "platform",
             ("hybrid",),
             "slow",
@@ -478,7 +517,7 @@ OP_CODES: dict[str, OpCode] = {
         _op("SERP-BELT", "Serpentine belt replacement", 0.6, [G], C, [("serp_belt", 1)], "maintenance"),
         _op(
             "MAINT-30K",
-            "30,000-mile service",
+            "50,000 km service",
             1.5,
             [G, X],
             C,
@@ -487,7 +526,7 @@ OP_CODES: dict[str, OpCode] = {
         ),
         _op(
             "MAINT-60K",
-            "60,000-mile service",
+            "1,00,000 km service",
             2.4,
             [G],
             B,
@@ -629,7 +668,7 @@ VENDORS: dict[str, Vendor] = {
             delivery_runs=[420],
             stock_order_cutoff=840,
             next_day_arrival=420,
-            emergency_surcharge=35.0,
+            emergency_surcharge=500.0,
             emergency_lead_minutes=330,
             lateness_mu=0.02,
             lateness_sigma=0.25,

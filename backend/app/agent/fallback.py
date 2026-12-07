@@ -11,6 +11,8 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
+from app.money import lakh, rupees
+
 Lang = str  # "en" | "es" | "hi"
 
 RO_RE = re.compile(r"(?:\bRO\s*#?\s*)?\b([A-Z]-?\d{4}|\d{4})\b", re.IGNORECASE)
@@ -197,7 +199,7 @@ T: dict[Lang, dict[str, str]] = {
         "next_risk": "Want me to find sources for RO {ro}?",
         "ro": "RO {ro} ({vehicle}) is {status}{tech}. Promised {promised}.",
         "risk": "Risk: {headline}.",
-        "sources": "Best option for the {part}: {source} ({method}), ready by {ready}, ${cost} landed.",
+        "sources": "Best option for the {part}: {source} ({method}), ready by {ready}, {cost} landed.",
         "alt": "Also: {source}, ready by {ready}.",
         "plan": "{headline} It's on screen to apply or discard.",
         "quote": "{vehicle}: {work} Soonest is {start} with {tech}, ready by {ready}. Shall I book it?",
@@ -212,14 +214,14 @@ T: dict[Lang, dict[str, str]] = {
         "net_here": "{store} (here) {on_hand} on hand",
         "net_jobs": "Waiting on it here: RO {ros}. Open the RO to transfer or order it.",
         "net_none": "No job here is waiting on it; transfers and orders start from the repair order that needs the part.",
-        "lot_summary": "{total} cars: {front} for sale, {recon} in recon (about ${cost} a day waiting). Not seen in a week: {missing}.",
+        "lot_summary": "{total} cars: {front} for sale, {recon} in recon (about {cost} a day waiting). Not seen in a week: {missing}.",
         "prepared": "Prepared: {action}. Confirm it on screen.",
         "blocked": "That's blocked by your policy: {reason}",
         "drafted": "I drafted the text in {lang}. Review and send it on screen.",
         "issue": "Add {work} to RO {ro}? Confirm on screen.",
         "kpis": "So far at {store}: {done} jobs done, {kept} promises kept, {hours} flagged hours, {stalls} stalls.",
-        "impact": "Across {days} simulated days, PartsPilot adds about ${day} labor gross profit a day "
-        "(about ${year} a year per store). Promises kept go from {pk0}% to {pk1}%.",
+        "impact": "Across {days} simulated days, PartsPilot adds about {day} labour gross profit a day "
+        "(about {year} a year per store). Promises kept go from {pk0}% to {pk1}%.",
         "pending_none": "Nothing is waiting for your approval.",
         "pending": "{n} waiting for your approval:",
         "policy": "{store} runs in {tier} mode.",
@@ -236,7 +238,7 @@ T: dict[Lang, dict[str, str]] = {
         "next_risk": "¿Busco fuentes para la RO {ro}?",
         "ro": "La RO {ro} ({vehicle}) está {status}{tech}. Prometida para las {promised}.",
         "risk": "Riesgo: {headline}.",
-        "sources": "Mejor opción para {part}: {source} ({method}), lista a las {ready}, ${cost} puesta en tienda.",
+        "sources": "Mejor opción para {part}: {source} ({method}), lista a las {ready}, {cost} puesta en tienda.",
         "alt": "También: {source}, lista a las {ready}.",
         "plan": "{headline} Está en pantalla para aplicarlo o descartarlo.",
         "quote": "{vehicle}: {work} Lo antes posible es a las {start} con {tech}, listo a las {ready}. ¿Lo agendo?",
@@ -251,15 +253,15 @@ T: dict[Lang, dict[str, str]] = {
         "net_here": "{store} (aquí) {on_hand} en existencia",
         "net_jobs": "Lo esperan aquí: RO {ros}. Abre la RO para pedir el traspaso o la orden.",
         "net_none": "Ningún trabajo aquí lo espera; los traspasos y pedidos se hacen desde la orden que necesita la pieza.",
-        "lot_summary": "{total} autos: {front} a la venta, {recon} en reacondicionamiento (unos ${cost} al día). Sin ver en una semana: {missing}.",
+        "lot_summary": "{total} autos: {front} a la venta, {recon} en reacondicionamiento (unos {cost} al día). Sin ver en una semana: {missing}.",
         "prepared": "Preparado: {action}. Confírmalo en pantalla.",
         "blocked": "Tu política lo bloquea: {reason}",
         "drafted": "Redacté el mensaje en {lang}. Revísalo y envíalo en pantalla.",
         "issue": "¿Agrego {work} a la RO {ro}? Confírmalo en pantalla.",
         "kpis": "Hasta ahora en {store}: {done} trabajos terminados, {kept} promesas cumplidas, {hours} horas "
         "facturadas, {stalls} paradas.",
-        "impact": "En {days} días simulados, PartsPilot suma unos ${day} de margen de mano de obra al día "
-        "(unos ${year} al año por tienda). Las promesas cumplidas pasan de {pk0}% a {pk1}%.",
+        "impact": "En {days} días simulados, PartsPilot suma unos {day} de margen de mano de obra al día "
+        "(unos {year} al año por tienda). Las promesas cumplidas pasan de {pk0}% a {pk1}%.",
         "pending_none": "No hay nada esperando tu aprobación.",
         "pending": "{n} esperando tu aprobación:",
         "policy": "{store} funciona en modo {tier}.",
@@ -276,7 +278,7 @@ T: dict[Lang, dict[str, str]] = {
         "next_risk": "क्या मैं RO {ro} के लिए पार्ट के स्रोत खोजूँ?",
         "ro": "RO {ro} ({vehicle}) की स्थिति: {status}{tech}। वादा: {promised}।",
         "risk": "जोखिम: {headline}।",
-        "sources": "{part} के लिए सबसे अच्छा विकल्प: {source} ({method}), {ready} तक तैयार, ${cost}।",
+        "sources": "{part} के लिए सबसे अच्छा विकल्प: {source} ({method}), {ready} तक तैयार, {cost}।",
         "alt": "दूसरा विकल्प: {source}, {ready} तक।",
         "plan": "{headline} प्लान स्क्रीन पर है, लागू करें या हटाएँ।",
         "quote": "{vehicle}: {work} सबसे जल्दी {start} बजे {tech} के साथ, {ready} तक तैयार। बुक कर दूँ?",
@@ -291,14 +293,14 @@ T: dict[Lang, dict[str, str]] = {
         "net_here": "{store} (यहाँ) में {on_hand}",
         "net_jobs": "यहाँ इसका इंतज़ार: RO {ros}। ट्रांसफ़र या ऑर्डर के लिए RO खोलें।",
         "net_none": "यहाँ कोई काम इसका इंतज़ार नहीं कर रहा; ट्रांसफ़र और ऑर्डर उसी RO से होते हैं जिसे पार्ट चाहिए।",
-        "lot_summary": "{total} गाड़ियाँ: {front} बिक्री के लिए, {recon} रीकॉन में (रोज़ लगभग ${cost})। एक हफ़्ते से नहीं देखी: {missing}।",
+        "lot_summary": "{total} गाड़ियाँ: {front} बिक्री के लिए, {recon} रीकॉन में (रोज़ लगभग {cost})। एक हफ़्ते से नहीं देखी: {missing}।",
         "prepared": "तैयार है: {action}। स्क्रीन पर पुष्टि करें।",
         "blocked": "आपकी नीति इसे रोकती है: {reason}",
         "drafted": "संदेश {lang} में तैयार है। स्क्रीन पर देखकर भेजें।",
         "issue": "RO {ro} में {work} जोड़ें? स्क्रीन पर पुष्टि करें।",
         "kpis": "{store} में अब तक: {done} काम पूरे, {kept} वादे निभाए, {hours} फ्लैग्ड घंटे, {stalls} रुकावटें।",
-        "impact": "{days} सिम्युलेटेड दिनों में PartsPilot हर दिन लगभग ${day} लेबर ग्रॉस प्रॉफ़िट जोड़ता है "
-        "(हर स्टोर के लिए साल में लगभग ${year})। निभाए गए वादे {pk0}% से {pk1}% हो जाते हैं।",
+        "impact": "{days} सिम्युलेटेड दिनों में PartsPilot हर दिन लगभग {day} लेबर ग्रॉस प्रॉफ़िट जोड़ता है "
+        "(हर स्टोर के लिए साल में लगभग {year})। निभाए गए वादे {pk0}% से {pk1}% हो जाते हैं।",
         "pending_none": "आपकी मंज़ूरी के लिए कुछ बाकी नहीं है।",
         "pending": "{n} काम आपकी मंज़ूरी का इंतज़ार कर रहे हैं:",
         "policy": "{store} {tier} मोड में चल रहा है।",
@@ -352,7 +354,7 @@ def render(lang: Lang, tool: str | None, data: dict[str, Any]) -> str:
                 source=best["source"],
                 method=best["method"],
                 ready=best["ready_by"],
-                cost=f"{best['landed_cost']:,.2f}",
+                cost=rupees(best["landed_cost"]),
             )
         ]
         found += [t["alt"].format(source=o["source"], ready=o["ready_by"]) for o in opts if o is not best][:2]
@@ -377,7 +379,7 @@ def render(lang: Lang, tool: str | None, data: dict[str, Any]) -> str:
     if tool == "network_stock":
         rows = data.get("stores") or []
         where = ", ".join(
-            t["net_row" if r["miles"] else "net_here"].format(
+            t["net_row" if r["km"] else "net_here"].format(
                 store=r["store"], on_hand=r["on_hand"], share=r["can_share"]
             )
             for r in rows[:4]
@@ -398,7 +400,7 @@ def render(lang: Lang, tool: str | None, data: dict[str, Any]) -> str:
             front=stages.get("front_line", 0),
             recon=recon,
             missing=missing,
-            cost=f"{data.get('recon_queue_cost_per_day', 0):,.0f}",
+            cost=rupees(data.get("recon_queue_cost_per_day", 0)),
         )
     if tool == "quote_visit":
         options = data.get("options") or []
@@ -435,8 +437,8 @@ def render(lang: Lang, tool: str | None, data: dict[str, Any]) -> str:
         pk = data.get("promises_kept", {})
         return t["impact"].format(
             days=data.get("days_simulated", 0),
-            day=f"{data.get('extra_labor_gross_profit_per_day', 0):,}",
-            year=f"{data.get('per_store_per_year') or 0:,}",
+            day=rupees(data.get("extra_labor_gross_profit_per_day", 0)),
+            year=lakh(data.get("per_store_per_year") or 0),
             pk0=pk.get("today_way", 0),
             pk1=pk.get("with_partspilot", 0),
         )

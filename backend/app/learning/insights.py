@@ -164,9 +164,9 @@ def gp_per_stall() -> float:
     try:
         d_gp = pol["partspilot"]["labor_gross_profit"]["mean"] - pol["reactive"]["labor_gross_profit"]["mean"]
         d_stalls = pol["reactive"]["stalls"]["mean"] - pol["partspilot"]["stalls"]["mean"]
-        return round(d_gp / d_stalls, 2) if d_stalls > 0 else 127.4
+        return round(d_gp / d_stalls, 2) if d_stalls > 0 else 720.0
     except (KeyError, TypeError):
-        return 127.4
+        return 720.0
 
 
 def age_days(store_id: str, part_no: str) -> int:
@@ -192,7 +192,7 @@ def stocking(
         for s in d["shortages"]:
             stalls[s["part_no"]] += 1
             seen.add(s["part_no"])
-            at_risk[s["part_no"]] += s.get("hours", 0.0) * d.get("labor_rate", 182.0) * d.get("gp_pct", 0.7)
+            at_risk[s["part_no"]] += s.get("hours", 0.0) * d.get("labor_rate", 1200.0) * d.get("gp_pct", 0.6)
         short_days.update(seen)
     out = []
     for part_no, n in stalls.items():
@@ -229,7 +229,7 @@ def stocking(
                 value_per_year=round(value, -1),
             )
         )
-    # Most stalls avoided for each dollar put on the shelf.
+    # Most stalls avoided for each rupee put on the shelf.
     return sorted(out, key=lambda s: -(s.stalls / max(1.0, s.added_cost)))[:8]
 
 

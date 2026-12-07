@@ -106,7 +106,11 @@ STORE_STOCK_FACTOR = {
     "roundrock": 0.8,
     "hillcountry": 0.6,
 }
+# Typical units on the shelf by how fast a part sells, before store size and fitment.
 VELOCITY_BASE = {"fast": 16.0, "medium": 4.5, "slow": 0.9, "bulk": 0.0}
+# Ordinary (simulated) days stock deeper, so about 1 job in 12 hits a missing part: a first-time fill rate
+# of about 92%. The demo day keeps its hand-written, thinner morning exactly as rehearsed.
+ORDINARY_DAY_DEPTH = 2.5
 BULK_ON_HAND = 400
 EV_STORES = {"downtown", "northgate"}
 TRIMS = {
@@ -227,7 +231,7 @@ def _lookup(world: World, cls: str, plat: str, old: bool = False) -> str:
     return part_no
 
 
-def _generate_inventory(world: World, rng: random.Random) -> None:
+def _generate_inventory(world: World, rng: random.Random, depth: float = 1.0) -> None:
     for store_id in world.stores:
         factor = STORE_STOCK_FACTOR.get(store_id, 0.6)
         for part in sorted(world.parts.values(), key=lambda p: p.part_no):
@@ -242,7 +246,7 @@ def _generate_inventory(world: World, rng: random.Random) -> None:
                 if any(f.model == p.model and f.engine == p.engine for f in part.fits)
             ]
             popularity = 1.0 if pc.share == "universal" else min(1.0, sum(p.popularity for p in members) * 3)
-            expected = VELOCITY_BASE[pc.velocity] * popularity * factor
+            expected = VELOCITY_BASE[pc.velocity] * popularity * factor * depth
             on_hand = BULK_ON_HAND if pc.velocity == "bulk" else _poisson(rng, expected)
             if on_hand == 0 and pc.velocity == "slow" and rng.random() < 0.6:
                 continue
@@ -388,7 +392,7 @@ def _add_inbound(world: World, spec: ScenarioSpec) -> None:
         )
 
 
-def _base_world(scenario: str, seed: int, main_store: str, rng: random.Random) -> World:
+def _base_world(scenario: str, seed: int, main_store: str, rng: random.Random, depth: float = 1.0) -> World:
     world = World(seed=seed, scenario=scenario, main_store_id=main_store)
     world.stores = {s.id: s.model_copy(deep=True) for s in seed_static.STORES}
     world.bays = {b.id: b.model_copy(deep=True) for b in seed_static.BAYS}
@@ -402,7 +406,7 @@ def _base_world(scenario: str, seed: int, main_store: str, rng: random.Random) -
     world.vendors = {k: v.model_copy(deep=True) for k, v in VENDORS.items()}
     world.parts = build_parts()
     _index_parts(world)
-    _generate_inventory(world, rng)
+    _generate_inventory(world, rng, depth)
     return world
 
 
@@ -456,7 +460,7 @@ def build_random_day(seed: int, main_store: str = "downtown") -> World:
 
     Background stock is not topped up, so the shortages are whatever the shelf and the day produce."""
     rng = random.Random(seed)
-    world = _base_world("random_day", seed, main_store, rng)
+    world = _base_world("random_day", seed, main_store, rng, ORDINARY_DAY_DEPTH)
     _generate_store_day(world, main_store, rng, 52, prefix="R", realistic_promises=True)
     for n in range(rng.randint(3, 5)):
         op, cust, year = FLEX_OPS[n % 2]

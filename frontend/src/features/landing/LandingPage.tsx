@@ -10,6 +10,7 @@ import type { S } from "@/lib/api/types"
 import { requestStory } from "@/lib/story"
 
 import { Aurora, Grid } from "@/components/brand/Backdrop"
+import { inr } from "@/lib/time"
 
 // The first screen paints from this chunk alone; the animated window and everything under the
 // hero arrive right after, in their own chunks.
@@ -36,7 +37,7 @@ function usePainted(): boolean {
 
 type Summary = S["PublicSummary"]
 
-const money = (v: number) => `$${Math.round(v).toLocaleString("en-US")}`
+const money = (v: number) => inr.format(Math.round(v))
 const pct = (v: number) => `${Math.round(v * 100)}%`
 
 function useSummary() {

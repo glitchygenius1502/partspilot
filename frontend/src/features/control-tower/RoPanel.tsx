@@ -34,7 +34,7 @@ import { CountTask } from "@/features/governance/CountTask"
 import { MessageThread } from "@/features/governance/MessageThread"
 import { AgentConversation } from "@/features/sourcing/AgentConversation"
 import { SourcingPanel } from "@/features/sourcing/SourcingPanel"
-import { fmtClock, fmtDuration, fmtRange, usd, usd2 } from "@/lib/time"
+import { fmtClock, fmtDuration, fmtRange, inr } from "@/lib/time"
 import { cn, isTypingTarget } from "@/lib/utils"
 
 import {
@@ -86,7 +86,7 @@ function PartRow({ pc }: { pc: PartCheck }) {
           {pc.qty > 1 && <span className="font-mono text-2xs text-fg-3">× {pc.qty}</span>}
         </div>
         <div className="truncate text-xs text-fg-3">
-          {pc.description} · {usd2.format(pc.unit_cost)}
+          {pc.description} · {inr.format(pc.unit_cost)}
         </div>
         {pc.stock_confidence < 0.9 && pc.coverage !== "short" && (
           <div className="mt-1.5 flex items-center gap-2 text-2xs text-warn">
@@ -158,7 +158,7 @@ function Header({ d, tech, onClose }: { d: RODetail; tech: Technician | undefine
       </div>
       <div className="mt-1 text-sm text-foreground">
         {vehicle.year} {vehicle.make} {vehicle.model} {vehicle.trim}
-        <span className="text-fg-3"> · {vehicle.mileage.toLocaleString()} mi</span>
+        <span className="text-fg-3"> · {vehicle.mileage.toLocaleString("en-IN")} km</span>
       </div>
       <div className="mt-0.5 font-mono text-2xs tracking-wide text-fg-3">{vehicle.vin}</div>
       <dl className="mt-3 grid grid-cols-[1fr_1.4fr_0.8fr] gap-3 text-xs">
@@ -281,7 +281,7 @@ export function RoPanel({
                   </span>
                   {risk.expected_delay_minutes > 0 && <span>Delay if nothing changes: {fmtDuration(risk.expected_delay_minutes)}</span>}
                   {risk.cost_of_delay > 0 && (
-                    <span className="font-mono text-fg-2 tabular">{usd.format(risk.cost_of_delay)} at stake</span>
+                    <span className="font-mono text-fg-2 tabular">{inr.format(risk.cost_of_delay)} at stake</span>
                   )}
                 </div>
               </div>
@@ -381,7 +381,7 @@ export function RoPanel({
                       ))}
                     </ul>
                   ) : (
-                    <p className="mt-1 text-xs text-fg-3">Labor only. No parts needed.</p>
+                    <p className="mt-1 text-xs text-fg-3">Labour only. No parts needed.</p>
                   )}
                 </div>
               )

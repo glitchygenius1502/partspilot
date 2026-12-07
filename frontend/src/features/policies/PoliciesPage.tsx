@@ -121,10 +121,10 @@ function RuleRow({ rule, index, editable, onChange, onRemove, onMove, last }: { 
         </SelectContent>
       </Select>
       <div className="flex flex-wrap items-center gap-2">
-        {showCost && <NumberField label={`${meta.plural}: maximum landed cost in dollars`} prefix="≤ $" value={rule.max_cost} onChange={(v) => set("max_cost", v)} disabled={!editable} />}
+        {showCost && <NumberField label={`${meta.plural}: maximum landed cost in rupees`} prefix="≤ ₹" value={rule.max_cost} onChange={(v) => set("max_cost", v)} disabled={!editable} />}
         {rule.action_type === "transfer_request" && (
           <>
-            <NumberField label={`${meta.plural}: maximum distance in miles`} prefix="≤" suffix="mi" value={rule.max_distance_mi} onChange={(v) => set("max_distance_mi", v)} disabled={!editable} />
+            <NumberField label={`${meta.plural}: maximum distance in km`} prefix="≤" suffix="km" value={rule.max_distance_km} onChange={(v) => set("max_distance_km", v)} disabled={!editable} />
             <label className="flex items-center gap-1.5 text-2xs text-fg-2">
               <Switch size="sm" checked={rule.group_only} onCheckedChange={(v) => set("group_only", v)} disabled={!editable} aria-label={`${meta.plural}: our group only`} />
               Our group only
@@ -157,8 +157,8 @@ function RuleRow({ rule, index, editable, onChange, onRemove, onMove, last }: { 
 
 function Trial({ storeId, tier, rules }: { storeId: string; tier: AutonomyTier; rules: PolicyRule[] }) {
   const [type, setType] = useState<ActionType>("transfer_request")
-  const [cost, setCost] = useState<number | null>(95)
-  const [miles, setMiles] = useState<number | null>(9)
+  const [cost, setCost] = useState<number | null>(3000)
+  const [km, setKm] = useState<number | null>(14)
   const [group, setGroup] = useState(true)
   const [changes, setChanges] = useState<number | null>(2)
   const [result, setResult] = useState<PolicyDecision | null>(null)
@@ -169,13 +169,13 @@ function Trial({ storeId, tier, rules }: { storeId: string; tier: AutonomyTier; 
       api
         .post<PolicyDecision>(`/api/stores/${storeId}/policy/trial`, {
           policy: { tier, rules },
-          action: { type, cost: cost ?? 0, distance_mi: miles, same_group: group, changes: changes ?? 0 },
+          action: { type, cost: cost ?? 0, distance_km: km, same_group: group, changes: changes ?? 0 },
         })
         .then((r) => ask === latest.current && setResult(r)) // ignore answers to older questions
         .catch(() => ask === latest.current && setResult(null))
     }, 180)
     return () => window.clearTimeout(t)
-  }, [storeId, tier, rules, type, cost, miles, group, changes])
+  }, [storeId, tier, rules, type, cost, km, group, changes])
   const tone = result?.mode === "auto" ? "ok" : result?.mode === "block" ? "danger" : "warn"
   return (
     <section className="rounded-lg border border-border bg-surface">
@@ -199,10 +199,10 @@ function Trial({ storeId, tier, rules }: { storeId: string; tier: AutonomyTier; 
             ))}
           </SelectContent>
         </Select>
-        {(type === "transfer_request" || type === "vendor_po") && <NumberField label="Trial action cost in dollars" prefix="$" value={cost} onChange={setCost} disabled={false} />}
+        {(type === "transfer_request" || type === "vendor_po") && <NumberField label="Trial action cost in rupees" prefix="₹" value={cost} onChange={setCost} disabled={false} />}
         {type === "transfer_request" && (
           <>
-            <NumberField label="Trial transfer distance in miles" suffix="mi" value={miles} onChange={setMiles} disabled={false} />
+            <NumberField label="Trial transfer distance in km" suffix="km" value={km} onChange={setKm} disabled={false} />
             <label className="flex items-center gap-1.5 text-2xs text-fg-2">
               <Switch size="sm" checked={group} onCheckedChange={setGroup} aria-label="Trial transfer from a store in our group" /> From a store in our group
             </label>
@@ -353,7 +353,7 @@ export function PoliciesPage() {
     const id = `${adding.replace("_", "-")}-${Date.now().toString(36).slice(-4)}`
     setRules([
       ...curRules,
-      base ? { ...base, id } : { id, action_type: adding, mode: "approve", max_cost: null, max_distance_mi: null, group_only: false, max_changes: null, note: "" },
+      base ? { ...base, id } : { id, action_type: adding, mode: "approve", max_cost: null, max_distance_km: null, group_only: false, max_changes: null, note: "" },
     ])
   }
   const onSave = () =>

@@ -17,7 +17,7 @@ class PolicyRule(Model):
     action_type: ActionType
     mode: PolicyMode
     max_cost: float | None = None  # rule applies only at or below this landed cost
-    max_distance_mi: float | None = None
+    max_distance_km: float | None = None
     group_only: bool = False  # only stores in our own dealer group
     max_changes: int | None = None  # schedule commits with at most this many moves
     note: str = ""

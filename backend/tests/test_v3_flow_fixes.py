@@ -98,13 +98,13 @@ def test_an_edited_limit_is_what_the_rule_says_and_the_audit_says_what_changed(c
     h = d.seat("sm-downtown")
     policy = client.get("/api/stores/downtown/policy", headers=h).json()["policy"]
     rule = next(r for r in policy["rules"] if r["id"] == "group-transfers")
-    rule["max_cost"] = 40
+    rule["max_cost"] = 4000
     assert client.put("/api/stores/downtown/policy", headers=h, json=policy).status_code == 200
     saved = d.world.policies["downtown"]
     note = next(r.note for r in saved.rules if r.id == "group-transfers")
-    assert "$40" in note and "$150" not in note
+    assert "₹4,000" in note and "₹5,000" not in note
     entry = next(e for e in reversed(d.world.audit) if e.kind == "policy.updated")
-    assert "$150" in entry.summary and "$40" in entry.summary
+    assert "₹5,000" in entry.summary and "₹4,000" in entry.summary
 
 
 def test_a_late_delivery_can_be_sourced_again_and_the_dispatcher_hears_it(client: TestClient) -> None:

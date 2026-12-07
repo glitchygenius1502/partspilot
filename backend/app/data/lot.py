@@ -122,7 +122,7 @@ def build_lot(world: World, seed: int, store_id: str = "downtown") -> dict[str, 
             roll = rng.random()
             if kind == "new":
                 status = LotStatus.SOLD if roll < 0.08 else LotStatus.FRONT_LINE
-                miles = rng.randint(3, 25)
+                km = round(rng.randint(3, 25) * 1.609344)  # drawn as before, read in km
                 days = rng.randint(1, 75)
             else:
                 status = (
@@ -132,7 +132,7 @@ def build_lot(world: World, seed: int, store_id: str = "downtown") -> dict[str, 
                     if roll < 0.2
                     else LotStatus.FRONT_LINE
                 )
-                miles = rng.randint(14_000, 78_000)
+                km = round(rng.randint(14_000, 78_000) * 1.609344)
                 days = rng.randint(3, 60) if status == LotStatus.FRONT_LINE else rng.randint(2, 12)
             lot[stock] = LotUnit(
                 stock_no=stock,
@@ -144,7 +144,7 @@ def build_lot(world: World, seed: int, store_id: str = "downtown") -> dict[str, 
                 color=rng.choice(COLORS),
                 kind=kind,
                 platform_id=plat.id,
-                mileage=miles,
+                mileage=km,
                 zone=zone,
                 row=row,
                 spot=spot,

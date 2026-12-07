@@ -20,24 +20,29 @@ from ortools.sat.python import cp_model
 
 from app.config import get_settings
 from app.engine.optimizer.problem import POOL, Job, Problem
+from app.money import WEIGHT as W
 
 CENTS = 100
 GRID = 5
 WORKERS = max(4, min(12, (os.cpu_count() or 4) - 2))
 DETERMINISTIC_UNITS_PER_S = 1.0  # single-worker CP-SAT work units per second of budget
-# Customer promises outrank internal work: an hour late on a drop-off ($240) costs more than a
-# two-hour recon is worth today ($127), so backlog only ever fills time customers don't need.
-LATE_PER_MIN = {True: 3.00, False: 1.50}  # waiter, drop-off ($/minute late)
-BREACH = {True: 250.0, False: 150.0}  # fixed cost of missing a promise at all (CSI, a call, maybe a loaner)
-SWITCH_PENALTY = 45.0  # moving a planned job to another tech or bay
-LATER_PER_MIN = 1.00  # pushing planned work later (customers and techs planned around it)
-EARLIER_PER_MIN = 0.10  # pulling planned work earlier (cheap: customers like early)
-HANDOFF_PENALTY = 25.0  # a different tech picking up a half-done job
-MOVE_FIXED = 10.0  # any time move at all: people have to be told
-EARLY_BONUS_PER_MIN = 0.01  # tie-breaker: finish customer work earlier when it's free to
-UNSCHEDULED_PENALTY = 800.0  # telling a customer "not today", on top of the lost labor
+# Customer promises outrank internal work: an hour late on a drop-off costs more than a two-hour
+# recon is worth today, so backlog only ever fills time customers don't need. Weights are rupees,
+# carried over from their dollar tuning at the labour-profit ratio (app/money.py).
+LATE_PER_MIN = {True: 3.00 * W, False: 1.50 * W}  # waiter, drop-off (₹ per minute late)
+BREACH = {
+    True: 250.0 * W,
+    False: 150.0 * W,
+}  # fixed cost of missing a promise at all (CSI, a call, maybe a loaner)
+SWITCH_PENALTY = 45.0 * W  # moving a planned job to another tech or bay
+LATER_PER_MIN = 1.00 * W  # pushing planned work later (customers and techs planned around it)
+EARLIER_PER_MIN = 0.10 * W  # pulling planned work earlier (cheap: customers like early)
+HANDOFF_PENALTY = 25.0 * W  # a different tech picking up a half-done job
+MOVE_FIXED = 10.0 * W  # any time move at all: people have to be told
+EARLY_BONUS_PER_MIN = 0.01 * W  # tie-breaker: finish customer work earlier when it's free to
+UNSCHEDULED_PENALTY = 800.0 * W  # telling a customer "not today", on top of the lost labor
 OVERNIGHT_PENALTY = (
-    450.0  # a torn-down car stuck overnight: rental, CSI hit, and its lift blocked tomorrow morning
+    450.0 * W  # a torn-down car stuck overnight: rental, CSI hit, and its lift blocked tomorrow morning
 )
 
 

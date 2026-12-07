@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from app.domain.models import Minute, Part, PartType, Vendor, VendorType
+from app.money import rupees
 
 NEXT_DAY = 1440
 
@@ -53,7 +54,7 @@ def quotes(vendor: Vendor, part: Part, now: Minute) -> list[VendorQuote]:
                     cost,
                     vendor.emergency_surcharge,
                     rel,
-                    f"Emergency order, +${vendor.emergency_surcharge:.0f}. Same-day cut-off is noon.",
+                    f"Emergency order, +{rupees(vendor.emergency_surcharge)}. Same-day cut-off is noon.",
                 )
             )
         if vendor.stock_order_cutoff is not None and vendor.next_day_arrival is not None:

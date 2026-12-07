@@ -49,12 +49,13 @@ from app.engine.detector import evaluate_ro
 from app.engine.fitment import bom_for, interchangeable
 from app.engine.impact import delay_impact
 from app.engine.kpi import compute
-from app.engine.logistics import road_miles
+from app.engine.logistics import road_km
 from app.engine.optimizer.planner import PlanError, make_plan
 from app.engine.optimizer.run import replan_async
 from app.engine.optimizer.whatif import WhatIfError, evaluate
 from app.engine.policy import decide
 from app.engine.sourcing import find_sources, shareable, visible_to
+from app.money import rupees
 from app.security import PERSONAS, Persona
 from app.sim.world import World
 from app.time_fmt import clock
@@ -465,7 +466,7 @@ async def what_if_tool(ctx: ToolContext, a: WhatIfArgs) -> ToolResult:
     return ToolResult(
         {
             "summary": r.summary,
-            "dollars_vs_recommended": r.delta,
+            "rupees_vs_recommended": r.delta,
             "late_minutes_recommended": r.base_lateness,
             "late_minutes_with_this": r.forced_lateness,
         },
@@ -636,12 +637,12 @@ async def network_stock(ctx: ToolContext, a: PartArgs) -> ToolResult:
         stores.append(
             {
                 "store": store.short_name,
-                "miles": 0 if store.id == own else round(road_miles(store, here)),
+                "km": 0 if store.id == own else round(road_km(store, here)),
                 "on_hand": sum(on_hand(w, store.id, n) for n in interchangeable(w, code)),
                 "can_share": 0 if store.id == own else sum(q for _, q in shareable(w, store.id, code)),
             }
         )
-    stores.sort(key=lambda r: int(r["miles"]))
+    stores.sort(key=lambda r: int(r["km"]))
     waiting = [
         r.ro_number
         for r in w.risks.values()
@@ -956,7 +957,7 @@ async def get_impact(ctx: ToolContext, _a: NoArgs) -> ToolResult:
         "extra_freight_per_day": round(d["expedite_freight"]["mean"]),
         "method": "Same synthetic day run twice (today's way vs PartsPilot), paired, 100 seeds.",
     }
-    return ToolResult(data, f"+${data['extra_labor_gross_profit_per_day']}/day over {r['days']} days")
+    return ToolResult(data, f"+{rupees(data['extra_labor_gross_profit_per_day'])}/day over {r['days']} days")
 
 
 async def get_briefing(ctx: ToolContext, a: BriefingArgs) -> ToolResult:
@@ -991,7 +992,7 @@ async def get_policy(ctx: ToolContext, a: StoreArgs) -> ToolResult:
             "for": r.action_type.value.replace("_", " "),
             "mode": r.mode.value,
             "max_cost": r.max_cost,
-            "max_miles": r.max_distance_mi,
+            "max_km": r.max_distance_km,
             "group_only": r.group_only,
             "max_changes": r.max_changes,
         }
@@ -1099,7 +1100,7 @@ TOOLS: dict[str, Tool] = {
         Tool(
             "list_at_risk_ros",
             "Checking the shortage radar",
-            "Repair orders at risk of a parts shortage today, worst first, with the reasons and dollars at "
+            "Repair orders at risk of a parts shortage today, worst first, with the reasons and rupees at "
             "stake.",
             StoreArgs,
             list_at_risk,

@@ -51,5 +51,12 @@ export function fmtHours(hours: number, digits = 1): string {
   return `${hours.toFixed(digits)} h`
 }
 
-export const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 })
-export const usd2 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2 })
+/** Indian rupees, whole, with Indian digit grouping: ₹1,23,456. */
+export const inr = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 })
+
+/** A yearly figure the Indian way: ₹7.6 lakh, or ₹1.2 crore. */
+export function lakh(value: number): string {
+  const sign = value < 0 ? "-" : ""
+  const v = Math.abs(value)
+  return v >= 1e7 ? `${sign}₹${(v / 1e7).toFixed(1)} crore` : `${sign}₹${(v / 1e5).toFixed(1)} lakh`
+}

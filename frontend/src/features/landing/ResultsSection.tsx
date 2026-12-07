@@ -4,10 +4,11 @@ import type { S } from "@/lib/api/types"
 
 import { Aurora } from "@/components/brand/Backdrop"
 import { Reveal, SectionHead } from "./Reveal"
+import { inr, lakh } from "@/lib/time"
 
 type Summary = S["PublicSummary"]
 
-const money = (v: number) => `$${Math.round(v).toLocaleString("en-US")}`
+const money = (v: number) => inr.format(Math.round(v))
 const pct = (v: number) => `${Math.round(v * 100)}%`
 /** One decimal, rounded half up (2.15 → "2.2"; toFixed would give float's "2.1"). */
 const one = (v: number) => (Math.round(v * 10 + 1e-9) / 10).toFixed(1)
@@ -71,14 +72,14 @@ export function ResultsSection({ s }: { s: Summary | undefined }) {
         <div className="mt-14 grid items-stretch gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
           <Reveal className="glass relative flex flex-col justify-between overflow-hidden rounded-3xl p-8">
             <div>
-              <p className="text-sm text-fg-2">Extra labor gross profit, per store</p>
+              <p className="text-sm text-fg-2">Extra labour gross profit, per store</p>
               <p className="mt-2 font-mono text-[clamp(3.5rem,7vw,5.5rem)] leading-none font-semibold tracking-[-0.05em] tabular">
                 <span className="text-grad">{s ? `+${money(s.gp_per_day.mean)}` : "—"}</span>
               </p>
               <p className="mt-1 text-lg text-fg-2">a day</p>
               {s && (
                 <p className="mt-4 font-mono text-sm text-fg-3 tabular">
-                  95% CI {money(s.gp_per_day.lo)} to {money(s.gp_per_day.hi)} · about {money(s.gp_per_year.mean)} a year
+                  95% CI {money(s.gp_per_day.lo)} to {money(s.gp_per_day.hi)} · about {lakh(s.gp_per_year.mean)} a year
                 </p>
               )}
             </div>
@@ -114,7 +115,7 @@ export function ResultsSection({ s }: { s: Summary | undefined }) {
           </div>
         </div>
         <p className="mt-8 max-w-3xl text-xs leading-relaxed text-fg-3">
-          Synthetic dealership (three stores plus two network partners, Austin, TX). Labor at $182/h with 70% gross margin. The baseline
+          Synthetic dealership (three stores plus two network partners), priced for the Indian market: labour at ₹1,200/h with 60% gross margin, parts at Indian MRPs. The baseline
           orders parts when the job stalls and calls sister stores by phone; the comparison is paired by day. Reproduce it with{" "}
           <code className="font-mono">python -m app.sim.montecarlo --days 100</code>.
         </p>

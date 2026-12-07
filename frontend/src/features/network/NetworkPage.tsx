@@ -37,8 +37,8 @@ type Pt = { x: number; y: number }
 
 /**
  * Real bearings, compressed distances: stores are placed by their true direction from your store,
- * at the square root of their true distance, so a sister store 10 miles away doesn't sit on top
- * of you while a partner 28 miles out still reads as far. Then fitted to the canvas.
+ * at the square root of their true distance, so a sister store 16 km away doesn't sit on top
+ * of you while a partner 45 km out still reads as far. Then fitted to the canvas.
  */
 function project(stores: MapStore[]): Map<string, Pt> {
   const lat0 = stores.reduce((a, s) => a + s.lat, 0) / Math.max(1, stores.length)
@@ -162,7 +162,7 @@ export function NetworkPage() {
               <rect width={W} height={H} fill="url(#dots)" opacity="0.55" />
               {/* Roads from your store, with driving distance */}
               {roads.map(({ s, a, b }) => {
-                const r = arc(a, b, s.distance_mi > 20 ? 0.16 : 0.04) // far roads bow around nearer stores
+                const r = arc(a, b, s.distance_km > 20 ? 0.16 : 0.04) // far roads bow around nearer stores
                 const at = r.at(0.42)
                 const len = Math.hypot(b.x - a.x, b.y - a.y) || 1
                 const nx = -(b.y - a.y) / len // label sits beside the road, not on a store
@@ -171,7 +171,7 @@ export function NetworkPage() {
                   <g key={s.id}>
                     <path d={r.d} fill="none" stroke="var(--border-strong)" strokeWidth={1.25} />
                     <text x={at.x + nx * 12} y={at.y + ny * 12 + 4} textAnchor="middle" className="fill-fg-4 font-mono text-[11px] tabular">
-                      {s.distance_mi.toFixed(0)} mi
+                      {s.distance_km.toFixed(0)} km
                     </text>
                   </g>
                 )
@@ -294,7 +294,7 @@ export function NetworkPage() {
                   <>
                     <div className="font-medium text-foreground">{s.name}</div>
                     <div className="text-fg-3">
-                      {s.is_you ? "Your store" : `${s.distance_mi.toFixed(1)} mi by road`} · {s.in_group ? "Summit Auto Group" : "Tekion network partner"}
+                      {s.is_you ? "Your store" : `${s.distance_km.toFixed(1)} km by road`} · {s.in_group ? "Summit Auto Group" : "Tekion network partner"}
                     </div>
                     {part && <div className="mt-1"><Stock row={byStore.get(s.id)} /></div>}
                     {s.inbound > 0 && (
@@ -364,7 +364,7 @@ export function NetworkPage() {
                 <thead>
                   <tr className="text-left text-2xs text-fg-3 uppercase">
                     <th className="py-1.5 font-medium">Store</th>
-                    <th className="py-1.5 text-right font-medium">Miles</th>
+                    <th className="py-1.5 text-right font-medium">km</th>
                     <th className="py-1.5 text-right font-medium">Stock</th>
                   </tr>
                 </thead>
@@ -372,7 +372,7 @@ export function NetworkPage() {
                   {(stock ?? []).map((r) => (
                     <tr key={r.store_id}>
                       <td className="py-2 text-foreground">{r.store_name.replace("Summit Auto ", "")}</td>
-                      <td className="py-2 pr-6 text-right font-mono text-fg-3 tabular">{r.distance_mi ? r.distance_mi.toFixed(1) : "—"}</td>
+                      <td className="py-2 pr-6 text-right font-mono text-fg-3 tabular">{r.distance_km ? r.distance_km.toFixed(1) : "—"}</td>
                       <td className="py-2 text-right text-xs">
                         <Stock row={r} />
                       </td>
@@ -405,11 +405,11 @@ export function NetworkPage() {
               </h2>
               <p className="text-sm text-foreground">
                 {map.consolidation.trips} trip{map.consolidation.trips === 1 ? "" : "s"} carry {map.consolidation.transfers} transfer
-                {map.consolidation.transfers === 1 ? "" : "s"} · {map.consolidation.miles.toFixed(0)} mi
+                {map.consolidation.transfers === 1 ? "" : "s"} · {map.consolidation.km.toFixed(0)} km
               </p>
               <p className="mt-0.5 text-xs text-fg-3">
-                {map.consolidation.miles_saved > 0
-                  ? `Riding together saved ${map.consolidation.miles_saved.toFixed(0)} mi and ${map.consolidation.co2_kg_saved.toFixed(1)} kg of CO₂ versus a trip each.`
+                {map.consolidation.km_saved > 0
+                  ? `Riding together saved ${map.consolidation.km_saved.toFixed(0)} km and ${map.consolidation.co2_kg_saved.toFixed(1)} kg of CO₂ versus a trip each.`
                   : "Transfers on the same route and run share one trip; none have doubled up yet today."}
               </p>
               <ul className="mt-2 space-y-1">

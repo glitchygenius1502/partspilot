@@ -24,24 +24,27 @@ from app.engine.atp import atp
 from app.engine.fitment import equivalents, interchangeable
 from app.engine.impact import Impact, delay_impact, effective_need
 from app.engine.logistics import (
-    COST_PER_MILE,
     COURIER_BASE,
+    COURIER_PER_KM,
     COURIER_PICKUP_MINUTES,
     PICK_MINUTES,
+    RUNNER_PER_KM,
     drive_minutes,
     next_shuttle,
-    road_miles,
+    road_km,
 )
 from app.engine.reservations import reserved_for_line
 from app.engine.vendors import carries, quotes
+from app.money import WEIGHT as W
+from app.money import rupees
 from app.sim.world import World
 from app.time_fmt import clock, duration
 
 ImpactFn = Callable[[World, RepairOrder, ROLine, Minute, Minute], Impact]
 NETWORK_MARKUP = 1.18
 FAR_FUTURE = 10_000
-CONSENT_FRICTION = 30.0  # advisor call + the chance the customer says no
-APPROVAL_FRICTION = 5.0  # a human at the other store has to act
+CONSENT_FRICTION = 30.0 * W  # advisor call + the chance the customer says no
+APPROVAL_FRICTION = 5.0 * W  # a human at the other store has to act
 WARRANTY_RECOVERY = 0.9  # warranty reimburses parts near list
 
 
@@ -190,7 +193,7 @@ def find_sources(
                 friction=friction,
                 net_value=round(gp - impact.cost - friction, 2),
                 confidence=round(confidence, 3),
-                distance_mi=distance,
+                distance_km=distance,
                 allowed=allowed,
                 blocked_reason=blocked,
                 needs_consent=consent,
@@ -227,13 +230,13 @@ def find_sources(
         if total <= 0:
             continue
         number = give[0][0]
-        miles = road_miles(other, store)
-        drive = drive_minutes(miles)
+        km = road_km(other, store)
+        drive = drive_minutes(km)
         policy = world.share_policies[other.id]
         value = world.parts[number].cost * qty
         approval = value > policy.auto_approve_limit
         approval_note = (
-            f"Needs {policy.approver_name}'s approval (over ${policy.auto_approve_limit:.0f})."
+            f"Needs {policy.approver_name}'s approval (over {rupees(policy.auto_approve_limit)})."
             if approval
             else f"Within {other.short_name}'s auto-approve limit."
         )
@@ -252,7 +255,7 @@ def find_sources(
                     world.parts[number].cost,
                     0.0,
                     0.97,
-                    miles,
+                    km,
                     [f"Group shuttle leaves {other.short_name} at {clock(slot)}.", approval_note],
                     approval,
                 )
@@ -267,9 +270,9 @@ def find_sources(
                 leave + drive,
                 leave + drive + 10,
                 world.parts[number].cost,
-                policy.hot_shot_fee + miles * 2 * COST_PER_MILE,
+                policy.hot_shot_fee + km * 2 * RUNNER_PER_KM,
                 0.98,
-                miles,
+                km,
                 [f"Driver leaves {other.short_name} at {clock(leave)}.", approval_note],
                 approval,
             )
@@ -286,9 +289,9 @@ def find_sources(
                 arrive,
                 arrive + 20,
                 world.parts[number].cost * NETWORK_MARKUP,
-                COURIER_BASE + miles * 0.85,
+                COURIER_BASE + km * COURIER_PER_KM,
                 0.93,
-                miles,
+                km,
                 ["Dealer-to-dealer sale over the Tekion parts network.", approval_note],
                 approval,
             )
@@ -363,13 +366,13 @@ def summarize(best: SourceOption | None, options: list[SourceOption], need: Minu
     if runner_up is not None:
         why = []
         if runner_up.delay_cost > best.delay_cost + 1:
-            why.append(f"${runner_up.delay_cost - best.delay_cost:,.0f} more in delay")
+            why.append(f"{rupees(runner_up.delay_cost - best.delay_cost)} more in delay")
         if runner_up.parts_gp < best.parts_gp - 1:
-            why.append(f"${best.parts_gp - runner_up.parts_gp:,.0f} less parts margin")
+            why.append(f"{rupees(best.parts_gp - runner_up.parts_gp)} less parts margin")
         if runner_up.needs_consent and not best.needs_consent:
             why.append("needs the customer's OK for a non-OEM part")
         if runner_up.landed_cost > best.landed_cost + 1 and not why:
-            why.append(f"${runner_up.landed_cost - best.landed_cost:,.2f} more to get here")
+            why.append(f"{rupees(runner_up.landed_cost - best.landed_cost)} more to get here")
         if why:
             label = runner_up.source_name + (" (aftermarket)" if runner_up.part_type != "oem" else "")
             text += f" Next best, {label}: " + ", ".join(why) + "."

@@ -1245,8 +1245,8 @@ export interface components {
              * @default
              */
             dedupe_key: string;
-            /** Distance Mi */
-            distance_mi: number | null;
+            /** Distance Km */
+            distance_km: number | null;
             /** Executes */
             executes: {
                 [key: string]: unknown;
@@ -1837,10 +1837,10 @@ export interface components {
         Consolidation: {
             /** Co2 Kg Saved */
             co2_kg_saved: number;
-            /** Miles */
-            miles: number;
-            /** Miles Saved */
-            miles_saved: number;
+            /** Km */
+            km: number;
+            /** Km Saved */
+            km_saved: number;
             /** Transfers */
             transfers: number;
             /** Trips */
@@ -2675,8 +2675,8 @@ export interface components {
         MapStore: {
             /** City */
             city: string;
-            /** Distance Mi */
-            distance_mi: number;
+            /** Distance Km */
+            distance_km: number;
             /** Id */
             id: string;
             /** In Group */
@@ -2760,8 +2760,8 @@ export interface components {
         };
         /** NetworkAvailability */
         NetworkAvailability: {
-            /** Distance Mi */
-            distance_mi: number;
+            /** Distance Km */
+            distance_km: number;
             /** Group Id */
             group_id: string;
             /** On Hand */
@@ -3203,8 +3203,8 @@ export interface components {
             max_changes?: number | null;
             /** Max Cost */
             max_cost?: number | null;
-            /** Max Distance Mi */
-            max_distance_mi?: number | null;
+            /** Max Distance Km */
+            max_distance_km?: number | null;
             mode: components["schemas"]["PolicyMode"];
             /**
              * Note
@@ -3229,8 +3229,8 @@ export interface components {
             max_changes: number | null;
             /** Max Cost */
             max_cost: number | null;
-            /** Max Distance Mi */
-            max_distance_mi: number | null;
+            /** Max Distance Km */
+            max_distance_km: number | null;
             mode: components["schemas"]["PolicyMode"];
             /**
              * Note
@@ -3879,7 +3879,7 @@ export interface components {
             auto_approve_limit: number;
             /**
              * Hot Shot Fee
-             * @default 25
+             * @default 500
              */
             hot_shot_fee: number;
             /**
@@ -3977,8 +3977,8 @@ export interface components {
             delay_cost: number;
             /** Delay Minutes */
             delay_minutes: number;
-            /** Distance Mi */
-            distance_mi: number | null;
+            /** Distance Km */
+            distance_km: number | null;
             /** Freight */
             freight: number;
             /** Friction */
@@ -4157,12 +4157,12 @@ export interface components {
             is_main: boolean;
             /**
              * Labor Gp Pct
-             * @default 0.7
+             * @default 0.6
              */
             labor_gp_pct: number;
             /**
              * Labor Rate
-             * @default 182
+             * @default 1200
              */
             labor_rate: number;
             /** Lat */
@@ -4559,8 +4559,8 @@ export interface components {
              * @default 0
              */
             customer_visible: number;
-            /** Distance Mi */
-            distance_mi?: number | null;
+            /** Distance Km */
+            distance_km?: number | null;
             /**
              * Proposed By
              * @default PartsPilot
@@ -4581,17 +4581,17 @@ export interface components {
         };
         /**
          * Trip
-         * @description Transfers on the same route and run travel together (one driver, one set of miles).
+         * @description Transfers on the same route and run travel together (one driver, one set of kilometres).
          */
         Trip: {
             /** Dispatch At */
             dispatch_at: number;
             /** From Store */
             from_store: string;
+            /** Km */
+            km: number;
             /** Method */
             method: string;
-            /** Miles */
-            miles: number;
             /** Ro Numbers */
             ro_numbers: string[];
             /** To Store */

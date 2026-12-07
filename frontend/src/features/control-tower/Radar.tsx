@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "motion/react"
 
 import { Skeleton } from "@/components/ui/skeleton"
 import type { RepairOrder, RiskItem } from "@/lib/api/types"
-import { fmtClock, fmtDuration, usd } from "@/lib/time"
+import { fmtClock, fmtDuration, inr } from "@/lib/time"
 import { linkProps, useLinked } from "@/lib/linked"
 import { cn } from "@/lib/utils"
 
@@ -76,7 +76,7 @@ function RadarItem({
               <span className="rounded-xs border border-border px-1 py-px">{CHECKPOINT_LABEL[risk.checkpoint]}</span>
               <span className="font-mono tabular">{fmtClock(risk.detected_at)}</span>
               {risk.cost_of_delay > 0 && (
-                <span className="ml-auto font-mono tabular text-fg-2">{usd.format(risk.cost_of_delay)} at stake</span>
+                <span className="ml-auto font-mono tabular text-fg-2">{inr.format(risk.cost_of_delay)} at stake</span>
               )}
             </div>
           </div>

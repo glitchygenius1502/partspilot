@@ -62,7 +62,7 @@ def _vehicle(world: World, plat_id: str, year: int, trim: str, miles: int, rng: 
         model=plat.model,
         engine=plat.engine,
         trim=trim,
-        mileage=miles,
+        mileage=round(miles * 1.609344),  # the scenario's odometers are written in miles; India reads km
         is_ev=plat.powertrain == "ev",
     )
     world.vehicles[vin] = vehicle

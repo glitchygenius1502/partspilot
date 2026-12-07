@@ -22,8 +22,8 @@ const one = (v: number) => (Math.round(v * 10 + 1e-9) / 10).toFixed(1)
 const EASE = [0.16, 1, 0.3, 1] as const
 
 function Problem({ s }: { s: Summary | undefined }) {
-  const stalls = s ? Math.round(s.stalls_per_day.before) : 13
-  const missed = s ? 1 - s.promises_kept.before : 0.27
+  const stalls = s ? Math.round(s.stalls_per_day.before) : 5
+  const missed = s ? 1 - s.promises_kept.before : 0.19
   return (
     <section className="relative border-b border-border bg-surface">
       <div className="mx-auto grid max-w-7xl gap-12 px-5 py-24 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
@@ -55,7 +55,7 @@ function Problem({ s }: { s: Summary | undefined }) {
               <motion.span
                 className="block h-full rounded-full bg-danger/80"
                 initial={{ width: 0 }}
-                whileInView={{ width: `${Math.min(100, ((s?.minutes_to_source.before ?? 48) / 60) * 100)}%` }}
+                whileInView={{ width: `${Math.min(100, ((s?.minutes_to_source.before ?? 47) / 60) * 100)}%` }}
                 viewport={{ once: true }}
                 transition={{ duration: 1.2, ease: EASE }}
               />

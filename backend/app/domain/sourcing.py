@@ -35,7 +35,7 @@ class SourceOption(Model):
     friction: float  # customer consent or supplier approval overhead
     net_value: float  # parts_gp - delay_cost - friction: what this choice is worth to the shop
     confidence: float
-    distance_mi: float | None = None
+    distance_km: float | None = None
     allowed: bool = True
     blocked_reason: str | None = None
     needs_consent: bool = False
@@ -134,7 +134,7 @@ class SharePolicy(Model):
     auto_approve_limit: float  # transfers worth at most this go out without a human
     keep_safety_stock: bool = True
     shuttle_times: list[Minute] = Field(default_factory=lambda: [570, 750, 930])
-    hot_shot_fee: float = 25.0
+    hot_shot_fee: float = 300.0  # ₹ to send a two-wheeler runner, plus the distance there and back
     approver_name: str = "Parts manager"
 
 
@@ -142,7 +142,7 @@ class NetworkAvailability(Model):
     store_id: str
     store_name: str
     group_id: str
-    distance_mi: float
+    distance_km: float
     part_no: str
     on_hand: int
     shareable: int

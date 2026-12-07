@@ -14,7 +14,7 @@ Team Twix: Lekhni Bakliwal, Mehak Verma · IIIT Kota · Tek-Qubit: Women of Impa
 **A missing part breaks the whole day.**
 - A tech pulls the old pads, goes to the shelf, and the last set is gone.
 - The bay sits idle while someone phones round. The car misses its promise, and so does every job after it.
-- Today it's found at the pick. In our baseline day: **13 stalls**, **48 minutes** to source each part, **73%** of promises kept.
+- Today it's found at the pick. In our baseline day: **about 4 or 5 stalls**, **47 minutes** to source each part, **81%** of promises kept.
 
 **Say:** "This happens every day in every service department, and it's found too late."
 
@@ -51,7 +51,7 @@ Team Twix: Lekhni Bakliwal, Mehak Verma · IIIT Kota · Tek-Qubit: Women of Impa
 **Visual:** `phone-lot.png` beside `lot.png`.
 - "U2404 needs wipers and a cabin filter" → say confirm → a recon job with its parts checked.
 - The dispatcher fills an idle bay with it.
-- The recon queue costs this store about **$340 a day**, and it's on screen.
+- The recon queue costs this store about **₹3,600 a day**, and it's on screen.
 
 ### 8. Voice, in three languages
 **Visual:** `phone-tech.png`, the technician's report.
@@ -60,16 +60,16 @@ Team Twix: Lekhni Bakliwal, Mehak Verma · IIIT Kota · Tek-Qubit: Women of Impa
 - **English, Spanish, Hindi:** 69 of 69 eval utterances get the right tool, live and offline.
 
 ### 9. The result
-**+$980 a day per store** (95% CI $905 to $1,055): about **$294,000 a year**.
+**+₹2,665 a day per store** (95% CI ₹2,336 to ₹2,994): about **₹8 lakh a year**.
 
 | | Today | With PartsPilot |
 |---|---|---|
-| Promises kept | 72.7% | **93.1%** |
-| Stalls a day | 12.9 | **2.2** |
-| Time to source | 48 min | **<1 min** |
-| Caught before the bay | 0% | **83%** |
+| Promises kept | 81.4% | **95.1%** |
+| Stalls a day | 4.5 | **0.4** |
+| Time to source | 47 min | **<1 min** |
+| Caught before the bay | 2% | **87%** |
 
-Ahead on 99 of 100 simulated days.
+Ahead on 94 of 100 simulated days, level on 6, never behind.
 **Visual:** `impact.png`.
 **Say:** "Computed, not assumed: every day is played twice on the same appointments, stock and surprises."
 

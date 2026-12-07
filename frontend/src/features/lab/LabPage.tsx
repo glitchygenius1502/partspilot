@@ -119,7 +119,7 @@ function Gallery() {
             <span>11:15 AM</span>
             <span>RO-4460</span>
             <span>04465-0R020</span>
-            <span className="text-ok">+$1,240</span>
+            <span className="text-ok">+₹1,240</span>
             <span className="text-danger">−2.5 h</span>
           </div>
         </div>
@@ -240,7 +240,7 @@ function Gallery() {
           <div className="space-y-1.5">
             <Label htmlFor="lab-err">Auto-approve limit</Label>
             <Input id="lab-err" aria-invalid defaultValue="-20" className="font-mono" />
-            <p className="text-xs text-danger">Must be a positive dollar amount.</p>
+            <p className="text-xs text-danger">Must be a positive amount in rupees.</p>
           </div>
           <div className="flex flex-col justify-end gap-3">
             <label className="flex items-center gap-2 text-sm">

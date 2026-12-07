@@ -85,12 +85,13 @@ def test_monte_carlo_is_unchanged_by_the_shared_dispatch_logic() -> None:
     assert pinned == PINNED_SEED_1000
 
 
-# Recorded with the headless Copilot before its re-plan logic moved to app.engine.dispatch.
+# Recorded with the headless Copilot before its re-plan logic moved to app.engine.dispatch (re-recorded
+# when the model moved to Indian rupees and ordinary-day stock levels).
 PINNED_SEED_1000: dict[str, Any] = {
-    "jobs_done": 58,
-    "stalls": 2,
-    "promise_kept_rate": 1.0,
-    "labor_gross_profit": 6217.12,
+    "jobs_done": 57,
+    "stalls": 0,
+    "promise_kept_rate": 0.9245,
+    "labor_gross_profit": 42120.0,
 }
 
 

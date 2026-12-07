@@ -12,7 +12,7 @@ import type { SourceOption, SourcingResult } from "@/lib/api/types"
 import { whenDone } from "@/lib/mutation"
 import { useWhatIf } from "@/lib/plan"
 import { useExecuteSource, useSources } from "@/lib/sourcing"
-import { fmtClock, usd, usd2 } from "@/lib/time"
+import { fmtClock, inr } from "@/lib/time"
 import { cn } from "@/lib/utils"
 
 import { KIND_ICON, METHOD, PART_TYPE_LABEL, actionLabel } from "./labels"
@@ -22,7 +22,7 @@ function Net({ value }: { value: number }) {
   return (
     <span className={cn("font-mono text-xs font-medium tabular", pos ? "text-ok" : "text-danger")}>
       {pos ? "+" : "−"}
-      {usd.format(Math.abs(value))}
+      {inr.format(Math.abs(value))}
     </span>
   )
 }
@@ -70,12 +70,12 @@ function OptionRow({
               {M.label}
             </span>
             <span className={cn("font-mono whitespace-nowrap tabular", late ? "text-warn" : "text-fg-2")}>ready {fmtClock(o.ready_p80)}</span>
-            {o.distance_mi != null && <span className="whitespace-nowrap">{o.distance_mi.toFixed(0)} mi</span>}
+            {o.distance_km != null && <span className="whitespace-nowrap">{o.distance_km.toFixed(0)} km</span>}
           </span>
         </button>
         <span className="flex shrink-0 flex-col items-end leading-tight">
           <Net value={o.net_value} />
-          <span className="font-mono text-2xs text-fg-3 tabular">{usd2.format(o.landed_cost)}</span>
+          <span className="font-mono text-2xs text-fg-3 tabular">{inr.format(o.landed_cost)}</span>
         </span>
         {o.allowed ? (
           <Button
@@ -124,9 +124,9 @@ function OptionRow({
         <div className="space-y-2 border-t border-border px-3 py-2.5 pl-[2.6rem] text-xs">
           <dl className="grid grid-cols-4 gap-2">
             {[
-              ["Landed", usd2.format(o.landed_cost)],
-              ["Parts margin", usd2.format(o.parts_gp)],
-              ["Delay cost", usd2.format(o.delay_cost)],
+              ["Landed", inr.format(o.landed_cost)],
+              ["Parts margin", inr.format(o.parts_gp)],
+              ["Delay cost", inr.format(o.delay_cost)],
               ["Confidence", `${Math.round(o.confidence * 100)}%`],
             ].map(([k, v]) => (
               <div key={k}>
@@ -136,8 +136,8 @@ function OptionRow({
             ))}
           </dl>
           <div className="font-mono text-2xs text-fg-3">
-            {o.part_no} · {o.brand} · {o.qty} × {usd2.format(o.unit_cost)}
-            {o.freight > 0 && ` + ${usd2.format(o.freight)} freight`} · ETA {fmtClock(o.ready_p50)} (P80 {fmtClock(o.ready_p80)})
+            {o.part_no} · {o.brand} · {o.qty} × {inr.format(o.unit_cost)}
+            {o.freight > 0 && ` + ${inr.format(o.freight)} freight`} · ETA {fmtClock(o.ready_p50)} (P80 {fmtClock(o.ready_p80)})
           </div>
           {o.notes.length > 0 && (
             <ul className="space-y-0.5 text-fg-2">

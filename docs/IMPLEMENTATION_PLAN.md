@@ -2,6 +2,8 @@
 
 **Team Twix · Tek-Qubit: Women of Impact (Edition 2) · Theme 1, Use Case 4: Service Parts Shortage Resolver Agent**
 
+> **Note:** this is the original build plan, written in US dollars and miles. The product is now priced for the Indian market (rupees, km, Indian labour rates and MRPs); the current, measured numbers are in the [README](../README.md) and [PARTSPILOT_EXPLAINED.md](PARTSPILOT_EXPLAINED.md).
+
 > Status: v2, agreed scope. **Goal: a complete, finished, working product. No feature cut for time.** Each feature has an ID (`F##`) so tasks, commits and the demo script can point back to it.
 >
 > v2 changes: Gemini is the LLM and voice provider (§2.1, §6, §7); new frontend design system and quality bar (§8A); build order replaces the time-boxed plan (§12); open decisions resolved (§17).

@@ -117,7 +117,7 @@ def _ephemeral_ro(
         make=plat.make,
         model=plat.model,
         engine=plat.engine,
-        mileage=40_000,
+        mileage=64_000,  # km
         is_ev=plat.powertrain == "ev",
     )
     rid = "ro-quote"

@@ -63,6 +63,11 @@ def walk_in_payload(rng: random.Random, ro_number: str, at: int) -> dict[str, An
     }
 
 
+# Share of likely findings that become extra work on the day (found, and the customer says yes):
+# about 1 customer job in 12.
+ADDON_SHARE = 0.25
+
+
 def random_agenda(world: World, seed: int) -> list[Trigger]:
     """A seeded day of ordinary trouble at the main store. Also plants phantom stock."""
     rng = random.Random(f"agenda:{seed}")
@@ -82,7 +87,7 @@ def random_agenda(world: World, seed: int) -> list[Trigger]:
             continue
         vehicle = world.vehicles[ro.vehicle_vin]
         for guess in likely_addons(world, ro, vehicle, learned=False)[:2]:
-            if rng.random() < guess.probability * 0.6:
+            if rng.random() < guess.probability * ADDON_SHARE:
                 into = max(15, int((ro.end - ro.start) * rng.uniform(0.25, 0.6)))
                 out.append(
                     Trigger(

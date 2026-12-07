@@ -165,8 +165,8 @@ class Store(Model):
     visibility: NetworkVisibility = NetworkVisibility.GROUP
     open_time: Minute = 450
     close_time: Minute = 1080
-    labor_rate: float = 182.0
-    labor_gp_pct: float = 0.70
+    labor_rate: float = 1200.0  # ₹ per labour hour at an Indian authorised workshop
+    labor_gp_pct: float = 0.60
     group_id: str = "summit"  # stores outside the group are opt-in Tekion network partners
     phone: str = ""
 
@@ -454,7 +454,7 @@ class Action(Model):
     ro_id: str | None = None
     ro_number: str | None = None
     cost: float = 0.0
-    distance_mi: float | None = None
+    distance_km: float | None = None
     same_group: bool = True
     changes: int = 0
     customer_visible: int = 0  # schedule commits: moves a customer would notice

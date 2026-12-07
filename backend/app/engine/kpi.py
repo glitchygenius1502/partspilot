@@ -8,7 +8,7 @@ from app.domain.models import Minute, ROStatus
 from app.domain.sim import Kpis
 from app.sim.world import World
 
-LABOR_GP_RATE = 0.70  # labor gross profit share (NADA 2025 average)
+LABOR_GP_RATE = 0.60  # labour gross profit share at an Indian authorised workshop (assumption)
 EARLY = {"booking", "write_up", "monitor"}
 
 

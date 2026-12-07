@@ -66,8 +66,8 @@ def _action(**kw: Any) -> Action:
         "type": ActionType.TRANSFER_REQUEST,
         "summary": "x",
         "created_at": 0,
-        "cost": 80.0,
-        "distance_mi": 9.0,
+        "cost": 900.0,
+        "distance_km": 9.0,
         "same_group": True,
     }
     return Action(**{**base, **kw})
@@ -82,8 +82,8 @@ def test_tiers_and_rules_decide_who_acts() -> None:
     assert decide(advise, a).mode == PolicyMode.APPROVE
     assert decide(assist, a).mode == PolicyMode.APPROVE
     assert decide(auto, a).mode == PolicyMode.AUTO
-    pricey = decide(auto, _action(cost=420.0))
-    assert pricey.mode == PolicyMode.APPROVE and "$420.00 is over the $150 limit" in pricey.reason
+    pricey = decide(auto, _action(cost=6200.0))
+    assert pricey.mode == PolicyMode.APPROVE and "₹6,200 is over the ₹5,000 limit" in pricey.reason
     outside = decide(auto, _action(same_group=False))
     assert outside.mode == PolicyMode.APPROVE and "outside our group" in outside.reason
     assert decide(assist, _action(type=ActionType.VERIFY_PICK)).mode == PolicyMode.AUTO
@@ -97,7 +97,7 @@ def test_tiers_and_rules_decide_who_acts() -> None:
             id="no-far",
             action_type=ActionType.TRANSFER_REQUEST,
             mode=PolicyMode.BLOCK,
-            max_distance_mi=100,
+            max_distance_km=100,
             note="nothing at all",
         ),
     )
@@ -409,10 +409,10 @@ def test_policy_trial_changes_nothing(client: TestClient) -> None:
     h = _session(client, "sm-downtown")
     view = client.get("/api/stores/downtown/policy", headers=h).json()
     draft = {"tier": "auto", "rules": view["policy"]["rules"]}
-    cheap = {"type": "transfer_request", "cost": 60, "distance_mi": 9, "same_group": True}
+    cheap = {"type": "transfer_request", "cost": 900, "distance_km": 9, "same_group": True}
     res = client.post("/api/stores/downtown/policy/trial", headers=h, json={"policy": draft, "action": cheap})
     assert res.status_code == 200 and res.json()["mode"] == "auto"
-    far = {**cheap, "distance_mi": 45}
+    far = {**cheap, "distance_km": 45}
     res = client.post("/api/stores/downtown/policy/trial", headers=h, json={"policy": draft, "action": far})
-    assert res.json()["mode"] == "approve" and "45 mi is beyond 20 mi" in res.json()["reason"]
+    assert res.json()["mode"] == "approve" and "45 km is beyond 30 km" in res.json()["reason"]
     assert client.get("/api/stores/downtown/policy", headers=h).json()["policy"]["tier"] == "assist"

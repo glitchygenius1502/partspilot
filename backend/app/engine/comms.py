@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from app.domain.governance import CustomerMessage, MessageIntent
 from app.domain.models import Minute, RepairOrder
+from app.money import rupees
 from app.sim.world import World
 
 PART_NAMES = {
@@ -55,7 +56,7 @@ TEMPLATES: dict[str, dict[MessageIntent, str]] = {
     "en": {
         MessageIntent.ADDITIONAL_WORK: (
             "Hi {name}, this is {store} Service. While working on your {vehicle} we found "
-            "it needs: {work}. The repair is ${price:,} (parts and labor) and your "
+            "it needs: {work}. The repair is {price} (parts and labour) and your "
             "{vehicle} would be ready by {ready}. Reply 1 to approve or 2 to decline."
         ),
         MessageIntent.DELAY: (
@@ -76,7 +77,7 @@ TEMPLATES: dict[str, dict[MessageIntent, str]] = {
     "es": {
         MessageIntent.ADDITIONAL_WORK: (
             "Hola {name}, le escribe el servicio de {store}. Al trabajar en su {vehicle} "
-            "encontramos que necesita: {work}. La reparación cuesta ${price:,} (piezas y "
+            "encontramos que necesita: {work}. La reparación cuesta {price} (piezas y "
             "mano de obra) y su {vehicle} estaría listo a las {ready}. Responda 1 para "
             "aprobar o 2 para rechazar."
         ),
@@ -100,7 +101,7 @@ TEMPLATES: dict[str, dict[MessageIntent, str]] = {
     "hi": {
         MessageIntent.ADDITIONAL_WORK: (
             "नमस्ते {name}, {store} सर्विस से संदेश। आपकी {vehicle} पर काम करते समय पता चला "
-            "कि इसमें यह काम चाहिए: {work}। मरम्मत का खर्च ${price:,} (पार्ट्स और लेबर) है, "
+            "कि इसमें यह काम चाहिए: {work}। मरम्मत का खर्च {price} (पार्ट्स और लेबर) है, "
             "और गाड़ी {ready} तक तैयार हो जाएगी। मंज़ूरी के लिए 1, या मना करने के लिए 2 "
             "भेजें।"
         ),
@@ -189,7 +190,7 @@ def draft(
     )
     body = template.format(
         work=work,
-        price=price,
+        price=rupees(price),
         name=customer.first_name,
         store=store.short_name,
         vehicle=vehicle,

@@ -35,6 +35,7 @@ from app.engine.eligibility import duration_minutes
 from app.engine.impact import delay_impact
 from app.engine.policy import DISPATCHER, decide
 from app.engine.sourcing import find_sources, in_flight, summarize
+from app.money import rupees
 from app.sim.world import World
 from app.time_fmt import clock
 
@@ -282,7 +283,7 @@ def sourcing_action(
         ro_id=ro.id,
         ro_number=ro.number,
         cost=option.landed_cost,
-        distance_mi=option.distance_mi,
+        distance_km=option.distance_km,
         same_group=same_group,
         proposed_by=by or "PartsPilot",
         created_at=t,
@@ -529,7 +530,7 @@ def _authorizations(world: World, ro: RepairOrder, t: Minute) -> list[Event]:
             MessageIntent.ADDITIONAL_WORK,
             t,
             f"Ask {world.customers[ro.customer_id].first_name} to approve the {line.description.lower()} on "
-            f"{_ro_label(ro)} (${price:,})",
+            f"{_ro_label(ro)} ({rupees(price)})",
             "Customer-pay work found after write-up needs the customer's OK before it's done.",
             line_id=line.id,
             part_class=part.part_class if part else None,

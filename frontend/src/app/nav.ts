@@ -28,7 +28,7 @@ export const NAV: NavItem[] = [
   { to: "/app/parts-desk", label: "Parts Desk", icon: PackageIcon, hint: "Transfers, picks and stocking", keys: "G P", group: "Operate" },
   { to: "/app/lot", label: "Lot", icon: CarIcon, hint: "Inventory, lot walk and recon", keys: "G L", group: "Operate" },
   { to: "/app/network", label: "Network", icon: MapTrifoldIcon, hint: "Stores, stock and live transfers", keys: "G N", group: "Network" },
-  { to: "/app/impact", label: "Impact", icon: ChartLineUpIcon, hint: "Recovered hours and dollars", keys: "G I", group: "Learn" },
+  { to: "/app/impact", label: "Impact", icon: ChartLineUpIcon, hint: "Recovered hours and rupees", keys: "G I", group: "Learn" },
   { to: "/app/insights", label: "Insights", icon: BrainIcon, hint: "What the history teaches", keys: "G S", group: "Learn" },
   { to: "/app/policies", label: "Policies", icon: ShieldCheckIcon, hint: "Autonomy and guardrails", keys: "G O", group: "Govern" },
   { to: "/app/audit", label: "Audit", icon: FingerprintIcon, hint: "Every action, explained", keys: "G A", group: "Govern" },
