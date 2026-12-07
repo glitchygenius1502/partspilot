@@ -47,7 +47,7 @@ flowchart LR
 
 | Engine | What it decides |
 |---|---|
-| `detector` | Each part on each line at its need time: issued, reserved, inbound (with P50/P80 ETAs), available, or short. Risk level and the dollars at stake. Phantom-stock and stale-count reasons. |
+| `detector` | Each part on each line at its need time: issued, reserved, inbound (with P50/P80 ETAs), available, or short. Risk level and the rupees at stake. Phantom-stock and stale-count reasons. |
 | `sourcing` | Ranked options: own shelf, own inbound, sister store, partner network, vendor, OEM. Each has landed cost, P80 ready time, delay cost and net value. Pay-type rules apply (warranty needs OEM, and so on). |
 | `negotiation` | Store-to-store transfers. The supplier store's agent protects its own promises first, counters with what it can spare, and asks its parts manager above a value limit. |
 | `optimizer/` | A CP-SAT model over bays, technicians, start times and parts sources together. It weighs labour gross profit, sourcing value, lateness (waiters weigh more), churn and unscheduled work. A greedy fallback, pins for manual moves, a cache keyed by world version, and at most two solves at a time per server. |

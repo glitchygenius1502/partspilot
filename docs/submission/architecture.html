@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PartsPilot architecture</title>
+<style>
+  :root {
+    --ink: #0f172a; --muted: #475569; --faint: #64748b; --line: #cbd5e1;
+    --teal: #0d9488; --teal-bg: #f0fdfa; --teal-ink: #115e59;
+    --violet: #7c3aed; --violet-bg: #f5f3ff; --violet-ink: #5b21b6;
+    --amber: #d97706; --amber-bg: #fffbeb; --amber-ink: #92400e;
+    --slate: #94a3b8; --slate-bg: #f8fafc;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1600px; background: #fff; }
+  body { font: 15px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Helvetica, Arial, sans-serif; color: var(--ink); padding: 34px 40px 30px; }
+  header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 18px; }
+  h1 { font-size: 30px; letter-spacing: -0.02em; }
+  h1 span { color: var(--teal); }
+  .sub { color: var(--muted); font-size: 16px; margin-top: 4px; }
+  .principle { border: 1.5px solid var(--ink); border-radius: 999px; padding: 7px 16px; font-weight: 600; font-size: 15px; white-space: nowrap; }
+  .band { display: grid; grid-template-columns: 170px 1fr; gap: 16px; align-items: stretch; }
+  .label { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); padding-top: 12px; }
+  .label small { display: block; text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 12.5px; margin-top: 4px; color: var(--faint); }
+  .row { display: flex; gap: 14px; }
+  .box { border: 1.5px solid var(--line); border-radius: 12px; padding: 11px 14px; background: #fff; flex: 1; min-width: 0; }
+  .box h3 { font-size: 15.5px; margin-bottom: 3px; }
+  .box p { color: var(--muted); font-size: 13.5px; }
+  .box ul { list-style: none; color: var(--muted); font-size: 13.5px; }
+  .box li::before { content: "· "; color: var(--faint); }
+  .people { border-color: var(--slate); background: var(--slate-bg); }
+  .plat { border-color: var(--teal); background: var(--teal-bg); }
+  .plat h3 { color: var(--teal-ink); }
+  .ai { border-color: var(--violet); background: var(--violet-bg); }
+  .ai h3 { color: var(--violet-ink); }
+  .gov { border-color: var(--amber); background: var(--amber-bg); }
+  .gov h3 { color: var(--amber-ink); }
+  .ext { border: 1.5px dashed var(--faint); background: #fff; }
+  .link { display: grid; grid-template-columns: 170px 1fr; gap: 16px; height: 34px; }
+  .arrows { display: flex; justify-content: space-around; align-items: center; color: var(--faint); font-size: 12.5px; }
+  .arrows span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .arrows b { font-size: 18px; color: var(--ink); font-weight: 400; }
+  .arrows.g4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; justify-items: center; }
+  .arrows.g3 { display: grid; grid-template-columns: 1.35fr 1fr 0.62fr; gap: 14px; justify-items: center; }
+  .sandbox { border: 2px solid var(--teal); border-radius: 16px; padding: 14px; background: #fff; position: relative; }
+  .sandbox > .tag { position: absolute; top: -12px; left: 18px; background: #fff; padding: 0 8px; color: var(--teal-ink); font-weight: 700; font-size: 13px; }
+  .flow { display: grid; grid-template-columns: 1fr 30px 1.15fr 30px 1fr; align-items: stretch; }
+  .col { display: flex; flex-direction: column; gap: 10px; }
+  .arrow-h { display: flex; align-items: center; justify-content: center; font-size: 22px; color: var(--ink); }
+  .engines { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .chip { border: 1.5px solid var(--teal); background: var(--teal-bg); border-radius: 10px; padding: 7px 10px; }
+  .chip b { display: block; font-size: 13.5px; color: var(--teal-ink); }
+  .chip span { font-size: 12.5px; color: var(--muted); }
+  .chip.ai { border-color: var(--violet); background: var(--violet-bg); }
+  .chip.ai b { color: var(--violet-ink); }
+  .gov-row { display: grid; grid-template-columns: 1fr 24px 1fr 24px 1fr; margin-top: 12px; align-items: stretch; }
+  .gov-row .arrow-h { font-size: 18px; }
+  .note { font-size: 12.5px; color: var(--faint); margin-top: 8px; text-align: center; }
+  .legend { display: flex; gap: 18px; justify-content: flex-end; margin-top: 16px; font-size: 12.5px; color: var(--muted); }
+  .legend i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1.5px solid; }
+</style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Parts<span>Pilot</span> · architecture</h1>
+      <div class="sub">One engine, three doors: parts shortages (use case 4), appointment &amp; dispatch (use case 1) and the voice lot walk (use case 3).</div>
+    </div>
+    <div class="principle">Engines do the math · the AI does the talking · people approve</div>
+  </header>
+
+  <!-- 1. People -->
+  <div class="band">
+    <div class="label">Who uses it<small>7 seats, one shop</small></div>
+    <div class="row">
+      <div class="box people" style="flex:1.35">
+        <h3>Office, big screen</h3>
+        <p>Service manager · parts manager · service advisor</p>
+        <p>Control Tower · Parts Desk · Lot · Network · Impact · Insights · Policies · Audit</p>
+      </div>
+      <div class="box people">
+        <h3>Phones</h3>
+        <p>Technicians: next job, bins, report a finding by voice</p>
+        <p>Lot associate: voice lot walk · Customer: status &amp; replies</p>
+      </div>
+      <div class="box people" style="flex:0.62">
+        <h3>Other AI agents</h3>
+        <p>Use the same tools over MCP</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="link"><div></div><div class="arrows g3"><span><b>↓</b> clicks, typed or spoken requests &nbsp; <b>↑</b> live screen updates</span><span><b>↓</b> taps and voice &nbsp; <b>↑</b> live updates</span><span><b>↓</b> MCP (Streamable HTTP)</span></div></div>
+
+  <!-- 2. Web app -->
+  <div class="band">
+    <div class="label">Web app<small>browser</small></div>
+    <div class="row">
+      <div class="box plat" style="flex:2.05">
+        <h3>React 19 app (Vite, Tailwind, TanStack Query)</h3>
+        <p>Office screens and phone screens · <b>Ask PartsPilot</b> chat · push-to-talk voice (16 kHz mic in, 24 kHz reply out) · story mode that plays the whole day by itself · English, Spanish, Hindi</p>
+      </div>
+      <div style="flex:0.62"></div>
+    </div>
+  </div>
+
+  <div class="link"><div></div><div class="arrows g4"><span><b>↓</b> HTTPS, signed session token per seat</span><span><b>↑</b> one delta per change</span><span><b>↕</b> audio stream</span><span><b>↓</b> token-checked tool calls</span></div></div>
+
+  <!-- 3. Backend -->
+  <div class="band">
+    <div class="label">Backend<small>FastAPI · Python 3.12</small></div>
+    <div class="row">
+      <div class="box plat"><h3>REST API</h3><p>Routes per seat and role · rate limits · strict security headers</p></div>
+      <div class="box plat"><h3>Live WebSocket</h3><p>Pushes what changed (jobs, risks, cards, texts) to every open screen</p></div>
+      <div class="box plat"><h3>Voice relay</h3><p>One Gemini Live session per conversation, with limits</p></div>
+      <div class="box plat"><h3>MCP server</h3><p>The agent's tools for other agents, behind the same token check</p></div>
+    </div>
+  </div>
+
+  <div class="link"><div></div><div class="arrows g4"><span><b>↓</b> every change becomes an ARC-shaped event</span><span><b>↑</b> what changed</span><span><b>↓</b> speech to the agent</span><span><b>↓</b> tool calls to the agent</span></div></div>
+
+  <!-- 4. Sandbox -->
+  <div class="band">
+    <div class="label">Core<small>one private sandbox per visitor: their own simulated dealership day</small></div>
+    <div class="sandbox">
+      <div class="tag">Event-sourced world</div>
+      <div class="flow">
+        <div class="col">
+          <div class="box plat"><h3>ARC adapter</h3><p>Bookings, repair orders, parts, deliveries and transfers arrive as Tekion-ARC-shaped events (simulated here; the real ARC feed plugs into the same path)</p></div>
+          <div class="box plat"><h3>World</h3><p>Stores, bays, technicians, jobs, stock and reservations, deliveries, plans, messages, the lot, audit</p></div>
+          <div class="box plat"><h3>Handlers + settle loop</h3><p>Apply each event, then let engines and agents react until nothing new happens</p></div>
+        </div>
+        <div class="arrow-h">→</div>
+        <div class="col">
+          <div class="box plat" style="padding-bottom:10px">
+            <h3>Engines: they compute every number</h3>
+            <div class="engines" style="margin-top:6px">
+              <div class="chip"><b>Detector</b><span>each part at its need time; P50/P80 arrival; ₹ at stake</span></div>
+              <div class="chip"><b>Sourcing</b><span>shelf, stores, partners, vendors, OEM, ranked by net value</span></div>
+              <div class="chip"><b>Planner</b><span>Google OR-Tools CP-SAT over bays, techs and parts</span></div>
+              <div class="chip"><b>Negotiation</b><span>store-to-store, protects the giver's own jobs</span></div>
+              <div class="chip"><b>Dispatch rules</b><span>when to re-plan; what a customer would notice</span></div>
+              <div class="chip"><b>Walk-in intake</b><span>words to jobs, a promise time the plan keeps</span></div>
+              <div class="chip"><b>Lot walk</b><span>EN / ES / HI findings to recon jobs</span></div>
+              <div class="chip"><b>Learning</b><span>60-day history: add-on rates, stock to keep</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="arrow-h">→</div>
+        <div class="col">
+          <div class="box ai"><h3>Parts agent</h3><p>After every event, drafts or runs the sourcing, customer texts and shelf counts the rules allow</p></div>
+          <div class="box ai"><h3>Dispatcher agent</h3><p>Re-plans the day on its own after no-shows, walk-ins, late parts; asks first if a customer would notice</p></div>
+          <div class="box ai"><h3>Store agents</h3><p>Answer transfer requests for their own store</p></div>
+          <div class="box ai"><h3>Conversational agent</h3><p>19 role-scoped tools · Gemini with a built-in offline engine as backup</p></div>
+        </div>
+      </div>
+      <div class="gov-row">
+        <div class="box gov"><h3>Policy</h3><p>Advise · Assist · Auto, plus rules like "group transfers up to ₹5,000 within 30 km"</p></div>
+        <div class="arrow-h">→</div>
+        <div class="box gov"><h3>Actions</h3><p>Cards with one-click approve, run as events, undoable; customer texts wait for a person</p></div>
+        <div class="arrow-h">→</div>
+        <div class="box gov"><h3>Audit chain</h3><p>Every action in a SHA-256 hash chain; editing any entry shows where</p></div>
+      </div>
+      <div class="note">Every agent goes through governance: nothing changes the shop without a rule or a person saying yes.</div>
+    </div>
+  </div>
+
+  <div class="link"><div></div><div class="arrows g4"><span><b>↑</b> events in</span><span><b>↕</b> words and voice only: names, phones, emails removed</span><span><b>↕</b> same engines, no screens</span><span></span></div></div>
+
+  <!-- 5. Outside -->
+  <div class="band">
+    <div class="label">Outside<small>services and measurement</small></div>
+    <div class="row">
+      <div class="box ext"><h3>Tekion ARC</h3><p>Parts, service and customer events. In the prototype a mock adapter replays ARC-shaped events.</p></div>
+      <div class="box ext"><h3>Google Gemini</h3><p>Chat models and Live voice. If they're unavailable, the offline engine answers the same questions.</p></div>
+      <div class="box ext"><h3>Measurement</h3><p>100 simulated days, each played twice (today's way vs PartsPilot) on the same engines; a test pins the results.</p></div>
+      <div class="box ext"><h3>Hosting</h3><p>One Docker image on Render; loopback-only for local runs; synthetic data only.</p></div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <span><i style="border-color:var(--slate);background:var(--slate-bg)"></i>People</span>
+    <span><i style="border-color:var(--teal);background:var(--teal-bg)"></i>Platform and engines</span>
+    <span><i style="border-color:var(--violet);background:var(--violet-bg)"></i>AI agents</span>
+    <span><i style="border-color:var(--amber);background:var(--amber-bg)"></i>Governance</span>
+    <span><i style="border-color:var(--faint);border-style:dashed"></i>Outside services</span>
+  </div>
+</body>
+</html>

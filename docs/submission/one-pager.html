@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PartsPilot: one-pager</title>
+<style>
+  @page { size: A4; margin: 0; }
+  :root { --ink: #0f172a; --muted: #475569; --faint: #64748b; --line: #e2e8f0; --teal: #0d9488; --teal-bg: #f0fdfa; --teal-ink: #115e59; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 794px; background: #fff; }
+  body { font: 10.6px/1.42 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Helvetica, Arial, sans-serif; color: var(--ink); padding: 30px 34px 24px; }
+  a { color: var(--teal-ink); text-decoration: none; font-weight: 600; }
+  h1 { font-size: 25px; letter-spacing: -0.02em; line-height: 1.1; }
+  h1 span { color: var(--teal); }
+  .tagline { font-size: 13px; font-weight: 600; margin-top: 3px; }
+  .lead { font-size: 11.4px; color: var(--muted); margin-top: 5px; }
+  .meta { font-size: 10px; color: var(--faint); margin-top: 6px; }
+  h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--teal-ink); margin: 11px 0 4px; }
+  p { margin-bottom: 4px; }
+  .links { margin-top: 10px; border: 1.5px solid var(--teal); background: var(--teal-bg); border-radius: 10px; padding: 8px 12px; display: grid; grid-template-columns: 112px 1fr; row-gap: 3px; column-gap: 10px; }
+  .links dt { font-weight: 700; }
+  .links dd { color: var(--muted); }
+  .links dd a { font-weight: 700; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; column-gap: 22px; }
+  ol, ul { padding-left: 15px; }
+  li { margin-bottom: 3px; }
+  li b { color: var(--ink); }
+  .muted { color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; margin: 3px 0 5px; font-size: 10.4px; }
+  th, td { text-align: left; padding: 3px 4px; border-bottom: 1px solid var(--line); }
+  th { color: var(--faint); font-weight: 600; font-size: 9.6px; text-transform: uppercase; letter-spacing: 0.04em; }
+  td:nth-child(2), td:nth-child(3), th:nth-child(2), th:nth-child(3) { text-align: right; }
+  td:nth-child(3) { font-weight: 700; color: var(--teal-ink); }
+  .big { border-left: 3px solid var(--teal); padding: 4px 9px; margin: 5px 0; background: var(--teal-bg); border-radius: 0 8px 8px 0; }
+  .big b { font-size: 13px; }
+  .strip { margin-top: 10px; border: 1px solid var(--line); border-radius: 10px; padding: 7px 11px; }
+  .strip b { color: var(--teal-ink); }
+  code { font: 9.8px ui-monospace, SFMono-Regular, Menlo, monospace; background: #f1f5f9; padding: 0 3px; border-radius: 3px; }
+  footer { margin-top: 8px; font-size: 9.6px; color: var(--faint); }
+</style>
+</head>
+<body>
+  <h1>Parts<span>Pilot</span></h1>
+  <div class="tagline">Keep every bay earning.</div>
+  <p class="lead">An AI agent for car dealerships that catches a missing part <b>before</b> the car is on the lift, finds it across the dealer group, and re-plans the workshop so no repair bay sits idle. People approve; it does the legwork.</p>
+  <div class="meta">Tek-Qubit: Women of Impact 2026 · Theme 1, use case 4: Service Parts Shortage Resolver Agent (use cases 1 and 3 built on the same engine) · Team Twix: Mehak Verma and Lekhni Bakliwal, IIIT Kota</div>
+
+  <dl class="links">
+    <dt>Live demo</dt><dd><a href="https://partspilot-0dza.onrender.com/">partspilot-0dza.onrender.com</a> · no sign-up; every visitor gets a private, simulated dealership day. Free server: the first visit can take about a minute to wake up.</dd>
+    <dt>Code</dt><dd><a href="https://github.com/glitchygenius1502/partspilot">github.com/glitchygenius1502/partspilot</a> · the full source is also in this ZIP, in <code>partspilot/</code></dd>
+    <dt>3-minute story</dt><dd>The whole day, narrated, played by the real app: in the demo press <b>Help (?) → Watch the story</b>, or open <code>partspilot/docs/media/partspilot-story.mp4</code></dd>
+    <dt>Architecture</dt><dd><code>PartsPilot-Architecture.pdf</code> in this ZIP (and <code>partspilot/docs/ARCHITECTURE.md</code>)</dd>
+    <dt>Run it locally</dt><dd><code>make setup &amp;&amp; make dev</code> then open <code>http://127.0.0.1:5173</code> (works without an AI key)</dd>
+  </dl>
+
+  <div class="cols">
+    <div>
+      <h2>The problem</h2>
+      <p>A car is on the lift. The technician goes to the shelf, and the part isn't there. Now the bay is stuck, the customer's car will be late, and every job after it slips. Today this is found at the lift and solved by phone calls. In our model store it means about <b>4 or 5 stuck jobs a day</b>, <b>47 minutes</b> to find each part, and <b>1 customer in 5</b> not getting their car back on time.</p>
+
+      <h2>What PartsPilot does, in 4 steps</h2>
+      <ol>
+        <li><b>Catch it at booking.</b> Every appointment is checked against the shelf, parts already promised to other jobs, deliveries on the way, and the extra work a technician usually finds.</li>
+        <li><b>Find it across the group.</b> Own shelf, sister stores, partner dealers, suppliers and the carmaker, ranked by what's best for the day (price, arrival time, cost of waiting), not by price alone. Each store's agent protects its own jobs before giving a part away.</li>
+        <li><b>Re-plan the day.</b> Google's OR-Tools optimizer moves bays, technicians and start times around when the part will really arrive.</li>
+        <li><b>Act within the rules.</b> The store chooses <b>Advise</b> (suggest only), <b>Assist</b> (one-click approve) or <b>Auto</b> (act within limits). Every action says which rule decided it, and can be undone.</li>
+      </ol>
+
+      <h2>Seven seats, one shop</h2>
+      <p>Service manager (Control Tower) · parts manager (Parts Desk) · service advisor · technicians on their phones, by voice · lot associate (voice lot walk, <b>use case 3</b>) · customer (texts in English, Spanish or Hindi). A <b>Dispatcher agent</b> re-plans by itself after no-shows, walk-ins and late parts (<b>use case 1</b>), and asks first if a customer would notice.</p>
+
+      <h2>What's real, what's simulated</h2>
+      <p><b>Real:</b> the engines, the planner, all the agents, the rules and approvals, the audit chain, voice, and every screen. <b>Simulated:</b> the dealership's data (three stores, two partner dealers, synthetic customers) and the connection to Tekion ARC, which uses the same event shapes so a live feed plugs into the same path.</p>
+
+      <h2>What's next</h2>
+      <p>A live ARC connection, real supplier delivery times, and planning across several days.</p>
+    </div>
+
+    <div>
+      <h2>Results: measured, not guessed</h2>
+      <p class="muted">100 simulated service days, each played twice: once the way dealers work today and once with PartsPilot, with the same bookings, stock, surprises and people.</p>
+      <table>
+        <tr><th>One store, average day</th><th>Today</th><th>With PartsPilot</th></tr>
+        <tr><td>Promises kept</td><td>81%</td><td>95%</td></tr>
+        <tr><td>Jobs stuck waiting for a part</td><td>4.5</td><td>0.4</td></tr>
+        <tr><td>Time to find a part</td><td>47 min</td><td>under 1 min</td></tr>
+        <tr><td>Shortages caught before the bay</td><td>2%</td><td>87%</td></tr>
+        <tr><td>Labour gross profit</td><td>₹34,857</td><td>₹37,522</td></tr>
+      </table>
+      <div class="big"><b>+₹2,665 a day per store</b> (95% CI ₹2,336 to ₹2,994), about <b>₹8 lakh a year</b>. Ahead on 94 of 100 days, never behind.</div>
+      <p class="muted">Priced for an Indian workshop on purpose: labour ₹1,200/hour at a 60% margin, parts at Indian MRPs with about a 20% dealer margin, and only about 1 job in 12 short of a part. The gain is about 3.7 more paid hours a day across 8 technicians.</p>
+
+      <h2>Built to be trusted</h2>
+      <ul>
+        <li><b>Engines do the math, the AI does the talking.</b> Every number comes from an engine; the AI understands people and explains, but never makes up a figure.</li>
+        <li>Customer names, phones and emails never reach the AI.</li>
+        <li>A person sends every customer text. Every action is logged in a tamper-evident chain and can be undone.</li>
+        <li>If the AI or the internet is down, a built-in offline engine answers the same questions.</li>
+        <li>All data is synthetic. Each visitor gets a private sandbox.</li>
+      </ul>
+
+      <h2>How it's built</h2>
+      <p>React 19 web app · FastAPI (Python) · an event-sourced world fed by events shaped like Tekion ARC's · Google OR-Tools CP-SAT planner · Gemini chat and Live voice with an offline fallback · MCP server for other agents · one Docker image on Render. Tested: 231 backend tests, 23 browser tests, and 69 of 69 agent test phrases in 3 languages pick the right tool.</p>
+    </div>
+  </div>
+
+  <div class="strip"><b>See it in 2 minutes:</b> open the live demo → <b>Launch the live demo</b> → pick <b>Alex Rivera</b> → <b>Demo moments → Online booking</b> → click <b>RO 4485</b> on the radar (pads short, caught at booking) → <b>Approve request</b> → switch to <b>Nora Chen</b> → <b>Approve and send</b> → open <b>Impact</b>.</div>
+
+  <footer>In this ZIP: <code>PartsPilot-One-Pager.pdf</code> (this page) · <code>PartsPilot-Architecture.pdf</code> and <code>.png</code> · <code>LINKS.txt</code> · <code>partspilot/</code>: full source with <code>README.md</code>, a plain-English guide (<code>docs/PARTSPILOT_EXPLAINED.md</code>), the judges' FAQ (<code>docs/JUDGE_FAQ.md</code>) and the story video.</footer>
+</body>
+</html>

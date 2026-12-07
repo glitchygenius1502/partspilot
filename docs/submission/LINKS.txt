@@ -1,0 +1,20 @@
+PartsPilot: Service Parts Shortage Resolver Agent
+Team Twix (Mehak Verma, Lekhni Bakliwal, IIIT Kota)
+Tek-Qubit: Women of Impact 2026 · Theme 1 · Use case 4 (use cases 1 and 3 on the same engine)
+
+Start here ............ PartsPilot-One-Pager.pdf
+Architecture .......... PartsPilot-Architecture.pdf (also .png)
+
+Live demo ............. https://partspilot-0dza.onrender.com/
+                        No sign-up. Each visitor gets a private, simulated dealership day.
+                        Free server: the first visit can take about a minute to wake up.
+Code .................. https://github.com/glitchygenius1502/partspilot
+                        (the full source is also in this ZIP, in partspilot/)
+3-minute story video .. partspilot/docs/media/partspilot-story.mp4
+                        or in the live demo: Help (?) -> Watch the story
+
+Plain-English guide ... partspilot/docs/PARTSPILOT_EXPLAINED.md
+Judges' FAQ ........... partspilot/docs/JUDGE_FAQ.md
+Technical design ...... partspilot/docs/ARCHITECTURE.md
+Run it locally ........ make setup && make dev, then open http://127.0.0.1:5173
+                        (works without an AI key: a built-in offline engine answers)

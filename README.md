@@ -107,6 +107,8 @@ make dev                                 # http://127.0.0.1:5173
 
 ## How it's built
 
+<p align="center"><img src="docs/submission/PartsPilot-Architecture.png" alt="PartsPilot architecture: people and agents at the top, the React web app, the FastAPI backend (REST, WebSocket, voice relay, MCP), a private event-sourced sandbox per visitor with engines, AI agents and governance, and outside services (Tekion ARC, Google Gemini, measurement, hosting)." width="100%"></p>
+
 FastAPI and Python 3.12 run an event-sourced world per session: every change is an ARC-shaped event. The engines handle detection, sourcing, negotiation, the CP-SAT optimizer, the dispatcher, intake, the lot walk, governance and learning. A React 19 app gets live deltas over a WebSocket. Gemini handles chat and voice. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 | Path | What |
@@ -116,7 +118,7 @@ FastAPI and Python 3.12 run an event-sourced world per session: every change is 
 | `backend/app/agent/` | Tools, the offline engine, Gemini (text and Live voice), the spoken-confirm gate, the Dispatcher agent |
 | `backend/app/api/` | HTTP and WebSocket routes, per seat |
 | `frontend/src/features/` | Control Tower, Parts Desk, Lot, Network, Impact, Insights, Policies, Audit, the phone apps, tour and story mode |
-| `docs/` | [Explained simply](docs/PARTSPILOT_EXPLAINED.md), [architecture](docs/ARCHITECTURE.md), [judges' FAQ](docs/JUDGE_FAQ.md), [demo script](docs/DEMO_SCRIPT.md), [deck](docs/DECK.md), [hardening](docs/HARDENING.md), [plans](docs/FINISHED_PRODUCT_PLAN.md) |
+| `docs/` | [One-pager](docs/submission/PartsPilot-One-Pager.pdf), [architecture diagram](docs/submission/PartsPilot-Architecture.pdf), [Explained simply](docs/PARTSPILOT_EXPLAINED.md), [architecture](docs/ARCHITECTURE.md), [judges' FAQ](docs/JUDGE_FAQ.md), [demo script](docs/DEMO_SCRIPT.md), [deck](docs/DECK.md), [hardening](docs/HARDENING.md), [plans](docs/FINISHED_PRODUCT_PLAN.md) |
 
 Commands:
 
