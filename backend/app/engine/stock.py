@@ -11,9 +11,9 @@ SETUP_MINUTES = 10  # parts are needed shortly after the job starts
 
 def need_time(ro: RepairOrder, line: ROLine) -> Minute:
     """When this line's parts must be in the tech's hands."""
-    if line.added_at is not None:
+    if line.added_at is not None and (ro.start is None or ro.start <= line.added_at):
         return line.added_at  # found on the lift: needed now
-    if ro.start is not None:
+    if ro.start is not None:  # booked, or found before the job starts: needed when it starts
         return ro.start + SETUP_MINUTES
     return ro.arrival_time + 30
 

@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-08T19:51:32+00:00",
+ "generated_at": "2026-12-08T20:55:09+00:00",
  "days": 100,
- "seconds": 569.7,
+ "seconds": 415.2,
  "method": "Each day is a seeded, synthetic service day at the Downtown store (about 55 repair orders, 8 technicians, real-world part numbers and stock levels from the generator, walk-ins, no-shows, inspection findings, phantom stock and the odd sick technician). The same day is run twice: once the way dealers work today and once with PartsPilot, with the same suppliers and customers giving the same answers. Differences are paired per day.",
  "assumptions": {
   "baseline": [
