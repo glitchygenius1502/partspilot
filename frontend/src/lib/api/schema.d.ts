@@ -3578,6 +3578,11 @@ export interface components {
             rescheduled_to: number | null;
             /** Resume At */
             resume_at: number | null;
+            /**
+             * Slot Locked
+             * @default false
+             */
+            slot_locked: boolean;
             /** Stall Remaining */
             stall_remaining: number | null;
             /** Stalled At */
@@ -3879,7 +3884,7 @@ export interface components {
             auto_approve_limit: number;
             /**
              * Hot Shot Fee
-             * @default 500
+             * @default 300
              */
             hot_shot_fee: number;
             /**

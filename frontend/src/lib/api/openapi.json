@@ -6125,6 +6125,11 @@
             ],
             "title": "Resume At"
           },
+          "slot_locked": {
+            "default": false,
+            "title": "Slot Locked",
+            "type": "boolean"
+          },
           "stall_remaining": {
             "anyOf": [
               {
@@ -6213,6 +6218,7 @@
           "start",
           "end",
           "pinned",
+          "slot_locked",
           "declined",
           "stall_remaining",
           "completed_at",
@@ -7072,7 +7078,7 @@
             "type": "number"
           },
           "hot_shot_fee": {
-            "default": 500.0,
+            "default": 300.0,
             "title": "Hot Shot Fee",
             "type": "number"
           },
