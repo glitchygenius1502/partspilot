@@ -140,7 +140,7 @@ def trigger_event(world: World, trig: Trigger) -> Event:
 MENU: dict[str, tuple[str, str]] = {
     "vendor_slip": ("Vendor delivery slips", "The next delivery a job depends on comes 1–3 hours late."),
     "oem_backorder": ("OEM backorder", "Toyota PDC pushes an order to tomorrow morning."),
-    "no_show": ("Customer no-show", "The next appointment doesn't arrive."),
+    "no_show": ("Customer no-show", "A booked customer won't make it in today."),
     "walk_in": ("Walk-in customer", "Someone pulls in for quick work and wants to wait."),
     "tech_out": ("Technician out", "A tech goes home sick; their jobs need a new owner."),
     "phantom_stock": ("Part not on the shelf", "The bin for an upcoming job is short by one at the pick."),
@@ -198,7 +198,11 @@ def inject(world: World, kind: str, rng: random.Random) -> tuple[Event, str]:
         )
         if not upcoming:
             raise NoTarget("nobody else is due in today")
-        ro = upcoming[0]
+        # A scenario can name who stays away first (the demo day picks a customer whose absence gives
+        # the dispatcher room without touching the story's cars); otherwise, the next one due in.
+        rank = {number: i for i, number in enumerate(world.no_show_first)}
+        named = [r for r in upcoming if r.number in rank]
+        ro = min(named, key=lambda r: rank[r.number]) if named else upcoming[0]
         return (
             Event(type=EventType.NO_SHOW, store_id=store_id, t=t, source="sim", payload={"ro_no": ro.number}),
             f"RO {ro.number} ({ro.customer_label}, due {clock(ro.arrival_time)}) won't make it.",

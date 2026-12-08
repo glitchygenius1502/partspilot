@@ -97,6 +97,8 @@ class World:
     )  # units the system shows but the shelf lacks
     agenda: list[Event] = field(default_factory=list)  # disruptions waiting for their time (random days)
     script_payloads: dict[str, dict[str, Any]] = field(default_factory=dict)
+    # Customers the menu's no-show picks first (a scenario's choice); otherwise the next one due in.
+    no_show_first: list[str] = field(default_factory=list)
     version: int = 0  # bumps on every ingested event; plans are only valid for the version they saw
     plans_seq: int = 0
     _seq: int = 0

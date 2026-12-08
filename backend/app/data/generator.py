@@ -83,6 +83,7 @@ class ScenarioSpec(_Strict):
     inventory: dict[str, list[InventorySpec]] = Field(default_factory=dict)
     inbound: list[InboundSpec] = Field(default_factory=list)
     script: list[ScriptSpec] = Field(default_factory=list)
+    no_show_first: list[str] = Field(default_factory=list)  # RO numbers the menu's no-show picks first
 
 
 @lru_cache
@@ -445,6 +446,7 @@ def build_world(scenario: str = "demo_day", seed: int = 42) -> World:
         for s in spec.script
     ]
     world.script_payloads = {s.id: s.payload for s in spec.script}
+    world.no_show_first = list(spec.no_show_first)
     world = _open_day(world, parse_clock(spec.start_clock))
     # The lot comes last, from its own random stream: the day above is exactly what it was.
     world.lot = build_lot(world, seed, spec.main_store)

@@ -118,6 +118,10 @@ inbound:
   - {id: in-pdc-inv-pump, store: downtown, cls: inverter_pump, plat: bz4x, qty: 1, vendor: v-toyota-pdc, p50: "09:45", p80: "10:25", ro: "4459"}
   - {id: in-metro-1000-wipers, store: downtown, cls: wiper_blade, plat: prius18, qty: 6, vendor: v-metro, p50: "10:00", p80: "10:10"}
 
+# The menu's "Customer no-show" picks these customers first. RO 4467 (Bay 3, 1:30 PM) frees a slot the
+# dispatcher can use on its own, and none of the story's cars (4460, 4485, 4459, 4455) move.
+no_show_first: ["4467"]
+
 # Scripted moments of the demo, available from the Control Tower's scenario menu.
 script:
   - id: book-brakes
