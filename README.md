@@ -22,7 +22,7 @@ Measured, not assumed. Each of 100 synthetic service days was played twice, the 
 | Shortages caught before the bay | 2% | **87%** |
 | Idle technician hours | 26.1 h | **22.2 h** |
 | Jobs finished | 53.3 | **55.4** |
-| Labour gross profit | ₹34,857 | **₹37,522** |
+| Labour gross profit | ₹34,889 | **₹37,554** |
 
 That is **+₹2,665 a day per store** (95% CI ₹2,336 to ₹2,994), or about **₹8 lakh a year**. PartsPilot came out ahead on 94 of 100 days and level on the other 6; it was never behind. Fast shipping costs about the same as today (about ₹230 a day either way). The trade-off we report: PartsPilot re-times about 4 customer jobs a day, and each one comes with a text a person sends.
 

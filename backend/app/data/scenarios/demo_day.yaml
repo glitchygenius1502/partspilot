@@ -29,7 +29,7 @@ ros:
   - {ro: "4479", cust: "Tyler Brooks", veh: [tacoma35, 2021, SR5, 39880], ops: [TIRE-ROT, MPI], arrive: "15:40", promise: "17:00", tech: t-priya, bay: x2, start: "16:00"}
 
   # --- Maria Gonzalez · Bay 1 -----------------------------------------------------------------
-  - {ro: "4460", cust: "Elena Brooks", veh: [rav4_25, 2019, XLE, 60240], ops: [MAINT-60K, COOL-FLUSH], arrive: "08:00", promise: "16:00", tech: t-maria, bay: b1, start: "08:15", note: "60K service. Customer mentioned a faint sweet smell after long drives."}
+  - {ro: "4460", cust: "Elena Brooks", veh: [rav4_25, 2019, XLE, 60240], ops: [MAINT-60K, COOL-FLUSH], arrive: "08:00", promise: "16:00", tech: t-maria, bay: b1, start: "08:15", locked: true, note: "1,00,000 km service. Elena asked for Maria first thing. Customer mentioned a faint sweet smell after long drives."}
   - {ro: "4466", cust: "Victor Hale", veh: [highlander35, 2020, XLE, 88310], ops: [ALTERNATOR], arrive: "08:10", promise: "15:00", tech: t-maria, bay: b1, start: "12:00"}
   - {ro: "4472", cust: "Sofia Castillo", lang: es, veh: [camry35, 2019, XSE, 79400], ops: [DIAG, O2-SENSOR], arrive: "13:30", promise: "16:30", tech: t-maria, bay: b1, start: "14:00"}
   - {ro: "4480", cust: "Marcus Webb", veh: [tacoma35, 2018, TRD Sport, 112300], ops: [VALVE-COVER], arrive: "08:30", promise: "17:30", tech: t-maria, bay: b1, start: "15:45"}

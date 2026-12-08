@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-07T17:27:39+00:00",
+ "generated_at": "2026-12-08T19:51:32+00:00",
  "days": 100,
- "seconds": 223.5,
+ "seconds": 569.7,
  "method": "Each day is a seeded, synthetic service day at the Downtown store (about 55 repair orders, 8 technicians, real-world part numbers and stock levels from the generator, walk-ins, no-shows, inspection findings, phantom stock and the odd sick technician). The same day is run twice: once the way dealers work today and once with PartsPilot, with the same suppliers and customers giving the same answers. Differences are paired per day.",
  "assumptions": {
   "baseline": [
@@ -36,13 +36,13 @@
    },
    "flagged_hours": {
     "n": 100,
-    "mean": 48.413,
-    "sd": 4.289,
+    "mean": 48.457,
+    "sd": 4.247,
     "ci95": [
-     47.572,
-     49.254
+     47.625,
+     49.289
     ],
-    "p10": 42.4,
+    "p10": 42.49,
     "p50": 48.35,
     "p90": 53.84,
     "min": 37.7,
@@ -50,13 +50,13 @@
    },
    "labor_gross_profit": {
     "n": 100,
-    "mean": 34857.36,
-    "sd": 3088.196,
+    "mean": 34889.04,
+    "sd": 3057.944,
     "ci95": [
-     34252.074,
-     35462.646
+     34289.683,
+     35488.397
     ],
-    "p10": 30528.0,
+    "p10": 30592.8,
     "p50": 34812.0,
     "p90": 38764.8,
     "min": 27144.0,
@@ -190,11 +190,11 @@
    },
    "jobs_done": {
     "n": 100,
-    "mean": 53.31,
-    "sd": 2.639,
+    "mean": 53.32,
+    "sd": 2.632,
     "ci95": [
-     52.793,
-     53.827
+     52.804,
+     53.836
     ],
     "p10": 50.0,
     "p50": 54.0,
@@ -220,13 +220,13 @@
    },
    "flagged_hours": {
     "n": 100,
-    "mean": 52.114,
-    "sd": 4.677,
+    "mean": 52.158,
+    "sd": 4.636,
     "ci95": [
-     51.197,
-     53.031
+     51.249,
+     53.067
     ],
-    "p10": 46.78,
+    "p10": 47.07,
     "p50": 52.2,
     "p90": 58.51,
     "min": 38.9,
@@ -234,13 +234,13 @@
    },
    "labor_gross_profit": {
     "n": 100,
-    "mean": 37522.08,
-    "sd": 3367.317,
+    "mean": 37553.76,
+    "sd": 3338.207,
     "ci95": [
-     36862.086,
-     38182.074
+     36899.471,
+     38208.049
     ],
-    "p10": 33681.6,
+    "p10": 33890.4,
     "p50": 37584.0,
     "p90": 42127.2,
     "min": 28008.0,
@@ -374,13 +374,13 @@
    },
    "jobs_done": {
     "n": 100,
-    "mean": 55.4,
-    "sd": 2.474,
+    "mean": 55.41,
+    "sd": 2.462,
     "ci95": [
-     54.915,
-     55.885
+     54.927,
+     55.893
     ],
-    "p10": 52.0,
+    "p10": 52.9,
     "p50": 55.5,
     "p90": 58.0,
     "min": 47,
@@ -1983,8 +1983,8 @@
     "window_start": 450,
     "window_end": 1080,
     "idle_tech_hours": 29.48,
-    "flagged_hours": 42.2,
-    "labor_gross_profit": 30384.0,
+    "flagged_hours": 46.6,
+    "labor_gross_profit": 33552.0,
     "promises_due": 51,
     "promises_kept": 34,
     "promise_kept_rate": 0.6667,
@@ -2001,14 +2001,14 @@
     "fill_by_source": {
      "not sourced": 6
     },
-    "jobs_done": 51
+    "jobs_done": 52
    },
    "partspilot": {
     "window_start": 450,
     "window_end": 1080,
     "idle_tech_hours": 25.08,
-    "flagged_hours": 45.7,
-    "labor_gross_profit": 32904.0,
+    "flagged_hours": 50.1,
+    "labor_gross_profit": 36072.0,
     "promises_due": 51,
     "promises_kept": 44,
     "promise_kept_rate": 0.8627,
@@ -2023,7 +2023,7 @@
     "replanned_moves": 60,
     "customer_moves": 7,
     "fill_by_source": {},
-    "jobs_done": 52
+    "jobs_done": 53
    }
   },
   {

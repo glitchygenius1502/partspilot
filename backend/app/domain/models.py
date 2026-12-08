@@ -364,6 +364,9 @@ class RepairOrder(Model):
     start: Minute | None = None
     end: Minute | None = None
     pinned: bool = False
+    # The slot is held (the customer booked this technician and time): automatic re-plans keep it;
+    # a person can still move it.
+    slot_locked: bool = False
     declined: list[str] = Field(default_factory=list)  # work the customer said no to
     stall_remaining: Minute | None = None  # minutes of the original work left when the job stalled
     completed_at: Minute | None = None

@@ -34,6 +34,7 @@ class ROSpec(_Strict):
     bay: str | None = None
     start: str | None = None
     flex: bool = False
+    locked: bool = False  # hold the booked slot through automatic re-plans
     note: str = ""
     store: str | None = None
     channel: str | None = None
@@ -101,6 +102,7 @@ def ro_from_spec(world: World, store_id: str, spec: ROSpec, rng: random.Random) 
         pay_type=spec.pay,
         waiter=spec.waiter,
         is_flex=spec.flex,
+        slot_locked=spec.locked,
         arrival_time=parse_clock(spec.arrive),
         promise_time=parse_clock(spec.promise),
         opened_at=parse_clock(spec.opened) if spec.opened else None,

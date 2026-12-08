@@ -213,7 +213,7 @@ def build_problem(
             and ro.start is not None
             and ro.end is not None
             and ro.id not in pins_by_ro
-            and ro.start <= now + FREEZE_MINUTES
+            and (ro.start <= now + FREEZE_MINUTES or ro.slot_locked)
         )
         if frozen and ro.start is not None and ro.end is not None:
             busy.append(
@@ -222,7 +222,7 @@ def build_problem(
                     _pooled(ro.bay_id, pool),
                     max(now, ro.start),
                     ro.end,
-                    f"RO {ro.number} about to start",
+                    f"RO {ro.number} slot held" if ro.slot_locked else f"RO {ro.number} about to start",
                     ro_id=ro.id,
                     frozen=True,
                 )

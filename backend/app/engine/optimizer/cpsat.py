@@ -330,7 +330,8 @@ def solve(p: Problem, time_limit: float = 3.0, deterministic: bool | None = None
     if get_settings().solver_deterministic if deterministic is None else deterministic:
         solver.parameters.num_workers = 1
         solver.parameters.max_deterministic_time = time_limit * DETERMINISTIC_UNITS_PER_S
-        solver.parameters.max_time_in_seconds = time_limit * 20  # a safety net only
+        # A wide safety net only: the work budget above decides, so a busy machine gives the same answer.
+        solver.parameters.max_time_in_seconds = time_limit * 200
     else:
         # Live solves stop on the clock, so on a slow machine they'd stop at whatever came first:
         # start them from today's plan instead (the deterministic mode does a fixed amount of work).

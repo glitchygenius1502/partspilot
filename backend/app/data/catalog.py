@@ -578,7 +578,7 @@ OP_CODES: dict[str, OpCode] = {
         # Engine, cooling, electrical
         _op("DIAG", "Diagnostic: check engine light", 1.0, [G], B, [], "diagnostic"),
         _op(
-            "WATER-PUMP", "Water pump replacement", 3.2, [G], B, [("water_pump", 1), ("coolant", 2)], "engine"
+            "WATER-PUMP", "Water pump replacement", 2.0, [G], B, [("water_pump", 1), ("coolant", 2)], "engine"
         ),
         _op(
             "THERMOSTAT", "Thermostat replacement", 1.3, [G], B, [("thermostat", 1), ("coolant", 1)], "engine"
