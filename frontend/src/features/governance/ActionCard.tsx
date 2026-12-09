@@ -1,4 +1,4 @@
-import { ArrowCounterClockwiseIcon, CheckIcon, PencilSimpleIcon, ShieldCheckIcon, UserCheckIcon, XIcon } from "@phosphor-icons/react"
+import { ArrowCounterClockwiseIcon, ChatCircleTextIcon, CheckIcon, PencilSimpleIcon, ShieldCheckIcon, UserCheckIcon, XIcon } from "@phosphor-icons/react"
 import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 
@@ -245,6 +245,12 @@ export function ActionRow({ action, canUndo, onFocusRo, compact = false }: { act
           {action.decided_at != null && <span className="shrink-0 font-mono whitespace-nowrap tabular">{fmtClock(action.decided_at)}</span>}
           {action.result && <span className="min-w-0 truncate">· {action.result}</span>}
         </div>
+        {action.customer_reply && (
+          <p className="mt-1 inline-flex max-w-full items-center gap-1 rounded-md bg-brand-soft px-1.5 py-0.5 text-2xs font-medium text-brand-ink">
+            <ChatCircleTextIcon weight="fill" className="size-3 shrink-0" aria-hidden="true" />
+            <span className="truncate">{action.customer_reply}</span>
+          </p>
+        )}
         {action.undo_note && canUndo && action.status === "executed" && (
           <p className="mt-0.5 text-2xs text-fg-4">{action.undo_note.charAt(0).toUpperCase() + action.undo_note.slice(1)}.</p>
         )}

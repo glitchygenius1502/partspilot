@@ -1037,7 +1037,14 @@ class _Seen:
 
     @staticmethod
     def action_key(a: Any) -> tuple[object, ...]:
-        return (a.status.value, a.result, a.reversible, a.policy.reason if a.policy else "", a.preview)
+        return (
+            a.status.value,
+            a.result,
+            a.reversible,
+            a.policy.reason if a.policy else "",
+            a.preview,
+            a.customer_reply,
+        )
 
     @classmethod
     def of(cls, world: World) -> _Seen:

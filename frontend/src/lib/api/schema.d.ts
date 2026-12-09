@@ -1231,6 +1231,8 @@ export interface components {
             cost: number;
             /** Created At */
             created_at: number;
+            /** Customer Reply */
+            customer_reply: string | null;
             /**
              * Customer Visible
              * @default 0

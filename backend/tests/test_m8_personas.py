@@ -10,7 +10,8 @@ from fastapi.testclient import TestClient
 
 from app.domain.governance import MessageIntent
 from app.domain.models import ROStatus
-from app.engine.actions import message_action
+from app.engine.actions import message_action, propose
+from app.sim.handlers import ingest
 from app.sim.world import World
 from tests.conftest import auth
 
@@ -187,3 +188,28 @@ def test_reschedule_moves_pickup_and_frees_today(client: TestClient) -> None:
     kpis = client.get("/api/stores/downtown/kpis", headers=d.seat("sm-downtown"))
     if kpis.status_code == 200:
         assert kpis.json()["promises_due"] >= 0
+
+
+def test_the_office_sees_the_customers_answer_on_the_text_it_sent(client: TestClient) -> None:
+    """Elena answers on her phone; Alex's inbox shows her answer on the text he sent."""
+    d = Day(client)
+    w = d.world
+    ro = w.ro_by_number("4460")
+    assert ro is not None
+    action = message_action(
+        w, ro, MessageIntent.DELAY, w.clock.t, "Tell the customer", "test", arrives=w.clock.t + 120,
+        ready=ro.promise_time + 75,
+    )  # fmt: skip
+    for event in propose(w, action, w.clock.t):
+        ingest(w, event)
+    if w.actions[action.id].status.value == "pending_approval":
+        assert (
+            d.post("sm-downtown", f"/api/actions/{action.id}/decision", {"decision": "approve"}).status_code
+            == 200
+        )
+    msg = str(action.executes["payload"]["message_id"])  # type: ignore[index]
+    assert w.messages[msg].status == "delivered"
+    assert d.post("cust-elena", f"/api/messages/{msg}/reply", {"option": 1}).status_code == 200
+    listed = client.get("/api/stores/downtown/actions", headers=d.seat("sm-downtown")).json()
+    sent = next(a for a in listed if a["id"] == action.id)
+    assert sent["status"] == "executed" and sent["customer_reply"] == "Elena replied: “Loaner car”"

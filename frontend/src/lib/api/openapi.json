@@ -24,6 +24,17 @@
             "title": "Created At",
             "type": "integer"
           },
+          "customer_reply": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Reply"
+          },
           "customer_visible": {
             "default": 0,
             "title": "Customer Visible",
@@ -206,6 +217,7 @@
           "reversible",
           "undo",
           "undo_note",
+          "customer_reply",
           "preview",
           "preview_lang",
           "dedupe_key"

@@ -501,6 +501,13 @@ def customer_replied(world: World, event: Event, fx: Effects) -> None:
         raise GovernanceError("pick one of the reply options") from exc
     msg.status, msg.reply, msg.reply_index, msg.replied_at = "replied", choice, index, event.t
     world.note(msg.ro_id, event.t, "message", f"{msg.first_name} replied: “{choice}”", actor="customer")
+    for sent in world.actions.values():  # the office sees the answer on the text it sent
+        if (
+            sent.type == ActionType.CUSTOMER_MSG
+            and sent.status == ActionStatus.EXECUTED
+            and payload_of(sent).get("message_id") == msg.id
+        ):
+            sent.customer_reply = f"{msg.first_name} replied: “{choice}”"
     ro = world.repair_orders[msg.ro_id]
     fx.touch(ro)
     outcome, kind, ready = "", "", msg.ready_by
